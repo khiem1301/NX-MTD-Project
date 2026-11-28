@@ -271,6 +271,10 @@ public sealed class FgHandoverService : IFgHandoverService
         if (handover.Status != HandoverStatuses.Pending) return WarehouseFailures.InvalidStatus();
 
         handover.Status = HandoverStatuses.Cancelled;
+        await _notifier.NotifyRoleAsync(RoleCodes.WarehouseKeeper, new NotificationMessage(NotificationSources.Warehouse,
+            WarehouseMessages.FgHandoverCancelledNotifyTitle,
+            string.Format(WarehouseMessages.FgHandoverCancelledNotifyBody, handover.HandoverCode), FgHandoverLink,
+            nameof(FgHandover), handover.FgHandoverId), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.FgHandoverCancelled);
     }
@@ -300,7 +304,11 @@ public sealed class FgHandoverService : IFgHandoverService
         var handed = await _uow.Repository<FgHandoverLine>().Query()
             .Where(l => ids.Contains(l.OrderLineId)
                         && (l.FgHandover.Status == HandoverStatuses.Pending || l.FgHandover.Status == HandoverStatuses.Confirmed))
-            .GroupBy(l => l.OrderLineId).Select(g => new { g.Key, Qty = g.Sum(l => l.HandedQty) })
+            .GroupBy(l => l.OrderLineId).Select(g => new
+            {
+                g.Key,
+                Qty = g.Sum(l => l.FgHandover.Status == HandoverStatuses.Confirmed ? l.ConfirmedQty ?? l.HandedQty : l.HandedQty),
+            })
             .ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
 
         return lines
@@ -316,7 +324,7 @@ public sealed class FgHandoverService : IFgHandoverService
             .ToList();
     }
 
-    /// <summary>Số QC đạt − đã bàn giao (phiếu chờ nhận + đã nhận, tính theo số QA/QC giao) của từng dòng đơn.</summary>
+    /// <summary>Số QC đạt − đã bàn giao (phiếu chờ nhận tính theo số QA/QC giao, phiếu đã nhận tính theo số thực nhận) của từng dòng đơn.</summary>
     private async Task<IReadOnlyList<FgHandoverableLineDto>> HandoverableAsync(int orderId, int? productId, CancellationToken ct)
     {
         var lines = await _uow.Repository<OrderLine>().Query().AsNoTracking()
@@ -329,7 +337,11 @@ public sealed class FgHandoverService : IFgHandoverService
         var handed = await _uow.Repository<FgHandoverLine>().Query()
             .Where(l => ids.Contains(l.OrderLineId)
                         && (l.FgHandover.Status == HandoverStatuses.Pending || l.FgHandover.Status == HandoverStatuses.Confirmed))
-            .GroupBy(l => l.OrderLineId).Select(g => new { g.Key, Qty = g.Sum(l => l.HandedQty) })
+            .GroupBy(l => l.OrderLineId).Select(g => new
+            {
+                g.Key,
+                Qty = g.Sum(l => l.FgHandover.Status == HandoverStatuses.Confirmed ? l.ConfirmedQty ?? l.HandedQty : l.HandedQty),
+            })
             .ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
 
         return lines.Select(l =>

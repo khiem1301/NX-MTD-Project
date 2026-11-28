@@ -223,6 +223,9 @@ public sealed class PurchaseOrderFlowService : IPurchaseOrderFlowService
 
         _audit.Add(new AuditEntry(nameof(PurchaseOrder), po.PurchaseOrderId, AuditActions.Reject,
             new { GoodsStatus = from }, new { po.GoodsStatus }, reason));
+        await _notifier.NotifyRoleAsync(RoleCodes.Accountant, new NotificationMessage(NotificationSources.Warehouse,
+            Messages.NotifyPoCancelledTitle, string.Format(Messages.NotifyPoCancelledBody, po.PoCode, reason),
+            string.Format(PaymentLink, po.PurchaseOrderId), nameof(PurchaseOrder), po.PurchaseOrderId), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(Messages.PurchaseOrderCancelled);
     }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Button, Form, Input, Select, Space } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import dayjs from 'dayjs';
@@ -51,6 +52,7 @@ export function EmployeeFormModal({
   const [rjOpen, setRjOpen] = useState(false);
   const { teams, saving, roleOptions, roleLocked, suggest, handleFinish, initialValues, form } =
     useEmployeeForm({ employee, isAdmin, onClose, onCreated, draft });
+  const formErrors = useFormErrors(form);
 
   return (
     <DetailModal
@@ -62,7 +64,12 @@ export function EmployeeFormModal({
       extra={
         <Space>
           <Button onClick={onClose}>{MESSAGES.common.cancel}</Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
+          <Button
+            type="primary"
+            loading={saving}
+            disabled={formErrors.hasError}
+            onClick={() => form.submit()}
+          >
             {MESSAGES.common.save}
           </Button>
         </Space>
@@ -71,6 +78,7 @@ export function EmployeeFormModal({
     >
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         layout="vertical"
         preserve={false}
         initialValues={initialValues}

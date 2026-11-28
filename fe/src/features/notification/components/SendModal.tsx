@@ -1,4 +1,5 @@
 import { Form, Input, Modal, Radio, Select } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { MESSAGES } from '@/constants/messages';
 import { useAnnouncementTargets, useSendAnnouncement } from '../hooks/useNotifications';
 import { PRIORITY_OPTIONS, SCOPE_OPTIONS } from '../constants';
@@ -13,6 +14,7 @@ type SendForm = {
 
 export function SendModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form] = Form.useForm<SendForm>();
+  const formErrors = useFormErrors(form);
   const targets = useAnnouncementTargets(open);
   const send = useSendAnnouncement();
   const scope = Form.useWatch('targetScope', form) ?? 'ALL';
@@ -25,10 +27,12 @@ export function SendModal({ open, onClose }: { open: boolean; onClose: () => voi
       cancelText={MESSAGES.common.cancel}
       confirmLoading={send.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={send.isPending}

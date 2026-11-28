@@ -430,11 +430,38 @@ public sealed class MaterialIssueService : IMaterialIssueService
         }
         if (request is null) return null;
 
-        // Chỉ cấp hàng có trong đơn xin; số cấp vượt số xin không chặn, màn cấp chỉ cảnh báo (DEV-ALL-108).
+        // Chỉ cấp hàng có trong đơn xin. Vải / NVL: số cấp vượt số xin không chặn, màn cấp chỉ cảnh báo (DEV-ALL-108).
         var requested = request.RequestLines.Select(l => (l.MaterialId, l.OrderLineId)).ToHashSet();
-        return dto.Lines.All(l => requested.Contains((l.MaterialId, l.OrderLineId)))
-            ? null
-            : Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.IssueLineNotInRequest);
+        if (!dto.Lines.All(l => requested.Contains((l.MaterialId, l.OrderLineId))))
+            return Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.IssueLineNotInRequest);
+        return dto.WarehouseType == WarehouseTypes.SemiFinished ? await CheckPieceCapAsync(dto, request, ct) : null;
+    }
+
+    /// <summary>
+    /// BTP theo đơn xin: tổng cấp của từng dòng đơn (phiếu cấp còn hiệu lực của đơn xin + các dòng của phiếu này) không vượt số xin,
+    /// kể cả khi lập nhiều phiếu hoặc nhiều dòng cùng mã hàng. Phiếu bị từ chối không tính; phiếu đã nhận tính theo số tổ xác nhận.
+    /// </summary>
+    private async Task<Result<MaterialIssueDto>?> CheckPieceCapAsync(CreateMaterialIssueDto dto, Request request, CancellationToken ct)
+    {
+        var asked = request.RequestLines.Where(l => l.OrderLineId != null)
+            .GroupBy(l => (l.OrderLineId!.Value, l.ProductComponentMaterialId)).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+        var issued = (await _uow.Repository<MaterialIssueLine>().Query().AsNoTracking()
+                .Where(l => l.MaterialIssue.RequestId == request.RequestId && l.MaterialIssue.Status != IssueStatuses.Rejected && l.OrderLineId != null)
+                .Select(l => new
+                {
+                    OrderLineId = l.OrderLineId!.Value, l.ProductComponentMaterialId,
+                    Qty = l.MaterialIssue.Status == IssueStatuses.Received ? l.ConfirmedQty ?? 0 : l.IssuedQty,
+                }).ToListAsync(ct))
+            .GroupBy(x => (x.OrderLineId, x.ProductComponentMaterialId)).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        var now = dto.Lines.Where(l => l.OrderLineId != null)
+            .GroupBy(l => (l.OrderLineId!.Value, l.ProductComponentMaterialId)).ToDictionary(g => g.Key, g => g.Sum(l => l.IssuedQty));
+        var over = now.Where(n => n.Value + issued.GetValueOrDefault(n.Key) > asked.GetValueOrDefault(n.Key)).ToList();
+        if (over.Count == 0) return null;
+
+        var labels = await ShortfallNotice.LoadLabelsAsync(_uow, over.Select(o => (int?)o.Key.Item1), [], ct);
+        var text = string.Join("; ", over.Select(o => string.Format(WarehouseMessages.IssueExceedsRequestLine, labels.Of(o.Key.Item1, null),
+            asked.GetValueOrDefault(o.Key), issued.GetValueOrDefault(o.Key), o.Value)));
+        return Fail(ErrorCodes.WarehouseInvalidReference, string.Format(WarehouseMessages.IssueExceedsRequest, text));
     }
 
     /// <summary>Cấp vải: theo lệnh cắt còn mở; chỉ cấp các vải có trong định mức của lệnh.</summary>
@@ -445,7 +472,7 @@ public sealed class MaterialIssueService : IMaterialIssueService
             .Include(w => w.WorkOrderLines).ThenInclude(l => l.OrderLine).ThenInclude(o => o.ProductVariant).ThenInclude(v => v.ProductColor)
             .FirstOrDefaultAsync(w => w.WorkOrderId == dto.WorkOrderId, ct);
         if (wo is null) return (WarehouseFailures.NotFound<MaterialIssueDto>(), null);
-        if (wo.Status is not (WorkOrderStatuses.Open or WorkOrderStatuses.Cutting))
+        if (!WorkOrderStatuses.AllowsWork(wo.Status))
             return (Fail(ErrorCodes.WarehouseInvalidStatus, WarehouseMessages.WorkOrderNotIssuable), null);
 
         var lines = wo.WorkOrderLines.Select(l => new FabricLine(l.OrderLine.ProductVariant.ProductColorId, l.ProductComponentMaterialId)).ToList();

@@ -99,7 +99,9 @@ public sealed class StocktakeService : IStocktakeService
         {
             var stocktake = await Stocktakes.Include(s => s.StocktakeLines).FirstOrDefaultAsync(s => s.StocktakeId == stocktakeId, ct);
             if (stocktake is null) return WarehouseFailures.NotFound<int>();
-            if (stocktake.Status != StocktakeStatuses.Returned) return WarehouseFailures.InvalidStatus<int>();
+            // Sửa được khi chờ duyệt (chưa ai duyệt) hoặc bị trả lại; đã duyệt thì khóa.
+            if (stocktake.Status is not (StocktakeStatuses.PendingApproval or StocktakeStatuses.Returned))
+                return WarehouseFailures.InvalidStatus<int>();
             if (dto.WarehouseType != stocktake.WarehouseType)
                 return Result<int>.Failure(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.StocktakeWarehouseLocked);
 
@@ -192,13 +194,19 @@ public sealed class StocktakeService : IStocktakeService
             var key = isMaterial
                 ? StockKey.Material(l.MaterialId!.Value)
                 : dto.WarehouseType == WarehouseTypes.SemiFinished ? StockKey.SemiFinished(l.OrderLineId!.Value, l.ProductComponentMaterialId) : StockKey.Finished(l.OrderLineId!.Value);
+            var book = await _stockRepo.GetOnHandAsync(key, ct);
+            var note = string.IsNullOrWhiteSpace(l.Note) ? null : l.Note.Trim();
+            // Đếm lệch số sổ thì bắt buộc ghi lý do (để người duyệt biết vì sao lệch).
+            if (l.CountedQty is { } counted && counted != book && note is null)
+                return Result<List<StocktakeLine>>.Failure(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.StocktakeDiffReasonRequired,
+                    ResultKind.Validation);
             lines.Add(new StocktakeLine
             {
                 // Dòng tồn của mặt hàng (tạo mới với tồn 0 nếu chưa từng nhập); tồn thay đổi chỉ qua usp_Stock_Post.
                 StockBalanceId = await _stockRepo.GetOrCreateBalanceIdAsync(key, ct),
-                BookQty = await _stockRepo.GetOnHandAsync(key, ct),
+                BookQty = book,
                 CountedQty = l.CountedQty,
-                Note = string.IsNullOrWhiteSpace(l.Note) ? null : l.Note.Trim(),
+                Note = note,
             });
         }
         return Result<List<StocktakeLine>>.Success(lines);

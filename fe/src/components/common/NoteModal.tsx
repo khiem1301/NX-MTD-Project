@@ -1,4 +1,5 @@
 import { Form, Input, Modal } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { MESSAGES } from '@/constants/messages';
 
 type NoteModalProps = {
@@ -33,6 +34,7 @@ export function NoteModal({
   onSubmit,
 }: NoteModalProps) {
   const [form] = Form.useForm<NoteForm>();
+  const formErrors = useFormErrors(form);
 
   const handleFinish = (values: NoteForm) => {
     const note = values.note?.trim() ?? '';
@@ -45,13 +47,19 @@ export function NoteModal({
       title={title}
       okText={confirmText ?? MESSAGES.common.confirm}
       cancelText={MESSAGES.common.cancel}
-      okButtonProps={{ danger }}
+      okButtonProps={{ danger, disabled: formErrors.hasError }}
       confirmLoading={loading}
       destroyOnHidden
       onCancel={onCancel}
       onOk={() => form.submit()}
     >
-      <Form form={form} layout="vertical" preserve={false} onFinish={handleFinish}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        preserve={false}
+        onFinish={handleFinish}
+      >
         <Form.Item
           name="note"
           label={label}

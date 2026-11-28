@@ -61,8 +61,10 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
             .Where(m => query.Supply != OrderMaterialSupplies.Purchase || m.PurchaseQty > 0)
             .Where(m => string.IsNullOrEmpty(query.ReceiptState)
                         || IsFullyReceived(m) == (query.ReceiptState == OrderMaterialReceiptStates.Done))
+            .OrderByDescending(m => m.OrderMaterialId)
             .ToList();
-        var items = rows.Skip(query.Skip).Take(query.SafePageSize).ToList();
+        // Số cần nhận, đã nhận... tính trong bộ nhớ nên sắp theo cột cũng làm trong bộ nhớ (mặc định mới thêm lên đầu).
+        var items = SortableSelect.OrderInMemory(rows, query.SortBy, query.Desc).Skip(query.Skip).Take(query.SafePageSize).ToList();
         return Result<PagedResult<OrderMaterialDto>>.Success(
             new PagedResult<OrderMaterialDto>(items, query.SafePage, query.SafePageSize, rows.Count));
     }

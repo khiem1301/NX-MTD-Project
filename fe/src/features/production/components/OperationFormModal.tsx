@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { AutoComplete, Col, Form, Input, Modal, Row, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
@@ -56,6 +57,7 @@ export function OperationFormModal({
   onClose,
 }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveOperation(operation?.operationId ?? null);
   const components = useProductComponents(open ? productId : undefined);
 
@@ -118,10 +120,17 @@ export function OperationFormModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Row gutter={12}>
           <Col xs={24} sm={8}>
             <Form.Item

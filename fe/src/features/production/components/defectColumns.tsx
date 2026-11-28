@@ -60,7 +60,13 @@ export const defectColumns = ({
   {
     title: text.columns.operationWorker,
     key: 'op',
-    render: (_, d) => stacked(`${d.operationCode} - ${d.operationName}`, d.responsibleWorkerName),
+    render: (_, d) =>
+      stacked(
+        d.defectType === 'QcLoss'
+          ? PRODUCTION_TEXT.defects.form.qcLossOperation
+          : `${d.operationCode} - ${d.operationName}`,
+        d.responsibleWorkerName,
+      ),
   },
   {
     title: text.columns.defect,

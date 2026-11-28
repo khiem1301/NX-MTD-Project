@@ -85,10 +85,10 @@ public sealed class FabricPlanner
     /// Vải tổ cắt đã cắt trên đơn, theo NVL: Σ số mét vải đã dùng của các bàn (DEV-ALL-90). Bàn cũ chưa có số mét (nhập trước khi có
     /// chiều dài bàn cắt) không cộng được nên đếm riêng để màn hình báo số đã cắt chưa đủ.
     /// </summary>
-    public async Task<Dictionary<int, (decimal CutQty, int UnmeasuredLays)>> GetCutAsync(int cuttingTeamId, int orderId, CancellationToken ct)
+    public async Task<Dictionary<int, (decimal CutQty, int UnmeasuredLays)>> GetCutAsync(int workOrderId, CancellationToken ct)
     {
         var fabrics = await _uow.Repository<CuttingLayFabric>().Query().AsNoTracking()
-            .Where(f => f.CuttingLay.CuttingTeamId == cuttingTeamId && f.CuttingLay.WorkOrder.OrderId == orderId)
+            .Where(f => f.CuttingLay.WorkOrderId == workOrderId)
             .Select(f => new { f.MaterialId, f.UsedM })
             .ToListAsync(ct);
         return fabrics.GroupBy(f => f.MaterialId).ToDictionary(g => g.Key, g =>
@@ -111,6 +111,13 @@ public sealed class FabricPlanner
             })
             .ToListAsync(ct);
         return rows.GroupBy(r => r.MaterialId).ToDictionary(g => g.Key, g => g.Sum(r => r.Qty));
+    }
+
+    /// <summary>Vải của một lệnh cắt tổ đang giữ = đã nhận theo lệnh − đã trả về kho theo lệnh, không âm (mỗi lệnh tính riêng, không gộp lệnh khác của đơn).</summary>
+    public async Task<decimal> GetWorkOrderHoldingAsync(int workOrderId, int materialId, CancellationToken ct)
+    {
+        var (received, returned) = await GetUsageAsync(workOrderId, ct);
+        return Math.Max(0, received.GetValueOrDefault(materialId) - returned.GetValueOrDefault(materialId));
     }
 
     /// <summary>Vải tổ cắt đã nhận (phiếu cấp RECEIVED, số xác nhận) và đã trả lại kho (phiếu trả CONFIRMED) theo NVL của một lệnh.</summary>

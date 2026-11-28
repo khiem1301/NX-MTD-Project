@@ -1,4 +1,5 @@
 import { Form, Modal } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { API_DATE } from '@/utils/format';
@@ -19,6 +20,7 @@ export function EditLevelModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<{ monthlyAmount: number; effectiveDate: Dayjs }>();
+  const formErrors = useFormErrors(form);
   const update = useUpdateLevel();
   return (
     <Modal
@@ -29,11 +31,13 @@ export function EditLevelModal({
       width={MODAL_WIDTH.sm}
       confirmLoading={update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       {level && (
         <Form
+          onFieldsChange={formErrors.onFieldsChange}
           form={form}
           layout="vertical"
           disabled={update.isPending}

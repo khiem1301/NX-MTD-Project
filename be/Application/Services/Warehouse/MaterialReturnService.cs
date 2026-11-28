@@ -301,6 +301,10 @@ public sealed class MaterialReturnService : IMaterialReturnService
         if (ret.Status != HandoverStatuses.Pending) return WarehouseFailures.InvalidStatus();
 
         ret.Status = HandoverStatuses.Cancelled;
+        await _notifier.NotifyRoleAsync(RoleCodes.WarehouseKeeper, new NotificationMessage(NotificationSources.Warehouse,
+            WarehouseMessages.ReturnCancelledNotifyTitle,
+            string.Format(WarehouseMessages.ReturnCancelledNotifyBody, ret.ReturnCode), ReturnLink,
+            nameof(MaterialReturn), ret.MaterialReturnId), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.ReturnCancelled);
     }

@@ -41,16 +41,35 @@ public sealed class WorkOrderFabricNeeds : IWorkOrderFabricNeeds
     public async Task<IReadOnlyList<WorkOrderMaterialAllowanceDto>> AllowanceAsync(WorkOrder wo, int? exceptRequestId, CancellationToken ct) =>
         await AllowanceFromNeedsAsync(wo, await NeedsAsync(wo, wo.WorkOrderLines, ct), exceptRequestId, ct);
 
+    /// <summary>
+    /// Số vải đã xin của lệnh theo từng NVL (đơn bị từ chối / hủy / không làm được và đơn đang sửa không tính). Đơn đã hoàn thành thì tính
+    /// theo số tổ thực nhận ở các phiếu cấp đã xác nhận (tổ nhận ít hơn đã xin thì phần chưa nhận được xin lại), chưa hoàn thành thì tính theo số xin.
+    /// </summary>
+    private async Task<Dictionary<int, decimal>> RequestedAsync(int workOrderId, int? exceptRequestId, CancellationToken ct)
+    {
+        var lines = await _uow.Repository<RequestLine>().Query().AsNoTracking()
+            .Where(l => l.Request.WorkOrderId == workOrderId && l.Request.RequestTypeCode == RequestTypes.MaterialRequisition
+                        && !ClosedRequestStatuses.Contains(l.Request.Status) && l.MaterialId != null
+                        && (exceptRequestId == null || l.RequestId != exceptRequestId))
+            .Select(l => new { l.RequestId, MaterialId = l.MaterialId!.Value, l.Quantity, l.Request.Status })
+            .ToListAsync(ct);
+        var completedIds = lines.Where(l => l.Status == RequestStatuses.Completed).Select(l => l.RequestId).Distinct().ToList();
+        var received = (await _uow.Repository<MaterialIssueLine>().Query().AsNoTracking()
+                .Where(l => l.MaterialIssue.Status == IssueStatuses.Received && l.MaterialIssue.RequestId != null
+                            && completedIds.Contains(l.MaterialIssue.RequestId!.Value) && l.MaterialId != null)
+                .Select(l => new { RequestId = l.MaterialIssue.RequestId!.Value, MaterialId = l.MaterialId!.Value, Qty = l.ConfirmedQty ?? 0 })
+                .ToListAsync(ct))
+            .GroupBy(x => (x.RequestId, x.MaterialId)).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        return lines.GroupBy(l => (l.RequestId, l.MaterialId)).Select(g => (g.Key.MaterialId, Qty:
+                g.First().Status == RequestStatuses.Completed && received.TryGetValue(g.Key, out var got) ? got : g.Sum(l => l.Quantity)))
+            .GroupBy(x => x.MaterialId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+    }
+
     /// <summary>Trần, đã xin (đơn xin NVL của lệnh, trừ đơn bị từ chối / hủy và đơn đang sửa) và còn xin được của từng vải.</summary>
     public async Task<IReadOnlyList<WorkOrderMaterialAllowanceDto>> AllowanceFromNeedsAsync(WorkOrder wo,
         IReadOnlyList<WorkOrderFabricCheckDto> needs, int? exceptRequestId, CancellationToken ct)
     {
-        var requested = await _uow.Repository<RequestLine>().Query().AsNoTracking()
-            .Where(l => l.Request.WorkOrderId == wo.WorkOrderId && l.Request.RequestTypeCode == RequestTypes.MaterialRequisition
-                        && !ClosedRequestStatuses.Contains(l.Request.Status) && l.MaterialId != null
-                        && (exceptRequestId == null || l.RequestId != exceptRequestId))
-            .GroupBy(l => l.MaterialId!.Value).Select(g => new { g.Key, Qty = g.Sum(l => l.Quantity) })
-            .ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
+        var requested = await RequestedAsync(wo.WorkOrderId, exceptRequestId, ct);
         var ids = needs.Select(n => n.MaterialId).ToList();
         var units = await _uow.Repository<Material>().Query().AsNoTracking().Where(m => ids.Contains(m.MaterialId))
             .ToDictionaryAsync(m => m.MaterialId, m => m.Unit, ct);

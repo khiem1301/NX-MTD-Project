@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Modal } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { LABELS, lineKey, parseLineKey } from '../constants';
@@ -16,6 +17,7 @@ type FormValues = { qty: Record<string, number | null> };
 /** UC43: tổ cắt bàn giao BTP đã cắt vào kho; mặc định giao hết số còn lại. Lập xong các bàn cắt bị khóa. */
 export function HandoverCreateModal({ open, workOrderId, onClose }: HandoverCreateModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const handoverable = useHandoverable(open ? workOrderId : undefined);
   const create = useCreateHandover();
 
@@ -41,13 +43,19 @@ export function HandoverCreateModal({ open, workOrderId, onClose }: HandoverCrea
       okText={MESSAGES.common.confirm}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onOk={() =>
         confirmDialog({ title: MESSAGES.cutting.confirmHandoverCreate, onOk: () => form.submit() })
       }
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} onFinish={handleFinish} disabled={create.isPending}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        onFinish={handleFinish}
+        disabled={create.isPending}
+      >
         <DataTable<HandoverableLine>
           rowKey={lineKey}
           size="small"

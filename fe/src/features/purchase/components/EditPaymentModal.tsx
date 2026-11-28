@@ -1,4 +1,5 @@
 import { confirmAmount } from '@/utils/confirmAmount';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -32,6 +33,7 @@ const text = PURCHASE_TEXT.pay;
 /** Sửa một lần thanh toán trong 24 giờ kể từ lúc nhập: bắt buộc lý do; tổng các lần không vượt giá trị thực tế. */
 export function EditPaymentModal({ order, payment, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const update = useUpdatePayment(order.purchaseOrderId);
   // Số tối đa của lần này = giá trị thực tế trừ các lần khác.
   const maxAmount = payableAmount(order) - ((order.paidAmount ?? 0) - (payment?.amount ?? 0));
@@ -75,10 +77,17 @@ export function EditPaymentModal({ order, payment, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={update.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={update.isPending}
+      >
         <Form.Item
           name="paymentDate"
           label={text.date}

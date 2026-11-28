@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Space } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { OrderSelect } from '@/components/common/OrderSelect';
@@ -29,6 +30,7 @@ type FormValues = {
 /** UC45: Quản đốc lập phiếu xuất hàng kiêm lệnh giao; thành phẩm được giữ chỗ ngay khi lập. */
 export function DispatchCreateModal({ open, onClose }: DispatchCreateModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const [orderId, setOrderId] = useState<number>();
   const lines = useDispatchable(orderId);
   const create = useCreateDispatch();
@@ -61,7 +63,9 @@ export function DispatchCreateModal({ open, onClose }: DispatchCreateModalProps)
       okText={MESSAGES.common.confirm}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
-      okButtonProps={{ disabled: orderId === undefined || (lines.data ?? []).length === 0 }}
+      okButtonProps={{
+        disabled: orderId === undefined || (lines.data ?? []).length === 0 || formErrors.hasError,
+      }}
       onOk={() =>
         Modal.confirm({ title: DISPATCH_MESSAGES.confirmCreate, onOk: () => form.submit() })
       }
@@ -69,6 +73,7 @@ export function DispatchCreateModal({ open, onClose }: DispatchCreateModalProps)
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         onFinish={handleFinish}

@@ -112,7 +112,8 @@ public sealed record OutputSaveResultDto(int Inserted, int Updated, int Deleted,
 public sealed record QcBatchDto(
     int QcBatchId, DateOnly WorkDate, string ShiftCode, TimeOnly BatchTime, int SewingTeamId, string SewingTeamCode,
     int OrderLineId, string OrderCode, string ProductCode, string Color, string SizeCode, int FinishedQty,
-    int InspectorId, string InspectorName, DateTime EditDeadline, bool CanEdit, byte[] RowVer);
+    int InspectorId, string InspectorName, DateTime EditDeadline, bool CanEdit, byte[] RowVer,
+    int? DefectRecordId = null, string? DefectCode = null);
 
 /// <summary>SewingTeamId chỉ Quản đốc điền; QA/QC thuộc một tổ may nên tổ lấy theo tài khoản (bỏ chọn tổ).</summary>
 public sealed record CreateQcBatchDto(
@@ -136,14 +137,14 @@ public sealed record OnLineQtyDto(int SewingTeamId, int OrderLineId, int Receive
 
 public sealed record DefectDto(
     int DefectRecordId, string DefectCode, DateOnly WorkDate, string? ShiftCode, int SewingTeamId, int OrderLineId,
-    string OrderCode, string ProductCode, int OperationId, string OperationCode, string OperationName,
+    string OrderCode, string ProductCode, int? OperationId, string? OperationCode, string? OperationName,
     int ResponsibleWorkerId, string ResponsibleWorkerName, string DefectType, int Quantity, string DefectReasonCode,
     string? ReasonNote, decimal? ScrapUnitRate, DateTime? WorkerNotifiedAt, DateTime EditDeadline, string Status,
     DateTime RecordedAt, bool CanEdit, byte[] RowVer, int OrderId,
     int? ReplacementRequestId, string? ReplacementRequestCode, string? ReplacementRequestStatus,
     string SewingTeamCode = "", DateTime? UpdatedAt = null);
 
-/// <summary>DefectType nhận "Rework" | "Scrap"; ReasonCode nhận PascalCase ("SkippedStitch", "Other"...).</summary>
+/// <summary>DefectType nhận "Rework" | "Scrap" | "OutputErr" | "QcLoss" (QA/QC làm mất, OperationId bỏ qua, ResponsibleWorkerId là QA/QC); ReasonCode nhận PascalCase ("SkippedStitch", "Other"...).</summary>
 public sealed record CreateDefectDto(
     DateOnly WorkDate, string? ShiftCode, int OrderLineId, int OperationId, int ResponsibleWorkerId, string DefectType,
     int Quantity, string ReasonCode, string? ReasonNote);
@@ -158,6 +159,23 @@ public sealed record CancelDefectDto(string? Reason, byte[] RowVer);
 public sealed record UpdateDefectDto(
     string? ShiftCode, int OperationId, int ResponsibleWorkerId, string DefectType, int Quantity, string ReasonCode,
     string? ReasonNote, string? Reason, byte[] RowVer);
+
+/// <summary>
+/// Trần số lượng của phiếu đang nhập (để form báo lỗi ngay lúc nhập): Rework / Scrap theo hàng đang trên chuyền, Nhập sai sản lượng theo
+/// sản lượng đã nhập trong ngày, QA/QC làm mất theo SP hoàn thiện tổ đang giữ. ExceptDefectId: phiếu đang sửa (không tính chính nó).
+/// </summary>
+public sealed record DefectLimitQuery
+{
+    public int OrderLineId { get; init; }
+    public string DefectType { get; init; } = string.Empty;
+    public int? OperationId { get; init; }
+    public int? ResponsibleWorkerId { get; init; }
+    public DateOnly? WorkDate { get; init; }
+    public int? ExceptDefectId { get; init; }
+}
+
+/// <summary>MaxQuantity null = chưa đủ thông tin để tính trần. Basis: trần dựa trên số nào (hiện dưới ô số lượng).</summary>
+public sealed record DefectLimitDto(int? MaxQuantity, string Basis);
 
 public sealed record DefectQuery : PageQuery
 {

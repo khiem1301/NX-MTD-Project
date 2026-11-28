@@ -1,5 +1,6 @@
 /** UC11 — Hòa vốn + giá trị thặng dư theo mã hàng. CHỈ Admin (dữ liệu "mật" theo GBR-02). */
-export type AllocationBasis = 'Output' | 'LabourHours';
+/** Chỉ còn cách chia định phí theo sản lượng (cách theo giờ công đã bỏ, DEV-ALL-211). */
+export type AllocationBasis = 'Output';
 
 export type BreakEvenResultItem = {
   breakEvenResultId: number;
@@ -20,11 +21,11 @@ export type BreakEvenResultItem = {
   calculatedAt: string;
   /** MSG26 (hoặc biến thể khi không tính được điểm hòa vốn), đã dựng sẵn ở BE — chỉ hiện khi isAtRisk. */
   atRiskWarning: string | null;
-  /** Tỉ lệ (%) định phí tháng chia cho mã hàng theo cách của dòng này (DEV-ALL-171). */
+  /** Tỉ lệ (%) định phí tháng chia cho mã hàng (theo sản lượng). */
   sharePct: number;
 };
 
-/** Mỗi lần tính có cả hai cách chia định phí (DEV-ALL-171). */
+/** Kết quả một lần tính: mỗi mã hàng một dòng, định phí chia theo sản lượng. */
 export type BreakEvenCalculationResult = {
   periodId: number;
   periodMonth: string;
@@ -59,11 +60,10 @@ export type BreakEvenInputs = {
   productCount: number;
   finishedQty: number;
   revenue: number;
-  labourHours: number;
   canCalculate: boolean;
 };
 
-/** Một mã hàng trong một lần tính: số chung và kết quả của hai cách chia định phí. */
+/** Một mã hàng trong một lần tính. */
 export type BreakEvenRow = {
   key: string;
   calculatedAt: string;
@@ -73,6 +73,5 @@ export type BreakEvenRow = {
   cmtUnitPrice: number;
   revenue: number;
   variableCost: number;
-  output: BreakEvenResultItem | null;
-  labour: BreakEvenResultItem | null;
+  result: BreakEvenResultItem;
 };

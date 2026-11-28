@@ -24,6 +24,7 @@ public class PayrollServiceTests
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IUnitOfWork _uow = Substitute.For<IUnitOfWork>();
     private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly INotificationService _notifier = Substitute.For<INotificationService>();
     private readonly PayrollService _sut;
 
     public PayrollServiceTests()
@@ -36,7 +37,7 @@ public class PayrollServiceTests
         _repo.GetReopenReasonsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string>());
         _repo.RemoveImportFilesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<string>());
-        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, NullLogger<PayrollService>.Instance);
+        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, _notifier, NullLogger<PayrollService>.Instance);
     }
 
     private static AccountingPeriod Period(int id = 1, string month = Month, string status = RecordStatus.Open) =>
@@ -417,6 +418,38 @@ public class PayrollServiceTests
         result.IsSuccess.Should().BeTrue();
         payroll.Status.Should().Be(PayrollStatus.PendingApproval);
         payroll.SubmittedAt.Should().Be(Now);
+    }
+
+    // ---------- WithdrawAsync ----------
+
+    [Theory]
+    [InlineData(PayrollStatus.Draft)]
+    [InlineData(PayrollStatus.Approved)]
+    [InlineData(PayrollStatus.Rejected)]
+    public async Task WithdrawAsync_NotPendingApproval_ReturnsFailure(string status)
+    {
+        var payroll = Payroll(status: status);
+        _repo.FindPayrollByIdAsync(1, false, Arg.Any<CancellationToken>()).Returns(payroll);
+
+        var result = await _sut.WithdrawAsync(1, CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ErrorCodes.PayrollInvalidStatus);
+        payroll.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public async Task WithdrawAsync_Pending_BackToDraftAndNotifiesAdmin()
+    {
+        var payroll = Payroll(status: PayrollStatus.PendingApproval);
+        payroll.SubmittedAt = Now;
+        _repo.FindPayrollByIdAsync(1, false, Arg.Any<CancellationToken>()).Returns(payroll);
+
+        var result = await _sut.WithdrawAsync(1, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        payroll.Status.Should().Be(PayrollStatus.Draft);
+        payroll.SubmittedAt.Should().BeNull();
+        await _notifier.Received(1).NotifyRoleAsync(RoleCodes.Admin, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
     }
 
     // ---------- ApproveAsync / RejectAsync / ReopenAsync (UC32) ----------

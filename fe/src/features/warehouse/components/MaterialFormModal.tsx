@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Col, Form, Input, Modal, Row, Select, Typography } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
@@ -29,6 +30,7 @@ const TYPE_OPTIONS = Object.values(MATERIAL_TYPE).map((t) => ({
 
 export function MaterialFormModal({ open, material, onClose, onSaved }: MaterialFormModalProps) {
   const [form] = Form.useForm<SaveMaterialPayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveMaterial();
   const materialType = Form.useWatch('materialType', form);
   const isFabric = materialType === MATERIAL_TYPE.FABRIC;
@@ -72,10 +74,17 @@ export function MaterialFormModal({ open, material, onClose, onSaved }: Material
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Row gutter={16}>
           {!material && (
             <Col xs={24} sm={8}>

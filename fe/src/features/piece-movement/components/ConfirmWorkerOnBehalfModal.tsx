@@ -1,4 +1,5 @@
 import { Descriptions, Form, Input, Modal, Table } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { CARD_TABLE_CLASS, withCardLabels } from '@/components/common/cardTable';
 import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { MESSAGES } from '@/constants/messages';
@@ -17,6 +18,7 @@ const PENDING_LIST_SIZE = 100;
 /** DEV-ALL-182: tổ trưởng xác nhận hộ một lần mọi phiếu đang chờ của công nhân; lý do và cảnh báo nằm trong modal. */
 export function ConfirmWorkerOnBehalfModal({ group, onClose }: Props) {
   const [form] = Form.useForm<{ onBehalfReason: string }>();
+  const formErrors = useFormErrors(form);
   const confirm = useConfirmWorkerOnBehalf();
   const workerId = group?.workerId;
   const pending = useAllocations(
@@ -54,6 +56,7 @@ export function ConfirmWorkerOnBehalfModal({ group, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={confirm.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       width={720}
       destroyOnHidden
@@ -61,6 +64,7 @@ export function ConfirmWorkerOnBehalfModal({ group, onClose }: Props) {
       {group && (
         <Form
           form={form}
+          onFieldsChange={formErrors.onFieldsChange}
           layout="vertical"
           preserve={false}
           disabled={confirm.isPending}

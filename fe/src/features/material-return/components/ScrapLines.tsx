@@ -1,4 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { withoutPicked } from '@/utils/pickedOptions';
 import { Button, Col, Form, Row, Select, Typography } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MESSAGES } from '@/constants/messages';
@@ -45,10 +46,14 @@ export function ScrapLines() {
                       loading={scrap.isLoading}
                       placeholder={RETURN_LABELS.scrapPlaceholder}
                       aria-label={RETURN_LABELS.scrapPlaceholder}
-                      options={(scrap.data ?? []).map((m) => ({
-                        value: m.materialId,
-                        label: `${m.materialCode} ${m.materialName}`,
-                      }))}
+                      options={withoutPicked(
+                        (scrap.data ?? []).map((m) => ({
+                          value: m.materialId,
+                          label: `${m.materialCode} ${m.materialName}`,
+                        })),
+                        (rows ?? []).map((r) => r?.materialId),
+                        rows?.[f.name]?.materialId,
+                      )}
                     />
                   </Form.Item>
                 </Col>

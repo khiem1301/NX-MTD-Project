@@ -1,4 +1,5 @@
 import { Alert, Form, Modal, Tag, Typography } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { API_DATE, formatCurrency, formatDate } from '@/utils/format';
@@ -24,6 +25,7 @@ export function ChangeAmountModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<{ monthlyAmount: number; effectiveDate: Dayjs }>();
+  const formErrors = useFormErrors(form);
   const add = useAddLevel();
   const update = useUpdateLevel();
   const levels = rows.filter((l) => l.gradeCode === code?.gradeCode);
@@ -47,11 +49,13 @@ export function ChangeAmountModal({
       width={MODAL_WIDTH.md}
       confirmLoading={add.isPending || update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       {code && (
         <Form
+          onFieldsChange={formErrors.onFieldsChange}
           form={form}
           layout="vertical"
           disabled={add.isPending || update.isPending}

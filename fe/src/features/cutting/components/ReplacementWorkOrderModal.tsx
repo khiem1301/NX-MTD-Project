@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Descriptions, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -27,6 +28,7 @@ export function ReplacementWorkOrderModal({
   presetRequestId = null,
 }: ReplacementWorkOrderModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const requests = useReplacementRequests(open);
   const teams = useTeamOptions(CUTTING_TEAM_TYPE);
   const create = useCreateReplacement();
@@ -54,7 +56,7 @@ export function ReplacementWorkOrderModal({
       okText={MESSAGES.common.save}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
-      okButtonProps={{ disabled: !selected }}
+      okButtonProps={{ disabled: !selected || formErrors.hasError }}
       onOk={() => form.submit()}
       onCancel={onClose}
       destroyOnHidden
@@ -69,6 +71,7 @@ export function ReplacementWorkOrderModal({
       )}
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         layout="vertical"
         disabled={create.isPending}
         initialValues={{ dueDate: dayjs().add(3, 'day') }}

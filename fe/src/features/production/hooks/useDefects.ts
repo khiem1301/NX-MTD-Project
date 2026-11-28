@@ -6,6 +6,8 @@ import { defectsKey } from './productionKeys';
 import type {
   CancelDefectPayload,
   CreateDefectPayload,
+  DefectLimit,
+  DefectLimitQuery,
   DefectQuery,
   OutputRole,
   UpdateDefectPayload,
@@ -17,6 +19,14 @@ export const useDefects = (role: OutputRole, query: DefectQuery) =>
   useQuery({
     queryKey: [...defectsKey, role, 'list', query],
     queryFn: () => productionApi.listDefects(role, query),
+  });
+
+/** Trần số lượng của phiếu đang nhập; chưa chọn dòng đơn thì không hỏi. Tải lại khi số liệu hàng lỗi / QC đổi (realtime). */
+export const useDefectLimit = (role: OutputRole, query: DefectLimitQuery | null) =>
+  useQuery<DefectLimit>({
+    queryKey: [...defectsKey, role, 'limit', query],
+    queryFn: () => productionApi.getDefectLimit(role, query!),
+    enabled: query !== null,
   });
 
 export const useCreateDefect = () =>

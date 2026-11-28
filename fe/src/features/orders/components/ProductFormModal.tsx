@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Col, Form, Input, Modal, Row, Tooltip } from 'antd';
 import { QueryError } from '@/components/common/QueryError';
 import { MESSAGES } from '@/constants/messages';
@@ -67,6 +68,7 @@ export function ProductFormModal({
   title,
 }: ProductFormModalProps) {
   const [form] = Form.useForm<SaveProductPayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveProduct();
   const excel = useProductFormImports({
     form,
@@ -150,7 +152,7 @@ export function ProductFormModal({
       cancelText={MESSAGES.common.cancel}
       width={MODAL_WIDTH}
       confirmLoading={busy}
-      okButtonProps={{ disabled: loadingDetail }}
+      okButtonProps={{ disabled: loadingDetail || formErrors.hasError }}
       cancelButtonProps={{ disabled: importing }}
       closable={!importing}
       maskClosable={!importing}
@@ -171,7 +173,13 @@ export function ProductFormModal({
       }}
     >
       {detail.error && <QueryError error={detail.error} onRetry={() => void detail.refetch()} />}
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={busy}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={busy}
+      >
         <Row gutter={16}>
           <Col xs={24} md={9}>
             <Tooltip title={locked ? MESSAGES.orders.codeLockedHint : undefined}>

@@ -21,7 +21,6 @@ const ready: BreakEvenInputs = {
   productCount: 3,
   finishedQty: 1240,
   revenue: 182400000,
-  labourHours: 2310,
   canCalculate: true,
 };
 
@@ -45,7 +44,6 @@ describe('BreakEvenCalculateModal', () => {
 
     expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
     expect(screen.getByText(/3 mã hàng · 1.240 sp/)).toBeInTheDocument();
-    expect(screen.getByText(/2.310 giờ/)).toBeInTheDocument();
     fireEvent.click(submit());
     expect(mutate).toHaveBeenCalled();
   });
@@ -61,13 +59,6 @@ describe('BreakEvenCalculateModal', () => {
     renderWith({ ...ready, periodLocked: true });
 
     expect(screen.getByText(/Tháng đã khóa sổ/)).toBeInTheDocument();
-    expect(submit()).toBeEnabled();
-  });
-
-  it('thiếu giờ công chỉ cảnh báo, vẫn tính được', () => {
-    renderWith({ ...ready, labourHours: 0 });
-
-    expect(screen.getByText(/cách giờ công sẽ chia theo sản lượng/)).toBeInTheDocument();
     expect(submit()).toBeEnabled();
   });
 });

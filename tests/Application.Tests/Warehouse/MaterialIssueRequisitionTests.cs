@@ -29,6 +29,7 @@ public class MaterialIssueRequisitionTests : ProductionTestBase
     private readonly List<Material> _materials = [];
     private readonly List<OrderMaterial> _orderMaterials = [new OrderMaterial { OrderId = OrderId, MaterialId = 7 }];
     private readonly List<MaterialIssue> _issues = [];
+    private readonly List<MaterialIssueLine> _issueLines = [];
     private readonly List<Operation> _operations =
     [
         new Operation
@@ -57,6 +58,7 @@ public class MaterialIssueRequisitionTests : ProductionTestBase
         SetupQueryable(_orders);
         SetupQueryable(_requestRows);
         SetupQueryable(_issues);
+        SetupQueryable(_issueLines);
         SetupQueryable(_operations);
         SetupQueryable(_assignments);
         Uow.SaveChangesAsync().Returns(Task.FromResult(1));
@@ -130,14 +132,48 @@ public class MaterialIssueRequisitionTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task SemiFinishedIssue_QtyOverRequest_IsAllowed()
+    public async Task SemiFinishedIssue_QtyOverRequest_IsRejected()
     {
-        // DEV-ALL-108: cấp vượt số trong đơn xin chỉ cảnh báo ở màn cấp, BE không chặn.
         GivenRequest(RequestStatuses.Approved, requestedQty: 40);
 
-        await _sut.CreateAsync(Dto(RequestId), 900, default);
+        var result = await _sut.CreateAsync(Dto(RequestId), 900, default);
 
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().StartWith("Cấp BTP vượt số lượng đơn xin");
+        await _stock.DidNotReceiveWithAnyArgs().EnsureAvailableAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task SemiFinishedIssue_SecondIssueCountsWhatWasAlreadyIssued_ForTheSameRequest()
+    {
+        GivenRequest(RequestStatuses.Approved, requestedQty: 50);
+        // Phiếu trước của đơn xin: cấp 30, tổ nhận 20 (phiếu đã nhận tính theo số xác nhận); phiếu bị từ chối không tính.
+        _issueLines.Add(new MaterialIssueLine { OrderLineId = LineId, IssuedQty = 30, ConfirmedQty = 20,
+            MaterialIssue = new MaterialIssue { RequestId = RequestId, Status = IssueStatuses.Received } });
+        _issueLines.Add(new MaterialIssueLine { OrderLineId = LineId, IssuedQty = 99,
+            MaterialIssue = new MaterialIssue { RequestId = RequestId, Status = IssueStatuses.Rejected } });
+        var over = new CreateMaterialIssueDto(WarehouseTypes.SemiFinished, null, OrderId, SewingTeamId, RequestId,
+            new DateOnly(2026, 10, 21), [new CreateIssueLineDto(null, LineId, null, 31)]);
+        var fits = over with { Lines = [new CreateIssueLineDto(null, LineId, null, 30)] };
+
+        (await _sut.CreateAsync(over, 900, default)).IsSuccess.Should().BeFalse();
+        await _stock.DidNotReceiveWithAnyArgs().EnsureAvailableAsync(default!, default);
+
+        await _sut.CreateAsync(fits, 900, default);
         await _stock.Received(1).EnsureAvailableAsync(Arg.Any<IReadOnlyList<StockRequirement>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SemiFinishedIssue_TwoLinesOfTheSameItem_AreSummedAgainstTheRequest()
+    {
+        GivenRequest(RequestStatuses.Approved, requestedQty: 50);
+        var dto = new CreateMaterialIssueDto(WarehouseTypes.SemiFinished, null, OrderId, SewingTeamId, RequestId,
+            new DateOnly(2026, 10, 21), [new CreateIssueLineDto(null, LineId, null, 30), new CreateIssueLineDto(null, LineId, null, 30)]);
+
+        var result = await _sut.CreateAsync(dto, 900, default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().StartWith("Cấp BTP vượt số lượng đơn xin");
     }
 
     [Fact]

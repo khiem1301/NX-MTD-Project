@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Descriptions, Modal, Progress, Typography } from 'antd';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { fill, formatCurrency, formatDateTime, formatMonth, formatQty } from '@/utils/format';
@@ -8,11 +7,7 @@ import type { BreakEvenResultItem, BreakEvenRow } from '../types';
 const T = BREAK_EVEN_TEXT.detail;
 const PERCENT_CAP = 100;
 
-/** Một ô của một cách chia; cách đó không có trong lần tính (lần tính cũ) thì báo thiếu. */
-const cell = (item: BreakEvenResultItem | null, render: (i: BreakEvenResultItem) => ReactNode) =>
-  item ? render(item) : <Typography.Text type="secondary">{T.noData}</Typography.Text>;
-
-/** UC11 / SRS 6.2 — chi tiết hòa vốn một mã hàng: số chung, rồi so hai cách chia định phí cạnh nhau, kèm công thức. */
+/** UC11 / SRS 6.2 — chi tiết hòa vốn một mã hàng: số chung, rồi định phí được chia, hòa vốn và thặng dư kèm công thức. */
 export function BreakEvenDetailModal({
   row,
   onClose,
@@ -21,7 +16,8 @@ export function BreakEvenDetailModal({
   onClose: () => void;
 }) {
   if (!row) return null;
-  const periodMonth = (row.output ?? row.labour)?.periodMonth ?? '';
+  const item = row.result;
+  const periodMonth = item.periodMonth;
   const perUnit = row.finishedQty > 0 ? row.variableCost / row.finishedQty : 0;
   const breakEven = (i: BreakEvenResultItem) =>
     i.breakEvenQty === null ? (
@@ -55,16 +51,6 @@ export function BreakEvenDetailModal({
       {formatCurrency(i.surplusValue)}
     </Typography.Text>
   );
-  const both = (render: (i: BreakEvenResultItem) => ReactNode) => (
-    <>
-      <Descriptions.Item label={BREAK_EVEN_TEXT.basis.Output}>
-        {cell(row.output, render)}
-      </Descriptions.Item>
-      <Descriptions.Item label={BREAK_EVEN_TEXT.basis.LabourHours}>
-        {cell(row.labour, render)}
-      </Descriptions.Item>
-    </>
-  );
   return (
     <Modal
       open
@@ -90,27 +76,17 @@ export function BreakEvenDetailModal({
           <Typography.Text type="secondary"> ({T.variableSource})</Typography.Text>
         </Descriptions.Item>
       </Descriptions>
-      {[
-        { label: T.share, render: (i: BreakEvenResultItem) => `${i.sharePct}%` },
-        {
-          label: T.allocated,
-          render: (i: BreakEvenResultItem) => formatCurrency(i.allocatedFixedCost),
-        },
-        { label: T.breakEvenQty, render: breakEven },
-        { label: T.percent, render: percent },
-        { label: `${T.surplus} (${T.surplusFormula})`, render: surplus },
-      ].map((line) => (
-        <Descriptions
-          key={line.label}
-          title={line.label}
-          bordered
-          size="small"
-          column={2}
-          style={{ marginBottom: 8 }}
-        >
-          {both(line.render)}
-        </Descriptions>
-      ))}
+      <Descriptions bordered size="small" column={1}>
+        <Descriptions.Item label={T.share}>{`${item.sharePct}%`}</Descriptions.Item>
+        <Descriptions.Item label={T.allocated}>
+          {formatCurrency(item.allocatedFixedCost)}
+        </Descriptions.Item>
+        <Descriptions.Item label={T.breakEvenQty}>{breakEven(item)}</Descriptions.Item>
+        <Descriptions.Item label={T.percent}>{percent(item)}</Descriptions.Item>
+        <Descriptions.Item label={`${T.surplus} (${T.surplusFormula})`}>
+          {surplus(item)}
+        </Descriptions.Item>
+      </Descriptions>
     </Modal>
   );
 }

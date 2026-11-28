@@ -1,4 +1,5 @@
 import { Button, Divider, Form, Input, message, Space, Typography } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { DetailModal } from '@/components/common/DetailModal';
@@ -30,6 +31,7 @@ const PASSWORD_FIELDS = ['currentPassword', 'newPassword', 'confirmPassword'] as
  */
 export function ProfileEditModal({ open, profile, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const update = useUpdateProfile();
   const changePassword = useChangePassword();
   const saving = update.isPending || changePassword.isPending;
@@ -77,7 +79,12 @@ export function ProfileEditModal({ open, profile, onClose }: Props) {
       extra={
         <Space>
           <Button onClick={onClose}>{MESSAGES.common.cancel}</Button>
-          <Button type="primary" loading={saving} onClick={() => form.submit()}>
+          <Button
+            type="primary"
+            loading={saving}
+            disabled={formErrors.hasError}
+            onClick={() => form.submit()}
+          >
             {MESSAGES.common.save}
           </Button>
         </Space>
@@ -85,6 +92,7 @@ export function ProfileEditModal({ open, profile, onClose }: Props) {
     >
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         layout="vertical"
         preserve={false}
         initialValues={{

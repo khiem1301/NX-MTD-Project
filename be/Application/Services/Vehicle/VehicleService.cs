@@ -40,7 +40,7 @@ public sealed class VehicleService : IVehicleService
         var page = await Vehicles.AsNoTracking()
             .Where(v => string.IsNullOrEmpty(query.Status) || v.Status == query.Status)
             .Where(v => string.IsNullOrEmpty(keyword) || v.PlateNumber.Contains(keyword) || v.VehicleType.Contains(keyword))
-            .OrderBy(v => v.PlateNumber)
+            .OrderByDescending(v => v.VehicleId)
             .ToPagedAsync(v => new VehicleDto(v.VehicleId, v.PlateNumber, v.VehicleType, v.FuelNormPer100Km, v.Status,
                 v.VehicleTrips.Count, v.VehicleTrips.Max(t => (int?)(t.OdometerEnd ?? t.OdometerStart))), query, ct);
         return Result<PagedResult<VehicleDto>>.Success(page);
@@ -57,7 +57,7 @@ public sealed class VehicleService : IVehicleService
             {
                 Vehicle = v,
                 Open = v.VehicleTrips.Where(t => t.Status == TripStatuses.Started)
-                    .OrderByDescending(t => t.TripDate).ThenByDescending(t => t.VehicleTripId)
+                    .OrderByDescending(t => t.VehicleTripId)
                     .Select(t => new
                     {
                         t.VehicleTripId,

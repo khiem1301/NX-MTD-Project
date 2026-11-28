@@ -70,33 +70,6 @@ public sealed class FinanceRepository : IFinanceRepository
     public async Task<IReadOnlyList<MonthlyCost>> GetMonthlyCostsAsync(int periodId, CancellationToken ct) =>
         await _context.MonthlyCosts.AsNoTracking().Where(m => m.PeriodId == periodId).ToListAsync(ct);
 
-    // ---------- Phân bổ LABOUR_HOURS (DEV-MI-13-1) ----------
-
-    public async Task<IReadOnlyList<(int WorkerId, DateOnly WorkDate, int ProductId, int Quantity)>>
-        GetOutputForLabourAsync(DateOnly fromDate, DateOnly toDate, CancellationToken ct)
-    {
-        var rows = await _context.OutputRecords.AsNoTracking()
-            .Where(o => o.WorkDate >= fromDate && o.WorkDate <= toDate)
-            .GroupBy(o => new { o.WorkerId, o.WorkDate, o.OrderLine.ProductId })
-            .Select(g => new { g.Key.WorkerId, g.Key.WorkDate, g.Key.ProductId, Quantity = g.Sum(x => x.Quantity) })
-            .ToListAsync(ct);
-
-        return rows.Select(r => (r.WorkerId, r.WorkDate, r.ProductId, r.Quantity)).ToList();
-    }
-
-    public async Task<IReadOnlyDictionary<(int WorkerId, DateOnly WorkDate), decimal>> GetWorkedHoursAsync(
-        IReadOnlyCollection<int> workerIds, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
-    {
-        if (workerIds.Count == 0) return new Dictionary<(int, DateOnly), decimal>();
-
-        var rows = await _context.DailyTimesheets.AsNoTracking()
-            .Where(t => workerIds.Contains(t.EmployeeId) && t.WorkDate >= fromDate && t.WorkDate <= toDate)
-            .Select(t => new { t.EmployeeId, t.WorkDate, t.WorkedHours })
-            .ToListAsync(ct);
-
-        return rows.ToDictionary(t => (t.EmployeeId, t.WorkDate), t => t.WorkedHours);
-    }
-
     // ---------- Kết quả hòa vốn ----------
 
     public void AddBreakEvenResults(IEnumerable<BreakEvenResult> results) =>

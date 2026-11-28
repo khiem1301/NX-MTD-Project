@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Form, Input, Modal, Typography, message, type FormInstance } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { DataTable } from '@/components/common/DataTable';
@@ -33,10 +34,33 @@ export function WorkOrderRequisitionField({
   const queryClient = useQueryClient();
   const workOrders = useTeamWorkOrders(true);
 
+  /** Dòng đã tự điền gần nhất: nếu số liệu của lệnh về muộn / đổi sau đó mà người dùng chưa sửa dòng nào thì điền lại cho đủ. */
+  const autoFilled = useRef<string>();
+  const signature = (lines: unknown) => JSON.stringify(lines);
+
   const fill = (lines: { materialId: number; quantity: number }[]) => {
     if (lines.length === 0) void message.warning(MESSAGES.requests.noRemaining);
-    form.setFieldValue('lines', lines.length > 0 ? lines : [EMPTY_LINE]);
+    autoFilled.current = signature(lines);
+    const next = lines.length > 0 ? lines : [EMPTY_LINE];
+    form.setFieldValue('lines', next);
+    // Đổi lệnh thì số cũ không còn đúng: bỏ lỗi của lệnh trước, lỗi mới (nếu có) hiện theo số còn xin được của lệnh này.
+    form.setFields(next.map((_, i) => ({ name: ['lines', i, 'quantity'], errors: [] })));
   };
+
+  useEffect(() => {
+    if (!allowance || autoFilled.current === undefined) return;
+    const lines = suggestLines(allowance);
+    const current = (form.getFieldValue('lines') ?? []) as {
+      materialId?: number;
+      quantity?: number;
+    }[];
+    const untouched = signature(
+      current.map(({ materialId, quantity }) => ({ materialId, quantity })),
+    );
+    if (untouched !== autoFilled.current || signature(lines) === autoFilled.current) return;
+    autoFilled.current = signature(lines);
+    form.setFieldValue('lines', lines.length > 0 ? lines : [EMPTY_LINE]);
+  }, [allowance, form]);
 
   const handleChange = async (workOrderId: number | undefined) => {
     const wo = workOrders.data?.find((w) => w.workOrderId === workOrderId);

@@ -19,6 +19,9 @@ public interface IPayrollService
 
     Task<Result> SubmitAsync(int payrollId, CancellationToken ct);
 
+    /// <summary>Kế toán hủy gửi duyệt khi bảng lương chưa được duyệt (Chờ duyệt → Nháp) để sửa / nhập lại.</summary>
+    Task<Result> WithdrawAsync(int payrollId, CancellationToken ct);
+
     /// <summary>Tải lại nguyên file Excel Kế toán đã nhập (Kế toán và Admin dùng chung).</summary>
     Task<Result<ExcelFileDto>> GetImportedFileAsync(int payrollId, CancellationToken ct);
 

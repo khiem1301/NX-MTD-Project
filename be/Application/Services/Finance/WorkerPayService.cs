@@ -55,8 +55,8 @@ public sealed class WorkerPayService : IWorkerPayService
         var scraps = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
             .Where(d => d.ResponsibleWorkerId == employeeId && d.WorkDate == workDate
                         && d.DefectType == ScrapType && d.Status != CancelledStatus)
-            .OrderBy(d => d.Operation.StationSequence)
-            .Select(d => new MyScrapLineDto(d.Operation.OperationCode, d.Operation.OperationName,
+            .OrderBy(d => d.Operation!.StationSequence)
+            .Select(d => new MyScrapLineDto(d.Operation!.OperationCode, d.Operation.OperationName,
                 d.OrderLine.Order.OrderCode, d.OrderLine.ProductVariant.Product.ProductCode, d.Quantity,
                 d.PieceRate == null ? 0m : d.PieceRate.Rate, d.Quantity * (d.PieceRate == null ? 0m : d.PieceRate.Rate)))
             .ToListAsync(ct);

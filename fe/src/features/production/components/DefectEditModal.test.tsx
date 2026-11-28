@@ -20,6 +20,7 @@ jest.mock('../hooks/useAssignments', () => ({
 }));
 jest.mock('../hooks/useDefects', () => ({
   useUpdateDefect: () => ({ mutate, isPending: false }),
+  useDefectLimit: () => ({ data: undefined }),
 }));
 
 const text = PRODUCTION_TEXT.defects;

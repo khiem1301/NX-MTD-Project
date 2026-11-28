@@ -15,7 +15,7 @@ type LayFabricBalanceProps = {
 };
 
 /**
- * Số mét đã dùng của từng vải bàn cần (DEV-ALL-93): cắt cả bộ thì đủ mọi vải của bộ. Mỗi vải hiện còn lại của tổ trên đơn và
+ * Số mét đã dùng của từng vải bàn cần (DEV-ALL-93): cắt cả bộ thì đủ mọi vải của bộ. Mỗi vải hiện còn lại của lệnh và
  * sau bàn này; bắt buộc nhập, không vượt số còn lại.
  */
 export function LayFabricBalance({ fabrics, lay }: LayFabricBalanceProps) {

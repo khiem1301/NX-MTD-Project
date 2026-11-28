@@ -16,6 +16,11 @@ public sealed class DefectRecordsController : TeamLeaderBaseController
     public async Task<IActionResult> List([FromQuery] DefectQuery query, CancellationToken ct) =>
         this.ToResponse(await _defects.ListForTeamAsync(query, ct));
 
+    /// <summary>Trần số lượng của phiếu đang nhập (hàng trên chuyền / sản lượng đã nhập / SP hoàn thiện tổ giữ).</summary>
+    [HttpGet("limit")]
+    public async Task<IActionResult> Limit([FromQuery] DefectLimitQuery query, CancellationToken ct) =>
+        this.ToResponse(await _defects.GetLimitAsync(query, ct));
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateDefectDto dto, CancellationToken ct) =>
         this.ToResponse(await _defects.CreateAsync(dto, ct));

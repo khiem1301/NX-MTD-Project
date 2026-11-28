@@ -337,14 +337,14 @@ public class IncomingMaterialTests
     }
 
     [Fact]
-    public async Task Customer_material_is_sorted_by_order_then_material_code()
+    public async Task Customer_material_lists_the_newest_order_first()
     {
-        var late = Order(2, "DH-B");
-        var early = Order(1, "DH-A");
-        OrderMat(late, 10, 10, deliveries: 1);
-        OrderMat(early, 11, 10, deliveries: 2);
+        var older = Order(1, "DH-A");
+        var newer = Order(2, "DH-B");
+        OrderMat(older, 11, 10, deliveries: 2);
+        OrderMat(newer, 10, 10, deliveries: 1);
 
-        (await Incoming().GetAsync(default)).Data!.Customer.Select(r => r.OrderMaterialId).Should().Equal(11, 10);
+        (await Incoming().GetAsync(default)).Data!.Customer.Select(r => r.OrderMaterialId).Should().Equal(10, 11);
     }
 
     // ---------- NVL chờ nhận: đơn mua ----------
