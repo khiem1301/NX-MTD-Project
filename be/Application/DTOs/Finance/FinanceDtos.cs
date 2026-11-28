@@ -28,8 +28,8 @@ public sealed record RevenueQuery : PageQuery
 
 // ---------- Hòa vốn + giá trị thặng dư (UC11, GBR-17 — chỉ Admin) ----------
 
-/// <summary>Yêu cầu chạy một lần tính hòa vốn cho một tháng. Mỗi lần tính chạy cả hai cách chia định phí (OUTPUT và
-/// LABOUR_HOURS) để so sánh (DEV-ALL-171).</summary>
+/// <summary>Yêu cầu chạy một lần tính hòa vốn cho một tháng. Định phí chia theo sản lượng (OUTPUT);
+/// cách chia theo giờ công đã bỏ (DEV-ALL-211).</summary>
 public sealed record BreakEvenCalculateDto(string PeriodMonth);
 
 /// <summary>Một dòng kết quả hòa vốn theo mã hàng — CHỈ Admin xem được (chứa CmtUnitPrice/VariableCost/
@@ -56,9 +56,8 @@ public sealed record BreakEvenListResultDto(
 /// <summary>
 /// DEV-ALL-171: dữ liệu đầu vào của một tháng để Admin xem trước khi tính. CanCalculate = có kỳ kế toán, bảng lương đã duyệt,
 /// chi phí tháng đã nhập và có thành phẩm nhập kho (MSG25 + BREAK_EVEN_NO_OUTPUT). PeriodLocked: tháng đã khóa sổ (duyệt lương) —
-/// chỉ cảnh báo, không chặn (DEV-ALL-172). LabourHours = 0 không chặn: cách giờ công
-/// khi đó chia theo sản lượng.
+/// chỉ cảnh báo, không chặn (DEV-ALL-172).
 /// </summary>
 public sealed record BreakEvenInputsDto(
     bool PeriodExists, bool PeriodLocked, bool PayrollApproved, bool CostEntered, decimal FixedTotal, decimal VariableTotal,
-    int VariableProductCount, int ProductCount, int FinishedQty, decimal Revenue, decimal LabourHours, bool CanCalculate);
+    int VariableProductCount, int ProductCount, int FinishedQty, decimal Revenue, bool CanCalculate);

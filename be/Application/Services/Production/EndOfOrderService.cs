@@ -139,7 +139,7 @@ public sealed class EndOfOrderService : IEndOfOrderService
 
         var scrapByLine = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
             .Where(d => d.SewingTeamId == target.SewingTeamId && lineIds.Contains(d.OrderLineId)
-                        && d.DefectType == DefectTypes.Scrap && d.Status != DefectStatuses.Cancelled)
+                        && DefectTypes.LostFromLine.Contains(d.DefectType) && d.Status != DefectStatuses.Cancelled)
             .GroupBy(d => d.OrderLineId).Select(g => new { g.Key, Qty = g.Sum(d => d.Quantity) })
             .ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
         return (qcByLine, scrapByLine);

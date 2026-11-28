@@ -34,7 +34,6 @@
 | Xác nhận khách đã nhận (Kế toán) | "Ngày khách nhận" required; disable khi thiếu ảnh biên bản giao | `GetByRole(Button, "Xác nhận khách đã nhận")`, `GetByLabel("Ngày khách nhận")` |
 | Lập phiếu kiểm kê | Button "Lập phiếu kiểm kê" | `GetByRole(Button, "Lập phiếu kiểm kê")` |
 | Kho / Ngày kiểm kê | Select required / DatePicker required | `GetByLabel("Kho")`, `GetByLabel("Ngày kiểm kê")` |
-| Phạm vi | Input max 300, placeholder "VD: kệ A, vải đơn DH-01" | `GetByPlaceholder("VD: kệ A, vải đơn DH-01")` |
 | Lọc theo đơn hàng / tìm | Select / search | `GetByPlaceholder("Lọc theo đơn hàng")` |
 | Số đếm / Ghi chú dòng | số 0..`MAX_MATERIAL_QTY` ("Để trống số đếm nếu khớp sổ."); ghi chú max 300; phải có ≥ 1 dòng, tối đa 1.000 dòng | `GetByRole(Spinbutton)` theo dòng |
 | Lưu và gửi | toast "Đã gửi phiếu kiểm kê cho Quản đốc / Admin duyệt." | `GetByRole(Button, "Lưu")` |

@@ -39,6 +39,9 @@ export const HOME_TEXT = {
 } as const;
 
 /** Chữ hiển thị của trang chủ các vai trò còn lại (DEV-ALL-170). */
+/** Số dòng mỗi trang của danh sách dài trên trang chủ (Thanh toán & giá trị đơn). */
+export const HOME_LIST_PAGE_SIZE = 5;
+
 export const HOME_ROLE_TEXT = {
   month: 'Việc tháng này',
   waiting: 'Chờ nhận / chờ lập phiếu',

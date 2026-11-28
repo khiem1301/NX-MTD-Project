@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
-import { Form, Input, Modal, Select } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
+import { Col, Form, Input, Modal, Row, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { useTeamMemberLookup } from '@/hooks/useHrLookups';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
-import { QtyInput } from '@/components/common/QtyInput';
 import {
-  DEFECT_MAX_QTY,
   DEFECT_REASON_OPTIONS,
   DEFECT_TEXT_MAX,
   PRODUCTION_TEXT,
@@ -13,7 +12,8 @@ import {
   toShiftCode,
 } from '../constants';
 import { useAssignableOperations } from '../hooks/useAssignments';
-import { useUpdateDefect } from '../hooks/useDefects';
+import { useDefectLimit, useUpdateDefect } from '../hooks/useDefects';
+import { DefectQuantityField } from './DefectQuantityField';
 import type { Defect, DefectReason, DefectType, OutputRole, ShiftCode } from '../types';
 import { HintTip } from '@/components/common/HintTip';
 
@@ -43,11 +43,30 @@ const required = [{ required: true, message: PRODUCTION_TEXT.required }];
  */
 export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const isManager = role === 'manager';
   const update = useUpdateDefect(role);
   const defectType = Form.useWatch('defectType', form);
   const reasonCode = Form.useWatch('reasonCode', form);
   const isOutputError = defectType === 'OutputErr';
+  // Phiếu QA/QC làm mất không đổi sang loại khác (và ngược lại): BE trừ SP hoàn thiện bằng dòng QC âm gắn với phiếu.
+  const isQcLoss = defect?.defectType === 'QcLoss';
+  const needsNote = isOutputError || isQcLoss;
+  const operationId = Form.useWatch('operationId', form);
+  const workerId = Form.useWatch('responsibleWorkerId', form);
+  const limit = useDefectLimit(
+    role,
+    defect && defectType
+      ? {
+          orderLineId: defect.orderLineId,
+          defectType,
+          operationId: isQcLoss ? undefined : operationId,
+          responsibleWorkerId: workerId,
+          workDate: defect.workDate,
+          exceptDefectId: defect.defectRecordId,
+        }
+      : null,
+  );
   const operations = useAssignableOperations(defect?.orderId ?? null);
   const members = useTeamMemberLookup(defect?.sewingTeamId ?? null);
 
@@ -56,7 +75,7 @@ export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps)
     form.resetFields();
     form.setFieldsValue({
       shiftCode: defect.shiftCode ? toShiftCode(defect.shiftCode) : undefined,
-      operationId: defect.operationId,
+      operationId: defect.operationId ?? undefined,
       responsibleWorkerId: defect.responsibleWorkerId,
       defectType: defect.defectType,
       quantity: defect.quantity,
@@ -72,11 +91,11 @@ export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps)
         id: defect.defectRecordId,
         body: {
           shiftCode: values.shiftCode,
-          operationId: values.operationId,
+          operationId: isQcLoss ? 0 : values.operationId,
           responsibleWorkerId: values.responsibleWorkerId,
           defectType: values.defectType,
           quantity: values.quantity,
-          reasonCode: isOutputError ? 'Other' : values.reasonCode,
+          reasonCode: needsNote ? 'Other' : values.reasonCode,
           reasonNote: values.reasonNote?.trim() || undefined,
           reason: values.reason?.trim() || undefined,
           rowVer: defect.rowVer,
@@ -89,74 +108,106 @@ export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps)
   return (
     <Modal
       open={defect !== null}
-      width={MODAL_WIDTH.sm}
+      width={MODAL_WIDTH.md}
       title={`${text.editTitle}${defect ? ` · ${defect.defectCode}` : ''}`}
       okText={MESSAGES.common.save}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={text.editHint} />
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={update.isPending}>
-        <Form.Item name="shiftCode" label={text.form.shift}>
-          <Select allowClear options={SHIFT_OPTIONS} style={{ width: 160 }} />
-        </Form.Item>
-        <Form.Item name="operationId" label={text.form.operation} rules={required}>
-          <Select
-            showSearch
-            optionFilterProp="label"
-            loading={operations.isLoading}
-            options={(operations.data ?? []).map((o) => ({
-              value: o.operationId,
-              label: `${o.productCode} · ${o.operationCode} - ${o.operationName}`,
-            }))}
-          />
-        </Form.Item>
-        <Form.Item name="responsibleWorkerId" label={text.form.worker} rules={required}>
-          <Select
-            showSearch
-            optionFilterProp="label"
-            loading={members.isLoading}
-            options={(members.data ?? [])
-              .filter((m) => m.role === 'Worker')
-              .map((m) => ({ value: m.employeeId, label: `${m.employeeCode} - ${m.fullName}` }))}
-          />
-        </Form.Item>
-        <Form.Item name="defectType" label={text.form.type} rules={required}>
-          <Select
-            style={{ width: 220 }}
-            options={(Object.keys(text.type) as DefectType[]).map((value) => ({
-              value,
-              label: text.type[value].text,
-            }))}
-          />
-        </Form.Item>
-        <Form.Item
-          name="quantity"
-          label={text.form.qty}
-          rules={[
-            ...required,
-            { type: 'number', min: 1, message: text.form.qtyMin },
-            { type: 'number', max: DEFECT_MAX_QTY, message: text.form.qtyMax },
-          ]}
-        >
-          <QtyInput min={1} max={DEFECT_MAX_QTY} style={{ width: 160 }} />
-        </Form.Item>
-        {!isOutputError && (
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={update.isPending}
+      >
+        {/* Cùng thứ tự với form ghi phiếu: loại phiếu, ca, công đoạn, người gây lỗi + số lượng, lý do, ghi chú. */}
+        <Row gutter={12}>
+          <Col xs={24} sm={14}>
+            <Form.Item name="defectType" label={text.form.type} rules={required}>
+              <Select
+                disabled={isQcLoss}
+                options={(Object.keys(text.type) as DefectType[])
+                  .filter((value) => isQcLoss || value !== 'QcLoss')
+                  .map((value) => ({ value, label: text.type[value].text }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={10}>
+            <Form.Item name="shiftCode" label={text.form.shift}>
+              <Select allowClear options={SHIFT_OPTIONS} />
+            </Form.Item>
+          </Col>
+        </Row>
+        {isQcLoss ? (
+          <Form.Item label={text.form.operation}>
+            <Input value={text.form.qcLossOperation} disabled />
+          </Form.Item>
+        ) : (
+          <Form.Item name="operationId" label={text.form.operation} rules={required}>
+            <Select
+              showSearch
+              optionFilterProp="label"
+              loading={operations.isLoading}
+              options={(operations.data ?? []).map((o) => ({
+                value: o.operationId,
+                label: `${o.productCode} · ${o.operationCode} - ${o.operationName}`,
+              }))}
+            />
+          </Form.Item>
+        )}
+        <Row gutter={12}>
+          <Col xs={24} sm={16}>
+            <Form.Item
+              name="responsibleWorkerId"
+              label={isQcLoss ? text.form.qcLossWorker : text.form.worker}
+              rules={required}
+            >
+              <Select
+                showSearch
+                optionFilterProp="label"
+                loading={members.isLoading}
+                options={(members.data ?? [])
+                  .filter((m) => m.role === (isQcLoss ? 'QaQc' : 'Worker'))
+                  .map((m) => ({
+                    value: m.employeeId,
+                    label: `${m.employeeCode} - ${m.fullName}`,
+                  }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={8}>
+            <DefectQuantityField form={form} limit={limit.data} />
+          </Col>
+        </Row>
+        {!needsNote && (
           <Form.Item name="reasonCode" label={text.form.reason} rules={required}>
-            <Select options={DEFECT_REASON_OPTIONS} style={{ width: 260 }} />
+            <Select options={DEFECT_REASON_OPTIONS} />
           </Form.Item>
         )}
         <Form.Item
           name="reasonNote"
-          label={isOutputError ? text.form.outputErrorNote : text.form.note}
+          label={
+            isQcLoss
+              ? text.form.qcLossNote
+              : isOutputError
+                ? text.form.outputErrorNote
+                : text.form.note
+          }
           rules={[
             {
-              required: isOutputError || reasonCode === 'Other',
+              required: needsNote || reasonCode === 'Other',
               whitespace: true,
-              message: isOutputError ? text.form.outputErrorNoteRequired : text.form.noteRequired,
+              message: isQcLoss
+                ? text.form.qcLossNoteRequired
+                : isOutputError
+                  ? text.form.outputErrorNoteRequired
+                  : text.form.noteRequired,
             },
           ]}
         >

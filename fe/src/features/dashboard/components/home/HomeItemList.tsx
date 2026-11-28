@@ -13,6 +13,7 @@ export function HomeItemList({
   onOpen,
   extra,
   bodyMaxHeight,
+  pageSize,
   style,
 }: {
   title: ReactNode;
@@ -21,13 +22,20 @@ export function HomeItemList({
   extra?: ReactNode;
   /** Giới hạn chiều cao phần danh sách, cuộn khi dài (tránh đẩy khối dưới ra khỏi viewport). */
   bodyMaxHeight?: number | string;
+  /** Có thì chia trang theo số dòng này (chỉ hiện thanh trang khi có nhiều hơn một trang). */
+  pageSize?: number;
   style?: CSSProperties;
 }) {
   const bodyStyle: CSSProperties | undefined = bodyMaxHeight
     ? { maxHeight: bodyMaxHeight, overflowY: 'auto' }
     : undefined;
   return (
-    <Card title={title} size="small" style={{ height: '100%', ...style }} styles={{ body: bodyStyle }}>
+    <Card
+      title={title}
+      size="small"
+      style={{ height: '100%', ...style }}
+      styles={{ body: bodyStyle }}
+    >
       {extra}
       {items.length === 0 ? (
         <Empty
@@ -39,6 +47,11 @@ export function HomeItemList({
         <List
           size="small"
           dataSource={items}
+          pagination={
+            pageSize
+              ? { pageSize, size: 'small', hideOnSinglePage: true, showSizeChanger: false }
+              : false
+          }
           renderItem={(item) => (
             <List.Item
               style={{ cursor: onOpen ? 'pointer' : 'default', paddingBlock: 8 }}

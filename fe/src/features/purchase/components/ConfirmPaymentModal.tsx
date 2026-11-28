@@ -1,4 +1,5 @@
 import { confirmAmount } from '@/utils/confirmAmount';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal, Select, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -33,6 +34,7 @@ const positiveOrNull = (value: number) => (value > 0 ? Math.round(value) : null)
  */
 export function ConfirmPaymentModal({ open, order, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const confirm = useConfirmPayment(order.purchaseOrderId);
   const text = PURCHASE_TEXT.pay;
   const closedShort = order.goodsStatus === 'ClosedShort';
@@ -77,13 +79,22 @@ export function ConfirmPaymentModal({ open, order, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={confirm.isPending}
       okButtonProps={{
-        disabled: (closedShort && order.actualAmountSetAt === null) || newProofs === 0,
+        disabled:
+          (closedShort && order.actualAmountSetAt === null) ||
+          newProofs === 0 ||
+          formErrors.hasError,
       }}
       onOk={() => form.submit()}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={confirm.isPending}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={confirm.isPending}
+      >
         <Form.Item
           name="paymentDate"
           label={text.date}

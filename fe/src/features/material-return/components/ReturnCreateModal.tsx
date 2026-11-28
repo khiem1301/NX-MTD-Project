@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Form, Input, Modal, Segmented, message } from 'antd';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { OrderSelect } from '@/components/common/OrderSelect';
@@ -34,6 +35,7 @@ export function ReturnCreateModal({ open, onClose }: ReturnCreateModalProps) {
   const { user } = useAuth();
   const isCutting = user?.teamType === 'Cutting';
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const [kind, setKind] = useState<ReturnWarehouse>(RETURN_KIND.MATERIAL);
   const [workOrderId, setWorkOrderId] = useState<number>();
   const [orderId, setOrderId] = useState<number>();
@@ -87,6 +89,7 @@ export function ReturnCreateModal({ open, onClose }: ReturnCreateModalProps) {
       okText={MESSAGES.common.confirm}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onOk={() =>
         Modal.confirm({ title: RETURN_MESSAGES.confirmCreate, onOk: () => form.submit() })
       }
@@ -122,7 +125,13 @@ export function ReturnCreateModal({ open, onClose }: ReturnCreateModalProps) {
           />
         )}
       </div>
-      <Form form={form} layout="vertical" disabled={create.isPending} onFinish={handleFinish}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        disabled={create.isPending}
+        onFinish={handleFinish}
+      >
         {query === undefined && (
           <Alert
             type="info"

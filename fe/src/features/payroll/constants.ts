@@ -67,6 +67,7 @@ export const PAYROLL_TEXT = {
     'File "Bảng thanh toán lương" gồm một sheet cho mỗi tổ (cột SLĐ là mã chấm công).',
   import: 'Nhập bảng lương',
   submit: 'Gửi duyệt',
+  withdraw: 'Hủy gửi duyệt',
   noPayrollYet: 'Tháng này chưa có bảng lương. Hãy nhập file Excel đã tính lương.',
 
   previewSummary: {

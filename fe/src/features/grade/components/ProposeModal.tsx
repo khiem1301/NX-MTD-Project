@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { GR_LABELS } from '../constants';
@@ -8,6 +9,7 @@ import { REQUIRED_RULES } from '../constants';
 export function ProposeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const gradeOptions = useGradeOptions();
   const [form] = Form.useForm<{ workerId: number; proposedGradeCode: string; reason: string }>();
+  const formErrors = useFormErrors(form);
   const workers = useGradeWorkers(open);
   const propose = useProposeGrade();
   return (
@@ -18,10 +20,12 @@ export function ProposeModal({ open, onClose }: { open: boolean; onClose: () => 
       cancelText={MESSAGES.common.cancel}
       confirmLoading={propose.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={propose.isPending}

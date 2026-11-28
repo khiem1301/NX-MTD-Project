@@ -5,6 +5,7 @@ using NX_MTD.Application.Common;
 using NX_MTD.Application.Interfaces;
 using NX_MTD.Infrastructure.Common;
 using NX_MTD.Infrastructure.Data;
+using NX_MTD.Infrastructure.Realtime;
 using NX_MTD.Infrastructure.Repositories;
 using NX_MTD.Infrastructure.Security;
 using NX_MTD.Infrastructure.Settings;
@@ -15,7 +16,10 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        services.AddDbContext<NxMtdDbContext>(o => o.UseSqlServer(config.GetConnectionString("Default")));
+        services.AddSingleton<IRealtimeBroadcaster, RealtimeBroadcaster>();
+        services.AddSingleton<RealtimeSaveChangesInterceptor>();
+        services.AddDbContext<NxMtdDbContext>((sp, o) => o.UseSqlServer(config.GetConnectionString("Default"))
+            .AddInterceptors(sp.GetRequiredService<RealtimeSaveChangesInterceptor>()));
         services.Configure<JwtOptions>(config.GetSection("Jwt"));
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();

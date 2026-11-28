@@ -5,12 +5,12 @@ import { hasNotificationAction, useOpenNotification } from './useOpenNotificatio
 import { notificationApi } from '../api/notificationApi';
 import { NOTIFICATION_KEY } from './useNotifications';
 
-const POLL_MS = 30_000;
+const POLL_MS = 120_000;
 const LATEST = 5;
 const TOAST_SECONDS = 8;
 
 /**
- * Hiện toast góc màn hình khi có thông báo chưa đọc mới (nạp lại mỗi 30 giây). Lần tải đầu chỉ ghi nhớ những thông báo
+ * Hiện toast góc màn hình khi có thông báo chưa đọc mới (hiện ngay khi nhận sự kiện thời gian thực, nạp lại dự phòng mỗi 2 phút). Lần tải đầu chỉ ghi nhớ những thông báo
  * đang có để không bật toast cho thông báo cũ; bấm vào toast mở màn hoặc cửa sổ chi tiết liên quan (không chuyển trang với thông báo có cửa sổ chi tiết). Cũng làm mới chuông và danh sách.
  */
 export function useNewNotificationToast() {

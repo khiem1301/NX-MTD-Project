@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Select } from 'antd';
 import { TEAM_TYPE_LABEL, type TeamType } from '@/constants/hr';
 import { CODE_PATTERN, normalizeCode } from '@/utils/textInput';
@@ -15,6 +16,7 @@ const TYPE_OPTIONS = (Object.keys(TEAM_TYPE_LABEL) as TeamType[]).map((t) => ({
 
 export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
   const [form] = Form.useForm<SaveTeamPayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveTeam();
 
   useEffect(() => {
@@ -50,10 +52,17 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Form.Item
           name="teamCode"
           label={MESSAGES.hr.teamCode}

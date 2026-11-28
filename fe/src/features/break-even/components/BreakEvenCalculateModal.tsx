@@ -15,7 +15,7 @@ const T = BREAK_EVEN_TEXT.modal;
 type CheckState = 'ok' | 'missing' | 'warn';
 type Check = { label: string; state: CheckState; text: ReactNode };
 
-/** Bốn mục đầu vào: ba mục đầu bắt buộc (thiếu là khóa nút Tính), giờ công thiếu chỉ cảnh báo. */
+/** Ba mục đầu vào, đều bắt buộc (thiếu là khóa nút Tính). */
 const checksOf = (d: BreakEvenInputs): Check[] => [
   {
     label: T.payroll,
@@ -52,14 +52,9 @@ const checksOf = (d: BreakEvenInputs): Check[] => [
         ? fill(T.outputOk, d.productCount, formatQty(d.finishedQty), formatCurrency(d.revenue))
         : T.outputMissing,
   },
-  {
-    label: T.hours,
-    state: d.labourHours > 0 ? 'ok' : 'warn',
-    text: d.labourHours > 0 ? fill(T.hoursOk, formatQty(d.labourHours)) : T.hoursMissing,
-  },
 ];
 
-/** UC11 — popup "Tính hòa vốn": xem dữ liệu đầu vào của tháng rồi tính cả hai cách chia định phí (DEV-ALL-171). */
+/** UC11 — popup "Tính hòa vốn": xem dữ liệu đầu vào của tháng rồi tính hòa vốn (định phí chia theo sản lượng). */
 export function BreakEvenCalculateModal({
   periodMonth,
   open,

@@ -102,6 +102,7 @@ export const QC_TEXT = {
     line: 'Mã hàng - màu - size',
     qty: 'Số đạt',
     inspector: 'Người kiểm',
+    lossTag: 'QA/QC làm mất · phiếu {0}',
     deadline: 'Hạn sửa',
   },
   form: {

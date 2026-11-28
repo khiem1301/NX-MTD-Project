@@ -95,6 +95,13 @@ public sealed class MaterialReturnCapacity
             .Where(b => b.SewingTeamId == teamId && ids.Contains(b.OrderLineId))
             .GroupBy(b => b.OrderLineId).Select(g => new { LineId = g.Key, Qty = g.Sum(b => b.FinishedQty) })
             .ToDictionaryAsync(x => x.LineId, x => (decimal)x.Qty, ct);
+        // Hàng QA/QC làm mất đã trừ khỏi số QC đạt nhưng không còn trên chuyền để trả: cộng lại để không tính là còn trả được.
+        var lost = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
+            .Where(d => d.SewingTeamId == teamId && d.DefectType == DefectTypes.QcLoss && d.Status != DefectStatuses.Cancelled
+                        && ids.Contains(d.OrderLineId))
+            .GroupBy(d => d.OrderLineId).Select(g => new { LineId = g.Key, Qty = g.Sum(d => d.Quantity) })
+            .ToListAsync(ct);
+        foreach (var l in lost) passed[l.LineId] = passed.GetValueOrDefault(l.LineId) + l.Qty;
         var returned = (await ReturnedLines(teamId, WarehouseTypes.SemiFinished)
                 .Where(l => l.OrderLineId != null && ids.Contains(l.OrderLineId.Value))
                 .Select(l => new

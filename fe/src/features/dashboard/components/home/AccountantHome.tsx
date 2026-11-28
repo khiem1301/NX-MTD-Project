@@ -7,7 +7,7 @@ import {
   PURCHASE_ROUTES,
 } from '@/constants/routes';
 import { fill } from '@/utils/format';
-import { HOME_ROLE_TEXT as T } from '../../constants';
+import { HOME_LIST_PAGE_SIZE, HOME_ROLE_TEXT as T } from '../../constants';
 import { useAccountantHome } from '../../hooks/useHome';
 import type { AccountantHome as AccountantHomeData, HomeItem } from '../../types';
 import { HomeItemList } from './HomeItemList';
@@ -81,6 +81,7 @@ export function AccountantHome() {
               <HomeItemList
                 title={T.cards.paymentsAndOrders}
                 items={[...d.orders, ...d.purchases]}
+                pageSize={HOME_LIST_PAGE_SIZE}
                 onOpen={() => navigate(PURCHASE_ROUTES.payments)}
               />
             </Col>

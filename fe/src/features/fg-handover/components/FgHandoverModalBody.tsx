@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useState } from 'react';
 import { Alert, Button, Descriptions, Form, Input } from 'antd';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
@@ -36,6 +37,7 @@ export function FgHandoverModalBody({
   const cancel = useCancelFgHandover();
   const [rejecting, setRejecting] = useState(false);
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const pending = h.status === FG_STATUS.PENDING;
   const canReceive = hasRole(ROLES.WarehouseKeeper) && pending;
   const canCancel = hasRole(ROLES.QaQc) && pending;
@@ -72,7 +74,7 @@ export function FgHandoverModalBody({
               {FG_LABELS.reject}
             </Button>
             <ConfirmAction title={FG_MESSAGES.confirmReceive} onConfirm={() => form.submit()}>
-              <Button type="primary" loading={confirm.isPending}>
+              <Button type="primary" loading={confirm.isPending} disabled={formErrors.hasError}>
                 {FG_LABELS.receive}
               </Button>
             </ConfirmAction>
@@ -113,6 +115,7 @@ export function FgHandoverModalBody({
       </DetailDescriptions>
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         disabled={confirm.isPending}
         style={{ marginTop: 16 }}
         initialValues={{

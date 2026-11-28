@@ -43,14 +43,15 @@ public sealed class QcBatchService : IQcBatchService
             .Where(b => query.OrderLineId == null || b.OrderLineId == query.OrderLineId)
             .Where(b => string.IsNullOrEmpty(keyword) || b.OrderLine.Order.OrderCode.Contains(keyword)
                         || b.OrderLine.ProductVariant.Product.ProductCode.Contains(keyword))
-            .OrderByDescending(b => b.WorkDate).ThenByDescending(b => b.BatchTime).ThenByDescending(b => b.QcBatchId)
+            .OrderByDescending(b => b.QcBatchId)
             .ToPagedAsync(b => new QcBatchDto(b.QcBatchId, b.WorkDate, b.ShiftCode, b.BatchTime, b.SewingTeamId,
                 b.SewingTeam.TeamCode, b.OrderLineId, b.OrderLine.Order.OrderCode, b.OrderLine.ProductVariant.Product.ProductCode,
                 b.OrderLine.ProductVariant.ProductColor.Color, b.OrderLine.ProductVariant.SizeCode, b.FinishedQty, b.InspectorId, b.Inspector.FullName,
-                b.EditDeadline, false, b.RowVer), query, ct);
+                b.EditDeadline, false, b.RowVer, b.DefectRecordId, b.DefectRecord == null ? null : b.DefectRecord.DefectCode), query, ct);
 
         var now = _clock.Now;
-        var items = page.Items.Select(i => i with { CanEdit = now <= i.EditDeadline || _guard.IsManager }).ToList();
+        // Dòng QC âm do phiếu QA/QC làm mất tạo ra chỉ đổi qua phiếu lỗi, không sửa / xóa trực tiếp.
+        var items = page.Items.Select(i => i with { CanEdit = i.DefectRecordId is null && (now <= i.EditDeadline || _guard.IsManager) }).ToList();
         return Result<PagedResult<QcBatchDto>>.Success(page with { Items = items });
     }
 
@@ -126,6 +127,7 @@ public sealed class QcBatchService : IQcBatchService
             return Result.Failure(ErrorCodes.OutputInvalid, Messages.QcQtyInvalid, ResultKind.Validation);
         var batch = await Batches.FirstOrDefaultAsync(b => b.QcBatchId == qcBatchId, ct);
         if (batch is null || !IsOwnTeam(batch)) return Fail.NotFound();
+        if (await FromDefectAsync(batch, ct) is { } linked) return linked;
 
         var reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
         var window = _guard.CheckEditWindow(batch.EditDeadline, reason);
@@ -152,6 +154,7 @@ public sealed class QcBatchService : IQcBatchService
     {
         var batch = await Batches.FirstOrDefaultAsync(b => b.QcBatchId == qcBatchId, ct);
         if (batch is null || !IsOwnTeam(batch)) return Fail.NotFound();
+        if (await FromDefectAsync(batch, ct) is { } linked) return linked;
 
         var reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
         var window = _guard.CheckEditWindow(batch.EditDeadline, reason);
@@ -185,6 +188,15 @@ public sealed class QcBatchService : IQcBatchService
         return total < handed
             ? Result.Failure(ErrorCodes.QcBelowHandedOver, string.Format(Messages.QcBelowHandedOver, total, handed))
             : null;
+    }
+
+    /// <summary>Dòng QC âm do phiếu QA/QC làm mất tạo ra (DEV-ALL-212): không sửa / xóa trực tiếp.</summary>
+    private async Task<Result?> FromDefectAsync(QcBatch batch, CancellationToken ct)
+    {
+        if (batch.DefectRecordId is not { } defectId) return null;
+        var code = await _uow.Repository<DefectRecord>().Query().AsNoTracking().Where(d => d.DefectRecordId == defectId)
+            .Select(d => d.DefectCode).FirstOrDefaultAsync(ct);
+        return Result.Failure(ErrorCodes.DefectInvalidStatus, string.Format(Messages.QcBatchFromDefect, code));
     }
 
     /// <summary>Quản đốc sửa được mọi tổ; QA/QC chỉ đợt QC của tổ mình.</summary>

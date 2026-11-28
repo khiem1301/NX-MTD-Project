@@ -92,9 +92,20 @@ public class StocktakeServiceTests
     }
 
     private static SaveStocktakeDto Material(decimal? counted) =>
-        new(WarehouseTypes.Material, " Kho vải ", Today, new[] { new SaveStocktakeLineDto(1, null, null, counted, null) });
+        new(WarehouseTypes.Material, " Kho vải ", Today, new[] { new SaveStocktakeLineDto(1, null, null, counted, "Hao hụt") });
 
     // ---------- Lập phiếu ----------
+
+    [Fact]
+    public async Task Create_refuses_a_counted_line_that_differs_from_the_book_without_a_reason()
+    {
+        var withoutReason = Material(92) with { Lines = new[] { new SaveStocktakeLineDto(1, null, null, 92, "  ") } };
+
+        var result = await Service().CreateAsync(withoutReason, default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Be(WarehouseMessages.StocktakeDiffReasonRequired);
+    }
 
     [Fact]
     public async Task Create_snapshots_the_book_qty_and_notifies_the_approvers()
@@ -156,7 +167,7 @@ public class StocktakeServiceTests
         var added = CaptureAdds();
 
         var result = await Service().CreateAsync(new SaveStocktakeDto(WarehouseTypes.Finished, null, Today,
-            new[] { new SaveStocktakeLineDto(null, 101, null, 40, null) }), default);
+            new[] { new SaveStocktakeLineDto(null, 101, null, 40, "Đếm thiếu") }), default);
 
         result.IsSuccess.Should().BeTrue();
         added.Single().StocktakeLines.Single().StockBalanceId.Should().Be(77);
@@ -239,10 +250,15 @@ public class StocktakeServiceTests
     }
 
     [Fact]
-    public async Task Only_a_returned_stocktake_can_be_edited_and_resubmitted_with_a_fresh_snapshot()
+    public async Task A_pending_or_returned_stocktake_can_be_edited_with_a_fresh_snapshot_but_not_an_approved_one()
     {
+        var approved = Existing(StocktakeStatuses.Approved, WarehouseTypes.Material, (100, 90));
+        (await Service().UpdateAsync(approved.StocktakeId, Material(95), default)).ErrorCode.Should().Be(ErrorCodes.WarehouseInvalidStatus);
+
         var pending = Existing(StocktakeStatuses.PendingApproval, WarehouseTypes.Material, (100, 90));
-        (await Service().UpdateAsync(pending.StocktakeId, Material(95), default)).ErrorCode.Should().Be(ErrorCodes.WarehouseInvalidStatus);
+        (await Service().UpdateAsync(pending.StocktakeId, Material(95), default)).IsSuccess.Should().BeTrue();
+        pending.Status.Should().Be(StocktakeStatuses.PendingApproval);
+        pending.StocktakeLines.Single().CountedQty.Should().Be(95);
 
         var returned = Existing(StocktakeStatuses.Returned, WarehouseTypes.Material, (100, 90));
         returned.ReturnReason = "đếm lại";
@@ -264,7 +280,7 @@ public class StocktakeServiceTests
         var returned = Existing(StocktakeStatuses.Returned, WarehouseTypes.Material, (100, 90));
 
         var result = await Service().UpdateAsync(returned.StocktakeId, new SaveStocktakeDto(WarehouseTypes.Finished, null, Today,
-            new[] { new SaveStocktakeLineDto(null, 101, null, 5, null) }), default);
+            new[] { new SaveStocktakeLineDto(null, 101, null, 5, "Đếm lại") }), default);
 
         result.ErrorCode.Should().Be(ErrorCodes.WarehouseInvalidReference);
     }

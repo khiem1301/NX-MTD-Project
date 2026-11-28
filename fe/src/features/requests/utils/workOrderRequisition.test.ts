@@ -29,13 +29,18 @@ describe('suggestLines', () => {
     ]);
   });
 
-  it('bỏ vải đã xin đủ số hệ thống tính và vải chưa tính được', () => {
+  it('vải chưa tính số cần hoặc đã xin đủ vẫn có dòng, xin hết số còn xin được; vải hết số còn xin hoặc ngoài lệnh thì bỏ', () => {
     expect(
       suggestLines([
         row({ requestedQty: 100, remainingQty: 5 }),
-        row({ materialId: 2, needQty: null, capQty: null, remainingQty: null }),
+        row({ materialId: 2, needQty: null, capQty: 50, remainingQty: 50 }),
+        row({ materialId: 3, remainingQty: 0 }),
+        row({ materialId: 4, needQty: null, capQty: null, remainingQty: null }),
       ]),
-    ).toEqual([]);
+    ).toEqual([
+      { materialId: 1, quantity: 5 },
+      { materialId: 2, quantity: 50 },
+    ]);
   });
 
   it('làm tròn xuống 2 số lẻ', () => {

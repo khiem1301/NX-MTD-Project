@@ -280,6 +280,9 @@ public static class Messages
     public const string PayrollEmpty = "Bảng lương chưa có phiếu lương nào, không thể gửi duyệt.";
     public const string PayrollInvalidStatusForImport =
         "Bảng lương đang chờ duyệt hoặc đã duyệt, không thể nhập lại. Vui lòng mở lại về Nháp trước.";
+    public const string PayrollInvalidStatusForWithdraw = "Chỉ bảng lương đang chờ duyệt mới hủy gửi duyệt được.";
+    public const string NotifyPayrollWithdrawnTitle = "Bảng lương đã được thu hồi";
+    public const string NotifyPayrollWithdrawnBody = "Kế toán đã hủy gửi duyệt bảng lương tháng {0}, không cần duyệt nữa.";
     public const string PayrollInvalidStatusForSubmit = "Chỉ bảng lương ở trạng thái Nháp mới gửi duyệt được.";
     public const string PayrollInvalidStatusForApprove = "Chỉ bảng lương đang chờ duyệt mới duyệt được.";
     public const string PayrollInvalidStatusForReject = "Chỉ bảng lương đang chờ duyệt mới từ chối được.";
@@ -673,5 +676,25 @@ public static class Messages
     public const string NotifyDefectUpdatedTitle = "Phiếu lỗi được chỉnh sửa";
     public const string NotifyDefectUpdatedBody = "Phiếu {0} đã được chỉnh sửa: {1} cái {2} ở công đoạn {3}.";
     public const string NotifyDefectCancelledTitle = "Phiếu lỗi bị hủy";
+    // DEV-ALL-212: phiếu QA/QC làm mất SP hoàn thiện của tổ.
+    public const string QcBatchFromDefect = "Dòng QC âm này do phiếu {0} (QA/QC làm mất) tạo ra; hãy sửa hoặc hủy phiếu đó ở màn Phiếu lỗi.";
+    public const string DefectLimitOnLine = "Hàng đang trên chuyền của tổ ở dòng này";
+    public const string DefectLimitHolding = "SP hoàn thiện tổ đang giữ sau khi QA/QC kiểm";
+    public const string DefectLimitOutput = "Sản lượng công nhân đã nhập ở công đoạn trong ngày, trừ các lần nhập sai đã ghi";
+    public const string DefectQcLossExceeds = "Số QA/QC làm mất ({0}) vượt số sản phẩm hoàn thiện tổ đang giữ sau khi QA/QC kiểm ({1}).";
+    public const string DefectQcLossInspectorInvalid = "Người làm mất phải là nhân viên QA/QC còn làm việc của tổ.";
+    public const string DefectQcLossTypeLocked = "Không đổi phiếu QA/QC làm mất sang loại khác (hoặc ngược lại); hãy hủy phiếu rồi lập phiếu mới.";
+    public const string NotifyQcLossTitle = "Phiếu QA/QC làm mất hàng";
+    public const string NotifyQcLossBody = "Tổ trưởng ghi nhận bạn làm mất {0} sản phẩm hoàn thiện của tổ ngày {1} (phiếu {2}). Lý do: {3}";
     public const string NotifyDefectCancelledBody = "Phiếu {0} đã bị hủy, không còn tính vào bạn. Lý do: {1}";
+
+    // DEV-ALL-203: thông báo bảng lương và hủy đơn mua.
+    public const string NotifyPayrollSubmittedTitle = "Bảng lương chờ duyệt";
+    public const string NotifyPayrollSubmittedBody = "Kế toán đã gửi bảng lương tháng {0}, vui lòng duyệt hoặc từ chối.";
+    public const string NotifyPayrollApprovedTitle = "Bảng lương đã được duyệt";
+    public const string NotifyPayrollApprovedBody = "Giám đốc đã duyệt bảng lương tháng {0}, tháng đã khóa.";
+    public const string NotifyPayrollRejectedTitle = "Bảng lương bị từ chối";
+    public const string NotifyPayrollRejectedBody = "Giám đốc từ chối bảng lương tháng {0}: {1}";
+    public const string NotifyPoCancelledTitle = "Đơn mua đã bị hủy";
+    public const string NotifyPoCancelledBody = "Quản đốc đã hủy đơn mua {0}: {1}";
 }

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MESSAGES } from '@/constants/messages';
 import { requestApi } from '@/services/requestApi';
@@ -122,13 +123,15 @@ const renderModal = () => {
       remainingQty: 75,
     },
   ]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <RequestFormModal open maxPhotos={5} onClose={jest.fn()} onSaved={jest.fn()} />
-    </QueryClientProvider>,
+    <StrictMode>
+      <QueryClientProvider client={client}>
+        <RequestFormModal open maxPhotos={5} onClose={jest.fn()} onSaved={jest.fn()} />
+      </QueryClientProvider>
+    </StrictMode>,
   );
+  return client;
 };
 
 const chooseOption = async (selectIndex: number, title: string) => {
@@ -153,7 +156,7 @@ describe('Đơn xin NVL theo lệnh cắt', () => {
 
   const pickWorkOrder = async () => {
     signIn('Cutting');
-    renderModal();
+    const client = renderModal();
     await chooseOption(0, 'Xin NVL');
     await screen.findByText(MESSAGES.requests.workOrder);
     await chooseOption(1, 'LC-7');
@@ -163,6 +166,7 @@ describe('Đơn xin NVL theo lệnh cắt', () => {
     fireEvent.change(screen.getByPlaceholderText(MESSAGES.requests.contentPlaceholder), {
       target: { value: 'Xin vải cho lệnh' },
     });
+    return client;
   };
 
   beforeEach(() => (requestApi.create as jest.Mock).mockReset().mockResolvedValue(9));
@@ -179,6 +183,93 @@ describe('Đơn xin NVL theo lệnh cắt', () => {
       orderId: 4,
       lines: [{ materialId: 1, quantity: 70 }],
     });
+  });
+
+  it('lệnh có 2 vải: tự điền cả 2 dòng', async () => {
+    (workOrderRequisitionApi.allowance as jest.Mock).mockResolvedValueOnce([
+      {
+        materialId: 1,
+        materialCode: 'V1',
+        materialName: 'Kate',
+        materialColor: '',
+        unit: 'm',
+        needQty: 420,
+        capQty: 441,
+        requestedQty: 0,
+        remainingQty: 441,
+      },
+      {
+        materialId: 2,
+        materialCode: 'C1',
+        materialName: 'Chỉ',
+        materialColor: '',
+        unit: 'cuộn',
+        needQty: null,
+        capQty: 40,
+        requestedQty: 0,
+        remainingQty: 40,
+      },
+    ]);
+    await pickWorkOrder();
+
+    fireEvent.click(screen.getByText(MESSAGES.common.save));
+
+    await waitFor(() => expect(requestApi.create).toHaveBeenCalled());
+    expect((requestApi.create as jest.Mock).mock.calls[0][0].lines).toMatchObject([
+      { materialId: 1, quantity: 420 },
+      { materialId: 2, quantity: 40 },
+    ]);
+  });
+
+  it('số liệu của lệnh về muộn (nạp lại): dòng chưa sửa được điền lại cho đủ vải', async () => {
+    const fabric = (id: number, code: string) => ({
+      materialId: id,
+      materialCode: code,
+      materialName: 'x',
+      materialColor: '',
+      unit: 'm',
+      needQty: 10,
+      capQty: 40,
+      requestedQty: 0,
+      remainingQty: 40,
+    });
+    (workOrderRequisitionApi.allowance as jest.Mock).mockResolvedValueOnce([fabric(1, 'V1')]);
+    const client = await pickWorkOrder();
+    (workOrderRequisitionApi.allowance as jest.Mock).mockResolvedValue([
+      fabric(1, 'V1'),
+      fabric(2, 'C1'),
+    ]);
+
+    await client.invalidateQueries();
+
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('.ant-select-selection-item')].map((e) =>
+          e.getAttribute('title'),
+        ),
+      ).toEqual(expect.arrayContaining(['V1 Kate', 'C1 Chỉ'])),
+    );
+  });
+
+  it('tự điền số vượt khả dụng trong kho thì báo lỗi ngay, không đợi bấm lưu', async () => {
+    (workOrderRequisitionApi.allowance as jest.Mock).mockResolvedValueOnce([
+      {
+        materialId: 2,
+        materialCode: 'C1',
+        materialName: 'Chỉ',
+        materialColor: '',
+        unit: 'cuộn',
+        needQty: 80,
+        capQty: 80,
+        requestedQty: 0,
+        remainingQty: 80,
+      },
+    ]);
+    await pickWorkOrder();
+
+    expect(
+      await screen.findByText(MESSAGES.requests.overStock.replace('{0}', '50')),
+    ).toBeInTheDocument();
   });
 
   it('nhập vượt số còn xin được của lệnh thì báo lỗi, không gửi', async () => {

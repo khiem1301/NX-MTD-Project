@@ -205,6 +205,18 @@ public class FgHandoverServiceTests
     }
 
     [Fact]
+    public async Task Handoverable_counts_what_the_receiver_actually_confirmed_so_the_shortfall_can_be_handed_over_again()
+    {
+        var confirmed = Handover(HandoverStatuses.Confirmed, (101, 30));
+        confirmed.FgHandoverLines.Single().ConfirmedQty = 20;   // thủ kho chỉ nhận 20 / 30
+        Handover(HandoverStatuses.Pending, (101, 10));          // chờ nhận: vẫn tính theo số giao
+
+        var line = (await Service().GetHandoverableAsync(7, default)).Data!.Single(l => l.OrderLineId == 101);
+
+        (line.HandedQty, line.RemainingQty).Should().Be((30, 70));
+    }
+
+    [Fact]
     public async Task Handoverable_for_unknown_order_is_not_found()
     {
         var result = await Service().GetHandoverableAsync(999, default);

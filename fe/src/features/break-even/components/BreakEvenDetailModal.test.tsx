@@ -23,7 +23,7 @@ const base: BreakEvenResultItem = {
   sharePct: 66.67,
 };
 
-const row = (labour: BreakEvenResultItem | null): BreakEvenRow => ({
+const row = (result: BreakEvenResultItem): BreakEvenRow => ({
   key: 'k',
   calculatedAt: base.calculatedAt,
   productId: 1,
@@ -32,40 +32,22 @@ const row = (labour: BreakEvenResultItem | null): BreakEvenRow => ({
   cmtUnitPrice: 100000,
   revenue: 10000000,
   variableCost: 2000000,
-  output: base,
-  labour,
+  result,
 });
 
 describe('BreakEvenDetailModal', () => {
-  it('so hai cách chia: tỉ lệ, định phí, thặng dư cạnh nhau', () => {
-    render(
-      <BreakEvenDetailModal
-        row={row({
-          ...base,
-          allocationBasis: 'LabourHours',
-          sharePct: 50,
-          allocatedFixedCost: 750000,
-          surplusValue: 7250000,
-        })}
-        onClose={jest.fn()}
-      />,
-    );
+  it('hiện tỉ lệ chia, định phí được chia và thặng dư của mã hàng', () => {
+    render(<BreakEvenDetailModal row={row(base)} onClose={jest.fn()} />);
 
     expect(screen.getByText('66.67%')).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getAllByText(/Theo giờ công/).length).toBeGreaterThan(0);
-  });
-
-  it('lần tính cũ chỉ có một cách: cách kia báo không có', () => {
-    render(<BreakEvenDetailModal row={row(null)} onClose={jest.fn()} />);
-
-    expect(screen.getAllByText('Lần tính này không có cách chia này.').length).toBeGreaterThan(0);
+    expect(screen.getByText(/doanh thu − biến phí − định phí được chia/)).toBeInTheDocument();
+    expect(screen.queryByText(/Theo giờ công/)).not.toBeInTheDocument();
   });
 
   it('đơn giá không vượt biến phí: báo không đạt được hòa vốn', () => {
     render(
       <BreakEvenDetailModal
-        row={{ ...row(null), output: { ...base, breakEvenQty: null, percentReached: null } }}
+        row={row({ ...base, breakEvenQty: null, percentReached: null })}
         onClose={jest.fn()}
       />,
     );

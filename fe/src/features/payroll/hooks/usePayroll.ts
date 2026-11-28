@@ -70,6 +70,12 @@ export const useSubmitPayroll = (periodMonth: string) =>
     successMessage: MESSAGES.payroll.submitted,
   });
 
+export const useWithdrawPayroll = (periodMonth: string) =>
+  useApiMutation((payrollId: number) => payrollApi.withdraw(payrollId), {
+    invalidate: [byMonthKey(periodMonth)],
+    successMessage: MESSAGES.payroll.withdrawn,
+  });
+
 // ---------- Admin (UC32) ----------
 
 export const useAdminPayrolls = (status?: string) =>

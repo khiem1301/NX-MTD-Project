@@ -18,7 +18,11 @@ import { LayDetailModal } from '../components/LayDetailModal';
 import { formatLayFabrics } from '../utils/layRemaining';
 import { DataTable } from '@/components/common/DataTable';
 
-const CUTTABLE: readonly string[] = [WORK_ORDER_STATUS.OPEN, WORK_ORDER_STATUS.CUTTING];
+const CUTTABLE: readonly string[] = [
+  WORK_ORDER_STATUS.OPEN,
+  WORK_ORDER_STATUS.CUTTING,
+  WORK_ORDER_STATUS.COMPLETED,
+];
 
 const STATUS_OPTIONS = Object.entries(LAY_STATUS_LABEL).map(([value, label]) => ({
   value,

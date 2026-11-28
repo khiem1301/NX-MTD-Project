@@ -1,4 +1,5 @@
 import { confirmAmount } from '@/utils/confirmAmount';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal, Select } from 'antd';
 import { MoneyInput } from '@/components/common/MoneyInput';
@@ -33,6 +34,7 @@ const text = ORDER_PAYMENT_TEXT.pay;
 /** Thêm hoặc sửa một lần thanh toán đơn hàng: dương = khách trả, âm = mình trả; tổng luôn nằm giữa 0 và giá trị chốt. */
 export function PaymentFormModal({ order, open, editing, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const add = useAddOrderPayment(order.orderId);
   const update = useUpdateOrderPayment(order.orderId);
   const pending = add.isPending || update.isPending;
@@ -81,10 +83,17 @@ export function PaymentFormModal({ order, open, editing, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={pending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={pending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={pending}
+      >
         <Form.Item
           name="paymentDate"
           label={text.date}

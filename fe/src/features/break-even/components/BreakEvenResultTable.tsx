@@ -5,77 +5,27 @@ import { DataTable } from '@/components/common/DataTable';
 import { formatCurrency, formatDateTime, formatQty } from '@/utils/format';
 import { BREAK_EVEN_TEXT, RISK_LABEL } from '../constants';
 import { useExportBreakEven } from '../hooks/useBreakEven';
-import type { BreakEvenFilter, BreakEvenResultItem, BreakEvenRow } from '../types';
+import type { BreakEvenFilter, BreakEvenRow } from '../types';
 import { BreakEvenDetailModal } from './BreakEvenDetailModal';
 
 const T = BREAK_EVEN_TEXT.table;
 const EMPTY = '—';
 
-const surplus = (v: number | undefined) =>
-  v === undefined ? (
-    EMPTY
-  ) : (
-    <Typography.Text type={v < 0 ? 'danger' : 'success'}>{formatCurrency(v)}</Typography.Text>
-  );
+const surplus = (v: number) => (
+  <Typography.Text type={v < 0 ? 'danger' : 'success'}>{formatCurrency(v)}</Typography.Text>
+);
 
-/** Bốn cột của một cách chia định phí, gom dưới một tiêu đề nhóm. */
-const basisColumns = (
-  title: string,
-  pick: (r: BreakEvenRow) => BreakEvenResultItem | null,
-): TableColumnsType<BreakEvenRow>[number] => ({
-  title,
-  children: [
-    {
-      title: T.allocatedFixedCost,
-      key: `${title}-fixed`,
-      align: 'right',
-      render: (_, r) => (pick(r) ? formatCurrency(pick(r)!.allocatedFixedCost) : EMPTY),
-    },
-    {
-      title: T.breakEvenQty,
-      key: `${title}-qty`,
-      align: 'right',
-      render: (_, r) => {
-        const v = pick(r)?.breakEvenQty;
-        return v === null || v === undefined ? EMPTY : formatQty(v);
-      },
-    },
-    {
-      title: T.percentReached,
-      key: `${title}-pct`,
-      align: 'right',
-      render: (_, r) => {
-        const v = pick(r)?.percentReached;
-        return v === null || v === undefined ? EMPTY : `${v}%`;
-      },
-    },
-    {
-      title: T.surplusValue,
-      key: `${title}-surplus`,
-      align: 'right',
-      render: (_, r) => surplus(pick(r)?.surplusValue),
-    },
-  ],
-});
-
-/** Nhãn rủi ro: lỗ theo cách nào (hoặc cả hai). */
-const riskTag = (r: BreakEvenRow) => {
-  const output = r.output?.isAtRisk ?? false;
-  const labour = r.labour?.isAtRisk ?? false;
-  if (!output && !labour) return <Tag color={RISK_LABEL.safe.color}>{RISK_LABEL.safe.text}</Tag>;
-  const which =
-    output && labour
-      ? ''
-      : ` (${output ? BREAK_EVEN_TEXT.basis.Output : BREAK_EVEN_TEXT.basis.LabourHours})`.toLowerCase();
-  const warning = (r.output?.atRiskWarning ?? r.labour?.atRiskWarning) || undefined;
-  return (
-    <Tooltip title={warning}>
-      <Tag color={RISK_LABEL.atRisk.color}>{`${RISK_LABEL.atRisk.text}${which}`}</Tag>
+/** Nhãn rủi ro: có lỗ hay không (lời giải thích MSG26 hiện khi rê chuột). */
+const riskTag = (r: BreakEvenRow) =>
+  r.result.isAtRisk ? (
+    <Tooltip title={r.result.atRiskWarning || undefined}>
+      <Tag color={RISK_LABEL.atRisk.color}>{RISK_LABEL.atRisk.text}</Tag>
     </Tooltip>
+  ) : (
+    <Tag color={RISK_LABEL.safe.color}>{RISK_LABEL.safe.text}</Tag>
   );
-};
 
-/** Kết quả hòa vốn: mỗi mã hàng một dòng, hai nhóm cột theo sản lượng / theo giờ công; bấm dòng mở chi tiết. */
+/** Kết quả hòa vốn: mỗi mã hàng một dòng (định phí chia theo sản lượng); bấm dòng mở chi tiết. */
 export function BreakEvenResultTable({
   rows,
   filter,
@@ -102,8 +52,30 @@ export function BreakEvenResultTable({
     { title: T.cmtUnitPrice, dataIndex: 'cmtUnitPrice', align: 'right', render: formatCurrency },
     { title: T.revenue, dataIndex: 'revenue', align: 'right', render: formatCurrency },
     { title: T.variableCost, dataIndex: 'variableCost', align: 'right', render: formatCurrency },
-    basisColumns(BREAK_EVEN_TEXT.basis.Output, (r) => r.output),
-    basisColumns(BREAK_EVEN_TEXT.basis.LabourHours, (r) => r.labour),
+    {
+      title: T.allocatedFixedCost,
+      key: 'fixed',
+      align: 'right',
+      render: (_, r) => formatCurrency(r.result.allocatedFixedCost),
+    },
+    {
+      title: T.breakEvenQty,
+      key: 'qty',
+      align: 'right',
+      render: (_, r) => (r.result.breakEvenQty === null ? EMPTY : formatQty(r.result.breakEvenQty)),
+    },
+    {
+      title: T.percentReached,
+      key: 'pct',
+      align: 'right',
+      render: (_, r) => (r.result.percentReached === null ? EMPTY : `${r.result.percentReached}%`),
+    },
+    {
+      title: T.surplusValue,
+      key: 'surplus',
+      align: 'right',
+      render: (_, r) => surplus(r.result.surplusValue),
+    },
     { title: T.risk, key: 'risk', render: (_, r) => riskTag(r) },
   ];
 

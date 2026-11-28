@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Button, Form, Tooltip } from 'antd';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
 import { PrinterOutlined } from '@ant-design/icons';
@@ -45,6 +46,7 @@ export function DispatchModalBody({ note, onClose }: { note: DispatchNote; onClo
   const download = useDownloadDispatch();
   const [rejecting, setRejecting] = useState(false);
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const pending = note.status === DISPATCH_STATUS.PENDING;
   const inDelivery = note.status === DISPATCH_STATUS.IN_DELIVERY;
   const isKeeper = hasRole(ROLES.WarehouseKeeper);
@@ -110,7 +112,7 @@ export function DispatchModalBody({ note, onClose }: { note: DispatchNote; onClo
             <span>
               <Button
                 type="primary"
-                disabled={!hasDeliveryPhoto}
+                disabled={!hasDeliveryPhoto || formErrors.hasError}
                 loading={confirm.isPending}
                 onClick={() => form.submit()}
               >
@@ -131,6 +133,7 @@ export function DispatchModalBody({ note, onClose }: { note: DispatchNote; onClo
       <DispatchInfo note={note} />
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         disabled={confirm.isPending}
         style={{ marginTop: 16 }}
         initialValues={{ receivedDate: dayjs() }}

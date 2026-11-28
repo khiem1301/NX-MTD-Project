@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Empty, Form, Input, Modal, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { ROLE_LABEL } from '@/constants/hr';
@@ -16,6 +17,7 @@ type FormValues = { employeeIds: number[]; reason?: string };
 /** Thêm nhân viên chưa thuộc tổ nào vào tổ. Người đang ở tổ khác thì dùng "Chuyển sang tổ khác". */
 export function AddMembersModal({ open, teamId, onClose }: AddMembersModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const candidates = useTeamCandidates(open);
   const add = useAddMembers();
 
@@ -38,10 +40,17 @@ export function AddMembersModal({ open, teamId, onClose }: AddMembersModalProps)
       cancelText={MESSAGES.common.cancel}
       confirmLoading={add.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" preserve={false} onFinish={handleFinish}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        preserve={false}
+        onFinish={handleFinish}
+      >
         <Form.Item
           name="employeeIds"
           label={MESSAGES.hr.addMembersPick}

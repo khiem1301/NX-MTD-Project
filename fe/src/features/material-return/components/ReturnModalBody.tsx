@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useState } from 'react';
 import { Alert, Button, Descriptions, Form, Input } from 'antd';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
@@ -35,6 +36,7 @@ export function ReturnModalBody({ ret: r, onClose }: { ret: MaterialReturn; onCl
   const cancel = useCancelReturn();
   const [rejecting, setRejecting] = useState(false);
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const pending = r.status === RETURN_STATUS.PENDING;
   const canReceive = hasRole(ROLES.WarehouseKeeper) && pending;
   const canCancel = hasRole(ROLES.TeamLeader, ROLES.TeamDeputy) && pending;
@@ -72,7 +74,7 @@ export function ReturnModalBody({ ret: r, onClose }: { ret: MaterialReturn; onCl
               {RETURN_LABELS.reject}
             </Button>
             <ConfirmAction title={RETURN_MESSAGES.confirmReceive} onConfirm={() => form.submit()}>
-              <Button type="primary" loading={confirm.isPending}>
+              <Button type="primary" loading={confirm.isPending} disabled={formErrors.hasError}>
                 {RETURN_LABELS.receive}
               </Button>
             </ConfirmAction>
@@ -121,6 +123,7 @@ export function ReturnModalBody({ ret: r, onClose }: { ret: MaterialReturn; onCl
       </DetailDescriptions>
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         disabled={confirm.isPending}
         style={{ marginTop: 16 }}
         initialValues={{

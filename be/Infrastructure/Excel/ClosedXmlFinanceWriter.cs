@@ -87,11 +87,10 @@ public sealed class ClosedXmlFinanceWriter : IFinanceExcelWriter
         return stream.ToArray();
     }
 
-    /// <summary>Nhãn tiếng Việt của cách chia định phí (DTO trả "Output" / "LabourHours").</summary>
+    /// <summary>Nhãn tiếng Việt của cách chia định phí (DTO trả "Output").</summary>
     private static string BasisLabel(string allocationBasis) => allocationBasis switch
     {
         "Output" => "Theo sản lượng",
-        "LabourHours" => "Theo giờ công",
         _ => allocationBasis,
     };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { PrinterOutlined } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Form, Space } from 'antd';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
@@ -25,6 +26,7 @@ export function IssueDetailModal({ issueId, onClose }: IssueDetailModalProps) {
   const download = useDownloadIssue();
   const [rejecting, setRejecting] = useState(false);
   const [form] = Form.useForm<ConfirmIssuePayload>();
+  const formErrors = useFormErrors(form);
   const i = issue.data;
   const canReceive =
     hasRole(ROLES.TeamLeader, ROLES.TeamDeputy) && i?.status === ISSUE_STATUS.PENDING_RECEIPT;
@@ -59,7 +61,7 @@ export function IssueDetailModal({ issueId, onClose }: IssueDetailModalProps) {
             {LABELS.reject}
           </Button>
           <ConfirmAction title={MESSAGES.warehouse.confirmIssue} onConfirm={() => form.submit()}>
-            <Button type="primary" loading={confirm.isPending}>
+            <Button type="primary" loading={confirm.isPending} disabled={formErrors.hasError}>
               {LABELS.receive}
             </Button>
           </ConfirmAction>
@@ -104,6 +106,7 @@ export function IssueDetailModal({ issueId, onClose }: IssueDetailModalProps) {
           </DetailDescriptions>
           <Form
             form={form}
+            onFieldsChange={formErrors.onFieldsChange}
             onFinish={handleConfirm}
             disabled={confirm.isPending}
             style={{ marginTop: 16 }}

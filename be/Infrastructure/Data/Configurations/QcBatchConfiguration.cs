@@ -31,6 +31,12 @@ public sealed class QcBatchConfiguration : IEntityTypeConfiguration<QcBatch>
             .IsUnicode(false);
         entity.Property(e => e.UpdatedAt).HasPrecision(0);
 
+        entity.HasIndex(e => e.DefectRecordId, "UX_QC_Defect").IsUnique().HasFilter("([DefectRecordId] IS NOT NULL)");
+
+        entity.HasOne(d => d.DefectRecord).WithMany().HasForeignKey(d => d.DefectRecordId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_QC_DefectRecord");
+
         entity.HasOne(d => d.Inspector).WithMany(p => p.QcBatches)
             .HasForeignKey(d => d.InspectorId)
             .OnDelete(DeleteBehavior.ClientSetNull)

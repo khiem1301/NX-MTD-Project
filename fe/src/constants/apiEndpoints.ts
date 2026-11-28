@@ -25,6 +25,8 @@ export const API = {
     import: '/api/v1/accountant/attendance/import',
   },
   rjEmployees: '/api/v1/common/rj-employees',
+  /** Kênh thời gian thực (Server-Sent Events), DEV-ALL-202. */
+  realtime: '/api/v1/common/realtime/stream',
   teamAttendance: {
     timesheets: '/api/v1/team-leader/attendance/timesheets',
     timesheetSummary: '/api/v1/team-leader/attendance/timesheets/summary',
@@ -192,6 +194,7 @@ export const API = {
     importPreview: '/api/v1/accountant/payrolls/import/preview',
     import: '/api/v1/accountant/payrolls/import',
     submit: (id: number) => `/api/v1/accountant/payrolls/${id}/submit`,
+    withdraw: (id: number) => `/api/v1/accountant/payrolls/${id}/withdraw`,
     accountantFile: (id: number) => `/api/v1/accountant/payrolls/${id}/file`,
     admin: '/api/v1/admin/payrolls',
     adminDetail: (id: number) => `/api/v1/admin/payrolls/${id}`,
@@ -323,6 +326,7 @@ export const API = {
     defects: (role: 'team-leader' | 'manager') => v1(`${role}/defect-records`),
     defectUpdate: (role: 'team-leader' | 'manager', id: number) =>
       v1(`${role}/defect-records/${id}`),
+    defectLimit: (role: 'team-leader' | 'manager') => v1(`${role}/defect-records/limit`),
     defectCancel: (role: 'team-leader' | 'manager', id: number) =>
       v1(`${role}/defect-records/${id}/cancel`),
     qcBatches: (role: 'qa-qc' | 'manager') => v1(`${role}/qc-batches`),

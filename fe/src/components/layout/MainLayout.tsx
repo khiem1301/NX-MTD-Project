@@ -6,6 +6,7 @@ import { HOME_ENTRY_KEY, MENU_GROUPS, SIDEBAR_HIDDEN } from '@/app/menuGroups';
 import { MENU_ENTRIES } from '@/app/menu';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/hooks/useAuth';
+import { useRealtimeSync } from '@/features/notification';
 import { AppHeader } from './AppHeader';
 import { buildNavigation, findActiveLeaf } from './menuModel';
 import { SideMenu } from './SideMenu';
@@ -62,6 +63,7 @@ export function MainLayout() {
   );
   const active = findActiveLeaf(location.pathname, nav.leaves);
   const isWorkshopMobile = useWorkshopMobile(isWorkshopRole(role), MOBILE_QUERY);
+  useRealtimeSync();
 
   useEffect(() => {
     document.title = active ? `${active.label} · NX-MTD` : 'NX-MTD';

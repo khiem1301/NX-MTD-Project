@@ -1,4 +1,5 @@
 import { Alert, Form, Input, Modal } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { API_DATE } from '@/utils/format';
@@ -16,6 +17,7 @@ export function ApplyModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<{ effectiveDate: Dayjs; decisionNote?: string }>();
+  const formErrors = useFormErrors(form);
   const apply = useApplyGrade();
   return (
     <Modal
@@ -25,11 +27,13 @@ export function ApplyModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={apply.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       {evaluation && (
         <Form
+          onFieldsChange={formErrors.onFieldsChange}
           form={form}
           layout="vertical"
           initialValues={{ effectiveDate: dayjs() }}

@@ -4,7 +4,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { MESSAGES } from '@/constants/messages';
 import { formatDateTime, formatMonth, formatCurrency } from '@/utils/format';
 import { PAYROLL_STATUS_LABEL, PAYROLL_TEXT } from '../constants';
-import { useDownloadImportedFile, useSubmitPayroll } from '../hooks/usePayroll';
+import { useDownloadImportedFile, useSubmitPayroll, useWithdrawPayroll } from '../hooks/usePayroll';
 import type { PayrollSummary } from '../types';
 
 type Props = { periodMonth: string; summary: PayrollSummary };
@@ -12,8 +12,11 @@ type Props = { periodMonth: string; summary: PayrollSummary };
 /** UC31 — tình trạng bảng lương tháng hiện tại của Kế toán + nút gửi duyệt (Nháp → Chờ duyệt). */
 export function PayrollSummaryPanel({ periodMonth, summary }: Props) {
   const submit = useSubmitPayroll(periodMonth);
+  const withdraw = useWithdrawPayroll(periodMonth);
   const downloadFile = useDownloadImportedFile('accountant');
   const canSubmit = summary.status === 'Draft' && summary.payslipCount > 0;
+  // Chưa được duyệt (đang chờ duyệt) thì Kế toán hủy gửi duyệt được.
+  const canWithdraw = summary.status === 'PendingApproval';
 
   return (
     <Card
@@ -76,6 +79,16 @@ export function PayrollSummaryPanel({ periodMonth, summary }: Props) {
             {PAYROLL_TEXT.submit}
           </Button>
         </ConfirmAction>
+        {canWithdraw ? (
+          <ConfirmAction
+            title={MESSAGES.payroll.confirmWithdraw}
+            onConfirm={() => withdraw.mutate(summary.payrollId)}
+          >
+            <Button danger loading={withdraw.isPending}>
+              {PAYROLL_TEXT.withdraw}
+            </Button>
+          </ConfirmAction>
+        ) : null}
         {summary.hasImportedFile ? (
           <Button
             icon={<DownloadOutlined />}

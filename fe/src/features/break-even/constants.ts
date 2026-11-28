@@ -8,17 +8,13 @@ export const BREAK_EVEN_TEXT = {
   viewHistory: 'Xem lịch sử các lần tính',
   export: 'Xuất Excel',
   runAt: 'Lần tính {0}',
-  basis: {
-    Output: 'Theo sản lượng',
-    LabourHours: 'Theo giờ công',
-  },
   summary: {
     title: 'Tổng quan lần tính {0}',
     revenue: 'Doanh thu',
     variableCost: 'Biến phí',
     fixedCost: 'Định phí tháng',
     surplus: 'Thặng dư',
-    risk: '{0} mã nguy cơ lỗ theo sản lượng · {1} mã theo giờ công',
+    risk: '{0} mã nguy cơ lỗ',
     noRisk: 'Không có mã hàng nào nguy cơ lỗ.',
   },
   table: {
@@ -38,8 +34,7 @@ export const BREAK_EVEN_TEXT = {
     title: 'Tính hòa vốn · Tháng {0}',
     inputs: '1. Dữ liệu đầu vào',
     method: '2. Cách chia định phí',
-    methodText:
-      'Tính cả theo sản lượng (số lượng hoàn thiện) và theo giờ công (giờ làm từ chấm công), so sánh trong bảng kết quả.',
+    methodText: 'Định phí tháng chia cho các mã hàng theo sản lượng (số lượng hoàn thiện).',
     history: 'Mỗi lần tính lưu thêm một bộ kết quả, giữ lịch sử các lần trước.',
     submit: 'Tính ngay',
     payroll: 'Bảng lương tháng',
@@ -51,9 +46,6 @@ export const BREAK_EVEN_TEXT = {
     output: 'Thành phẩm nhập kho',
     outputOk: '{0} mã hàng · {1} sp · doanh thu {2}',
     outputMissing: 'Chưa có thành phẩm nhập kho trong tháng',
-    hours: 'Giờ công (chấm công + sản lượng)',
-    hoursOk: '{0} giờ',
-    hoursMissing: 'Chưa có — cách giờ công sẽ chia theo sản lượng',
     locked:
       'Tháng đã khóa sổ (bảng lương đã duyệt): số liệu gốc không đổi, kết quả tính mới chỉ để tham khảo và vẫn lưu thêm vào lịch sử.',
     noPeriod: 'Tháng này chưa có kỳ kế toán (chưa nhập chi phí / bảng lương).',
@@ -76,7 +68,6 @@ export const BREAK_EVEN_TEXT = {
     percent: '% đạt hòa vốn',
     surplus: 'Giá trị thặng dư',
     surplusFormula: 'doanh thu − biến phí − định phí được chia',
-    noData: 'Lần tính này không có cách chia này.',
   },
 } as const;
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Modal, Radio, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -41,6 +42,7 @@ const RESET_TARGET = {
  */
 export function IssueCreateModal({ open, onClose, presetRequest = null }: IssueCreateModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const presetApplied = useRef(false);
   const create = useCreateIssue();
   const type = Form.useWatch('warehouseType', form);
@@ -111,10 +113,12 @@ export function IssueCreateModal({ open, onClose, presetRequest = null }: IssueC
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         // Nhãn cùng dòng với ô nhập, rộng vừa chữ; ô nhập lấy hết phần còn lại của cột.
         layout="horizontal"

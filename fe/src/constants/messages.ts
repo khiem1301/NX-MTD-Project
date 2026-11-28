@@ -97,7 +97,7 @@ export const MESSAGES = {
     workOrderClosedShort: 'Đã đóng lệnh cắt thiếu, lệnh cắt hoàn thành.',
     laySaved: 'Đã lưu bàn cắt.',
     layQtyRequired: 'Nhập số lượng sau cắt cho ít nhất một màu - size.',
-    layFabricOverRemaining: 'Số mét vải đã dùng vượt vải còn lại của tổ trên đơn ({0} m).',
+    layFabricOverRemaining: 'Số mét vải đã dùng vượt vải còn lại của lệnh ({0} m).',
     handoverCreated: 'Đã lập phiếu bàn giao BTP. Các bàn cắt của lệnh đã khóa.',
     handoverCancelled: 'Đã rút phiếu bàn giao BTP. Các bàn cắt đã mở lại để sửa.',
     confirmCancelHandover: 'Rút phiếu bàn giao này? Thủ kho sẽ không còn thấy phiếu để nhận.',
@@ -120,12 +120,15 @@ export const MESSAGES = {
     downloadFileFailed: 'Không tải được file gốc của bảng lương.',
     importedPrefix: 'Đã nhập bảng lương:',
     submitted: 'Đã gửi duyệt bảng lương.',
+    withdrawn: 'Đã hủy gửi duyệt, bảng lương về trạng thái Nháp.',
     approved: 'Đã duyệt bảng lương.',
     rejected: 'Đã từ chối bảng lương.',
     reopened: 'Đã mở lại bảng lương về Nháp.',
     confirmApprove:
       'Duyệt bảng lương này? Sau khi duyệt, tháng sẽ bị khóa và công nhân xem được phiếu lương.',
     confirmSubmit: 'Gửi duyệt bảng lương này?',
+    confirmWithdraw:
+      'Hủy gửi duyệt bảng lương này? Bảng lương về Nháp để sửa, Giám đốc không cần duyệt nữa.',
     rejectReasonLabel: 'Lý do từ chối',
     reopenReasonLabel: 'Lý do mở lại',
     reasonRequired: 'Vui lòng nhập lý do.', // MSG09
