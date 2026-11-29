@@ -36,6 +36,7 @@ export const VL_LABELS = {
   dispatch: 'Phiếu xuất',
   odometerStart: 'Km đầu',
   odometerStartHint: 'Km cuối chuyến trước: {0}',
+  odometerStartBelowPrevious: 'Km đầu không được nhỏ hơn km cuối chuyến trước ({0}).',
   odometerEnd: 'Km cuối',
   distance: 'Quãng đường (km)',
   fuelNormLiters: 'Định mức (lít)',
