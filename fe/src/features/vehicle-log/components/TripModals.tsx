@@ -95,8 +95,16 @@ export function TripStartModal({ open, onClose }: { open: boolean; onClose: () =
             ...required,
             {
               validator: async (_rule, value?: number | null) => {
-                if (lastOdometer != null && value != null && value < lastOdometer)
-                  throw new Error(fill(VL_LABELS.odometerStartBelowPrevious, formatQty(lastOdometer)));
+                if (
+                  lastOdometer !== null &&
+                  lastOdometer !== undefined &&
+                  value !== null &&
+                  value !== undefined &&
+                  value < lastOdometer
+                )
+                  throw new Error(
+                    fill(VL_LABELS.odometerStartBelowPrevious, formatQty(lastOdometer)),
+                  );
               },
             },
           ]}

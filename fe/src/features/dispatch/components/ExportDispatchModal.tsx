@@ -125,8 +125,16 @@ export function ExportDispatchModal({ note, onClose, onDone }: Props) {
                 { required: true, message: DISPATCH_LABELS.odometerRequired },
                 {
                   validator: async (_rule, value?: number | null) => {
-                    if (lastOdometer != null && value != null && value < lastOdometer)
-                      throw new Error(fill(DISPATCH_LABELS.odometerBelowPrevious, formatQty(lastOdometer)));
+                    if (
+                      lastOdometer !== null &&
+                      lastOdometer !== undefined &&
+                      value !== null &&
+                      value !== undefined &&
+                      value < lastOdometer
+                    )
+                      throw new Error(
+                        fill(DISPATCH_LABELS.odometerBelowPrevious, formatQty(lastOdometer)),
+                      );
                   },
                 },
               ]}
