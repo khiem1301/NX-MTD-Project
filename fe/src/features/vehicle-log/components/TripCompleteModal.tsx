@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, InputNumber, Modal } from 'antd';
 import { AttachmentGallery } from '@/components/common/attachments';
 import { QtyInput } from '@/components/common/QtyInput';
@@ -32,6 +33,7 @@ export function TripCompleteModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<CompleteForm>();
+  const formErrors = useFormErrors(form);
   const complete = useCompleteTrip();
   const fuelCost = Form.useWatch('fuelCost', form);
   const photos = useAttachments(ATTACHMENT_OWNER.VehicleTrip, trip?.vehicleTripId ?? null);
@@ -52,11 +54,13 @@ export function TripCompleteModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={complete.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       {trip && (
         <Form
+          onFieldsChange={formErrors.onFieldsChange}
           form={form}
           layout="vertical"
           disabled={complete.isPending}

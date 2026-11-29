@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { ERROR_CODES } from '@/constants/errorCodes';
@@ -18,6 +19,7 @@ const blankToNull = (value: string | null | undefined): string | null => {
 /** UC14: thêm / sửa nhà cung cấp (Admin). Tên không được trùng — BE kiểm và báo lỗi. */
 export function SupplierFormModal({ open, supplier, onClose }: Props) {
   const [form] = Form.useForm<SaveSupplierPayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveSupplier(supplier?.supplierId ?? null);
   const text = PURCHASE_TEXT.supplierFields;
 
@@ -60,10 +62,17 @@ export function SupplierFormModal({ open, supplier, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Form.Item
           name="supplierName"
           label={text.name}

@@ -56,6 +56,7 @@ public class MaterialReturnServiceTests
     private readonly List<MaterialReturnLine> _returnLines = [];
     private readonly List<CuttingLayFabric> _layFabrics = [];
     private readonly List<QcBatch> _qc = [];
+    private readonly List<DefectRecord> _defects = [];
     private readonly List<OrderLine> _orderLines = [];
     private readonly List<MaterialReturn> _added = [];
 
@@ -68,7 +69,7 @@ public class MaterialReturnServiceTests
         _codes.NextAsync<MaterialReturn>(Arg.Any<string>(), Arg.Any<System.Linq.Expressions.Expression<Func<MaterialReturn, string>>>(),
             Arg.Any<CancellationToken>()).Returns("TV-20261028-001");
         Setup(_teams); Setup(_workOrders); Setup(_materials); Setup(_issues); Setup(_issueLines); Setup(_returns); Setup(_returnLines);
-        Setup(_layFabrics); Setup(_qc); Setup(_orderLines);
+        Setup(_layFabrics); Setup(_qc); Setup(_orderLines); Setup(_defects);
         var returnRepo = Substitute.For<IGenericRepository<MaterialReturn>>();
         returnRepo.Query().Returns(_ => _returns.AsTestAsyncQueryable());
         returnRepo.AddAsync(Arg.Do<MaterialReturn>(r =>
@@ -370,6 +371,22 @@ public class MaterialReturnServiceTests
 
         result.IsSuccess.Should().Be(expected);
         if (!expected) result.Message.Should().Contain("MH3").And.Contain("còn trả được 55");
+    }
+
+    [Fact]
+    public async Task CreateAsync_Btp_PiecesLostByQcAreNotReturnable()
+    {
+        ReceivedPieces(SewTeam, 100);
+        // QC đạt 30, sau đó QA/QC làm mất 10 (dòng QC âm): số còn trên chuyền vẫn là 100 − 30 = 70, không phải 80.
+        _qc.Add(new QcBatch { SewingTeamId = SewTeam, OrderLineId = LineId, FinishedQty = 30 });
+        _qc.Add(new QcBatch { SewingTeamId = SewTeam, OrderLineId = LineId, FinishedQty = -10, DefectRecordId = 1 });
+        _defects.Add(new DefectRecord
+        {
+            SewingTeamId = SewTeam, OrderLineId = LineId, DefectType = DefectTypes.QcLoss, Quantity = 10, Status = DefectStatuses.Recorded,
+        });
+
+        (await Service().CreateAsync(Pieces(OrderId, 70), SewTeam, default)).IsSuccess.Should().BeTrue();
+        (await Service().CreateAsync(Pieces(OrderId, 71), SewTeam, default)).IsSuccess.Should().BeFalse();
     }
 
     [Fact]

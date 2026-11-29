@@ -31,7 +31,7 @@ public sealed class SupplierService : ISupplierService
             .Where(s => status == null || s.Status == status)
             .Where(s => string.IsNullOrEmpty(keyword) || s.SupplierName.Contains(keyword)
                 || (s.Phone != null && s.Phone.Contains(keyword)))
-            .OrderBy(s => s.SupplierName)
+            .OrderByDescending(s => s.SupplierId)
             .ToPagedAsync(s => new SupplierDto(s.SupplierId, s.SupplierName, s.Phone, s.Email, s.Address, s.MaterialTypes,
                 s.Note, s.Status, s.CreatedAt, s.PurchaseOrders.Count, s.DiscontinueReason), query, ct);
 

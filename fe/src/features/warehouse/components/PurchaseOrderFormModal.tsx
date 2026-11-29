@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs from 'dayjs';
 import { Alert, Button, Form, Input, Modal, Select, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
@@ -31,6 +32,7 @@ type PurchaseOrderFormModalProps = {
  */
 export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModalProps) {
   const [form] = Form.useForm<PurchaseOrderFormValues>();
+  const formErrors = useFormErrors(form);
   const create = useCreatePurchaseOrder();
   const orderId = Form.useWatch('orderId', form);
   const orderMaterials = useOrderMaterials(orderId);
@@ -84,10 +86,12 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         onFinish={(values) =>

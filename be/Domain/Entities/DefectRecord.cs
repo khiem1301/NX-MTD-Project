@@ -20,7 +20,8 @@ public partial class DefectRecord
 
     public int OrderLineId { get; set; }
 
-    public int OperationId { get; set; }
+    /// <summary>NULL chỉ với phiếu QC_LOSS (không có công đoạn, DEV-ALL-212).</summary>
+    public int? OperationId { get; set; }
 
     public int ResponsibleWorkerId { get; set; }
 
@@ -52,7 +53,7 @@ public partial class DefectRecord
 
     public byte[] RowVer { get; set; } = null!;
 
-    public virtual Operation Operation { get; set; } = null!;
+    public virtual Operation? Operation { get; set; }
 
     public virtual OrderLine OrderLine { get; set; } = null!;
 

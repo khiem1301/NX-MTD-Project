@@ -1,4 +1,5 @@
 import { QtyInput } from '@/components/common/QtyInput';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { FORM_HINT_BELOW_CLASS } from '@/components/common/formHint';
 import { Alert, Form, Input, Modal, Radio, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
@@ -33,6 +34,7 @@ const METHOD_OPTIONS = Object.values(DELIVERY_METHOD).map((value) => ({
  */
 export function ExportDispatchModal({ note, onClose, onDone }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const exportGoods = useExportDispatch();
   const method = Form.useWatch('deliveryMethod', form);
   const byVehicle = method === DELIVERY_METHOD.COMPANY_VEHICLE;
@@ -68,6 +70,7 @@ export function ExportDispatchModal({ note, onClose, onDone }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={exportGoods.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
@@ -78,6 +81,7 @@ export function ExportDispatchModal({ note, onClose, onDone }: Props) {
         style={{ marginBottom: 16 }}
       />
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={exportGoods.isPending}

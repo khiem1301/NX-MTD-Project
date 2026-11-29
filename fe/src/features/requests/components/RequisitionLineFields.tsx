@@ -1,9 +1,11 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { useEffect } from 'react';
 import { Button, Col, Form, Row, Select, Typography, type FormInstance } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MESSAGES } from '@/constants/messages';
 import type { WorkOrderMaterialAllowance } from '@/types/workOrder';
 import { formatQty } from '@/utils/format';
+import { withoutPicked } from '@/utils/pickedOptions';
 import { maxQtyRule } from '@/utils/qtyLimit';
 import { REQUEST_LINE_LIMITS } from '../constants';
 import { EMPTY_LINE } from '../hooks/useRequestForm';
@@ -63,6 +65,21 @@ export function RequisitionLineFields({
       isPiece ? undefined : remainingOf(allowance, lines?.[index]?.materialId),
     );
 
+  // Dòng được tự điền (chọn lệnh cắt) hoặc trần đổi (đổi lệnh, số liệu mới về, đổi NVL): kiểm lại ngay các ô đã có số, khỏi đợi bấm lưu
+  // và khỏi giữ lỗi của trần cũ.
+  const capKey = JSON.stringify(
+    (lines ?? []).map((l, i) => [l?.[field], l?.quantity, capOf(i)?.cap]),
+  );
+  useEffect(() => {
+    const names = (lines ?? [])
+      .map((l, i) =>
+        l?.[field] !== undefined && l?.quantity !== undefined ? ['lines', i, 'quantity'] : null,
+      )
+      .filter((n) => n !== null);
+    if (names.length > 0) void form.validateFields(names).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capKey]);
+
   /** Đổi NVL sang loại không cho số lẻ thì làm tròn số đã nhập để khỏi báo lỗi ở BE. */
   const handleItemChange = (index: number, id: number) => {
     const current = form.getFieldValue(['lines', index, 'quantity']) as number | undefined;
@@ -81,6 +98,7 @@ export function RequisitionLineFields({
       : MESSAGES.requests.materialPlaceholder;
   const notFound = isPiece ? MESSAGES.requests.noOrderPieces : MESSAGES.requests.noOrderMaterials;
 
+  // preserve: form dùng preserve={false}, nhưng dòng vừa được tự điền (chọn lệnh cắt) mount 2 lần ở chế độ dev (StrictMode) và sẽ mất giá trị.
   return (
     <Form.List name="lines">
       {(fields, { add, remove }) => (
@@ -110,6 +128,7 @@ export function RequisitionLineFields({
                 <Col {...ITEM_SPAN}>
                   <Form.Item
                     name={[f.name, field]}
+                    preserve
                     rules={[{ required: true, message: MESSAGES.common.required }]}
                   >
                     <Select
@@ -121,7 +140,11 @@ export function RequisitionLineFields({
                       aria-label={itemLabel}
                       notFoundContent={needsOrder ? notFound : undefined}
                       onChange={(v: number) => handleItemChange(f.name, v)}
-                      options={choosable.map((i) => ({ value: i.id, label: i.label }))}
+                      options={withoutPicked(
+                        choosable.map((i) => ({ value: i.id, label: i.label })),
+                        (lines ?? []).map((l) => l?.[field]),
+                        lines?.[f.name]?.[field],
+                      )}
                     />
                   </Form.Item>
                 </Col>
@@ -131,6 +154,7 @@ export function RequisitionLineFields({
                 <Col {...QTY_SPAN}>
                   <Form.Item
                     name={[f.name, 'quantity']}
+                    preserve
                     dependencies={[['lines', f.name, field]]}
                     rules={[
                       { required: true, message: MESSAGES.common.required },

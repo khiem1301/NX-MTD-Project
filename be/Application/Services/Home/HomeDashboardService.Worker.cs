@@ -68,7 +68,7 @@ public sealed partial class HomeDashboardService
         var rows = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
             .Where(d => d.ResponsibleWorkerId == workerId && d.Status != DefectStatuses.Cancelled && d.WorkDate >= since)
             .OrderByDescending(d => d.DefectRecordId).Take(LatestCount)
-            .Select(d => new { d.DefectType, d.Quantity, d.Operation.OperationName, d.WorkDate }).ToListAsync(ct);
+            .Select(d => new { d.DefectType, d.Quantity, d.Operation!.OperationName, d.WorkDate }).ToListAsync(ct);
         return rows.Select(d => new HomeItemDto(
             $"{CodeText.ToPascal(d.DefectType)} {d.Quantity} sp · {d.OperationName}", d.WorkDate.ToString("dd/MM"), "Mới", "red")).ToList();
     }

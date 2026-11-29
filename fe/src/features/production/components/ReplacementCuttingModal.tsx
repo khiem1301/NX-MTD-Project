@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Button, Descriptions, Form, Input, Modal, Select, Space, message } from 'antd';
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { REQUEST_TYPE } from '@/constants/requestTypes';
 import { useCreateRequest } from '@/hooks/useRequests';
 import { useOrderLineComponents } from '@/hooks/useLookups';
 import { formatDate, toApiDate } from '@/utils/format';
+import { withoutPicked } from '@/utils/pickedOptions';
 import { PRODUCTION_TEXT } from '../constants';
 import { PRODUCTION_KEY } from '../hooks/productionKeys';
 import type { Defect } from '../types';
@@ -32,6 +34,8 @@ const text = PRODUCTION_TEXT.replacement;
  */
 export function ReplacementCuttingModal({ defect, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
+  const panels = Form.useWatch('panels', form);
   const create = useCreateRequest();
   const queryClient = useQueryClient();
   const components = useOrderLineComponents(defect?.orderLineId);
@@ -80,6 +84,7 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
@@ -92,7 +97,13 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
       )}
       <HintTip text={text.hint} />
 
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={create.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={create.isPending}
+      >
         <Form.Item label={text.panels} required style={{ marginBottom: 8 }}>
           <Form.List name="panels">
             {(fields, { add, remove }) => (
@@ -108,13 +119,17 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
                         placeholder={text.panelName}
                         loading={components.isLoading}
                         style={{ width: 280 }}
-                        options={(components.data ?? []).map((c) => ({
-                          value: c.productComponentMaterialId,
-                          label:
-                            c.piecesPerGarment > 1
-                              ? `${c.componentName} (×${c.piecesPerGarment}${/tay/i.test(c.componentName) && c.piecesPerGarment === 2 ? ': gồm tay trái + tay phải' : ''})`
-                              : c.componentName,
-                        }))}
+                        options={withoutPicked(
+                          (components.data ?? []).map((c) => ({
+                            value: c.productComponentMaterialId,
+                            label:
+                              c.piecesPerGarment > 1
+                                ? `${c.componentName} (×${c.piecesPerGarment}${/tay/i.test(c.componentName) && c.piecesPerGarment === 2 ? ': gồm tay trái + tay phải' : ''})`
+                                : c.componentName,
+                          })),
+                          (panels ?? []).map((p) => p?.productComponentMaterialId),
+                          panels?.[field.name]?.productComponentMaterialId,
+                        )}
                       />
                     </Form.Item>
                     <Form.Item

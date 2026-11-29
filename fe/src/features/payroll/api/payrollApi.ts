@@ -52,6 +52,7 @@ export const payrollApi = {
     post<PayrollImportResult>(API.payroll.import, asFormData(file), { periodMonth }),
 
   submit: (payrollId: number) => post<void>(API.payroll.submit(payrollId)),
+  withdraw: (payrollId: number) => post<void>(API.payroll.withdraw(payrollId)),
 
   // ---------- Admin (UC32) ----------
 

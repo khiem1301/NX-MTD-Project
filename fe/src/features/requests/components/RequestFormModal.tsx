@@ -1,4 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Col, Form, Input, Modal, Row, Select, Upload, message } from 'antd';
 import dayjs from 'dayjs';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from '@/constants/attachments';
@@ -46,6 +47,7 @@ export function RequestFormModal({
     files,
     setFiles,
   } = useRequestForm({ editing, onSaved });
+  const formErrors = useFormErrors(form);
   const requestType = Form.useWatch('requestType', form) as RequestType | undefined;
   const noLines = requestType !== undefined && NO_LINE_TYPES.includes(requestType);
   const handlerRoles = options.find((o) => o.requestType === requestType)?.handlerRoleOptions;
@@ -66,12 +68,14 @@ export function RequestFormModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending || update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
       width={760}
     >
       <Form
         form={form}
+        onFieldsChange={formErrors.onFieldsChange}
         layout="vertical"
         preserve={false}
         onFinish={handleFinish}

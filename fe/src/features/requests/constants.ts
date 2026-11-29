@@ -66,8 +66,8 @@ export const CUTTING_TEAM_TYPE: TeamType = 'Cutting';
 /** Tổ may xin NVL / BTP phải chọn đơn hàng, chỉ xin hàng của đơn (DEV-ALL-110). */
 export const SEWING_TEAM_TYPE: TeamType = 'Sewing';
 
-/** Lệnh cắt gắn được vào đơn xin NVL: đang mở / đang cắt (khớp kiểm ở BE, DEV-ALL-92). */
-export const CUTTABLE_WORK_ORDER_STATUSES: readonly string[] = ['OPEN', 'CUTTING'];
+/** Lệnh cắt gắn được vào đơn xin NVL: đang mở / đang cắt / đã hoàn thành, trừ lệnh hủy (khớp kiểm ở BE, DEV-ALL-92). */
+export const CUTTABLE_WORK_ORDER_STATUSES: readonly string[] = ['OPEN', 'CUTTING', 'COMPLETED'];
 
 /** Trạng thái còn mở: ngày cần đã qua thì báo quá hạn. */
 export const OPEN_STATUSES: readonly RequestStatus[] = WAITING_STATUSES;

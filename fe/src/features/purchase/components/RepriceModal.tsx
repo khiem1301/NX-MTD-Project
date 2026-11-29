@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Form, Input, InputNumber, Modal, Space, Typography } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { MoneyInput } from '@/components/common/MoneyInput';
@@ -19,6 +20,7 @@ type FormValues = {
 /** Sau khi Kế toán trả lại: Quản đốc chỉ sửa đơn giá (số lượng, nhà cung cấp khóa theo GBR-18) rồi gửi thanh toán lại. */
 export function RepriceModal({ open, order, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const reprice = useRepriceOrder(order.purchaseOrderId);
   const text = PURCHASE_TEXT.reprice;
   const lines = Form.useWatch('lines', form) ?? [];
@@ -62,6 +64,7 @@ export function RepriceModal({ open, order, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={reprice.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
@@ -74,7 +77,13 @@ export function RepriceModal({ open, order, onClose }: Props) {
           style={{ marginBottom: 16 }}
         />
       )}
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={reprice.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={reprice.isPending}
+      >
         <Form.List name="lines">
           {(fields) =>
             fields.map((field, index) => {

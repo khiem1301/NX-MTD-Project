@@ -273,7 +273,7 @@ public sealed class AttendanceRepository : IAttendanceRepository
         var total = await filtered.CountAsync(ct);
 
         var items = await SortableSelect.ToPageListAsync(
-            filtered.OrderByDescending(a => a.WorkDate).ThenBy(a => a.Employee.EmployeeCode), AdjustmentProjection,
+            filtered.OrderByDescending(a => a.AttendanceAdjustmentId), AdjustmentProjection,
             query.SortBy, query.SortDir, (query.Page - 1) * query.PageSize, query.PageSize, ct);
 
         return (items, total);

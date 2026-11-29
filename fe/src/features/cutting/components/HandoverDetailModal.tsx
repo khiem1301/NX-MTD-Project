@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Input, InputNumber, Space } from 'antd';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
@@ -32,6 +33,7 @@ export function HandoverDetailModal({ handoverId, onClose }: HandoverDetailModal
   const cancel = useCancelHandover();
   const [rejecting, setRejecting] = useState(false);
   const [form] = Form.useForm<ConfirmHandoverPayload>();
+  const formErrors = useFormErrors(form);
   const h = detail.data;
   const canReceive = hasRole(ROLES.WarehouseKeeper) && h?.status === HANDOVER_STATUS.PENDING;
   // Tổ cắt rút phiếu của tổ mình khi Thủ kho chưa nhận (BE kiểm tổ).
@@ -76,7 +78,7 @@ export function HandoverDetailModal({ handoverId, onClose }: HandoverDetailModal
           {LABELS.reject}
         </Button>
         <ConfirmAction title={MESSAGES.cutting.confirmHandover} onConfirm={() => form.submit()}>
-          <Button type="primary" loading={confirm.isPending}>
+          <Button type="primary" loading={confirm.isPending} disabled={formErrors.hasError}>
             {LABELS.receive}
           </Button>
         </ConfirmAction>
@@ -105,6 +107,7 @@ export function HandoverDetailModal({ handoverId, onClose }: HandoverDetailModal
           <HandoverInfo handover={h} />
           <Form
             form={form}
+            onFieldsChange={formErrors.onFieldsChange}
             disabled={confirm.isPending}
             style={{ marginTop: 16 }}
             onFinish={(values) =>

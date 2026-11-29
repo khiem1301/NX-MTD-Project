@@ -24,17 +24,20 @@ const item = (over: Partial<BreakEvenResultItem>): BreakEvenResultItem => ({
 });
 
 describe('pivotResults', () => {
-  it('gộp 2 cách chia của cùng mã hàng, cùng lần tính thành một dòng', () => {
+  it('mỗi mã hàng của một lần tính là một dòng; dòng giờ công cũ bị bỏ qua', () => {
     const rows = pivotResults([
-      item({ breakEvenResultId: 1, allocationBasis: 'Output' }),
-      item({ breakEvenResultId: 2, allocationBasis: 'LabourHours', allocatedFixedCost: 900000 }),
+      item({ breakEvenResultId: 1 }),
+      item({
+        breakEvenResultId: 2,
+        allocationBasis: 'LabourHours' as never,
+        allocatedFixedCost: 900000,
+      }),
       item({ breakEvenResultId: 3, productId: 2, productCode: 'QU02' }),
     ]);
 
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.output?.breakEvenResultId).toBe(1);
-    expect(rows[0]!.labour?.allocatedFixedCost).toBe(900000);
-    expect(rows[1]!.labour).toBeNull();
+    expect(rows[0]!.result.breakEvenResultId).toBe(1);
+    expect(rows[1]!.result.breakEvenResultId).toBe(3);
   });
 
   it('lịch sử: lần tính mới nhất đứng trước', () => {
@@ -48,25 +51,15 @@ describe('pivotResults', () => {
 });
 
 describe('summarize', () => {
-  it('tổng của lần tính mới nhất, đếm mã nguy cơ lỗ theo từng cách', () => {
+  it('tổng của lần tính mới nhất, đếm mã nguy cơ lỗ', () => {
     const rows = pivotResults([
-      item({ allocationBasis: 'Output', surplusValue: 7000000 }),
-      item({ allocationBasis: 'LabourHours', surplusValue: 7100000 }),
+      item({ surplusValue: 7000000 }),
       item({
         productId: 2,
         revenue: 4000000,
         variableCost: 4500000,
         allocatedFixedCost: 500000,
         surplusValue: -1000000,
-        isAtRisk: true,
-      }),
-      item({
-        productId: 2,
-        allocationBasis: 'LabourHours',
-        revenue: 4000000,
-        variableCost: 4500000,
-        allocatedFixedCost: 600000,
-        surplusValue: -1100000,
         isAtRisk: true,
       }),
       item({ calculatedAt: '2026-11-01T00:00:00', revenue: 999 }),
@@ -77,10 +70,8 @@ describe('summarize', () => {
       revenue: 14000000,
       variableCost: 6500000,
       fixedCost: 1500000,
-      surplusOutput: 6000000,
-      surplusLabour: 6000000,
-      riskOutput: 1,
-      riskLabour: 1,
+      surplus: 6000000,
+      riskCount: 1,
     });
   });
 

@@ -152,6 +152,11 @@ public static class WorkOrderStatuses
     public const string Cancelled = "CANCELLED";
 
     public static readonly IReadOnlyList<string> All = new[] { Open, Cutting, Completed, Cancelled };
+
+    /// <summary>
+    /// Lệnh còn làm việc được: nhập bàn cắt, bàn giao BTP, xin và cấp vải. Lệnh Hoàn thành vẫn làm tiếp được (cắt thêm, bù phần thiếu); chỉ lệnh Hủy là khóa.
+    /// </summary>
+    public static bool AllowsWork(string status) => status is Open or Cutting or Completed;
 }
 
 public static class CuttingLayStatuses

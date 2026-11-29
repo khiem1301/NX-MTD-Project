@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Space } from 'antd';
+import { Button, Space, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
@@ -7,7 +7,7 @@ import { IconAction } from '@/components/common/IconAction';
 import { QueryError } from '@/components/common/QueryError';
 import { ReasonModal } from '@/components/common/ReasonModal';
 import { MESSAGES } from '@/constants/messages';
-import { formatDate, formatDateTime, formatQty, toApiDate } from '@/utils/format';
+import { fill, formatDate, formatDateTime, formatQty, toApiDate } from '@/utils/format';
 import { QcCreateModal } from './QcBatchModals';
 import { DEFAULT_PAGE_SIZE } from '@/constants/pagination';
 import { shiftText } from '../constants';
@@ -50,7 +50,14 @@ export function QcBoard({ role }: { role: QcRole }) {
       title: text.columns.qty,
       dataIndex: 'finishedQty',
       align: 'right',
-      render: (v: number) => formatQty(v),
+      render: (v: number, b) => (
+        <Space size={4}>
+          {formatQty(v)}
+          {b.defectCode ? (
+            <Tag color="volcano">{fill(text.columns.lossTag, b.defectCode)}</Tag>
+          ) : null}
+        </Space>
+      ),
     },
     { responsive: ['md'], title: text.columns.inspector, dataIndex: 'inspectorName' },
     {

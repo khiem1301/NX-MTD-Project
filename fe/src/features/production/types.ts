@@ -362,6 +362,9 @@ export type QcBatch = {
   editDeadline: string;
   canEdit: boolean;
   rowVer: string;
+  /** Dòng QC âm do phiếu QA/QC làm mất tạo ra (DEV-ALL-212): chỉ đổi qua phiếu lỗi. */
+  defectRecordId?: number | null;
+  defectCode?: string | null;
 };
 
 export type QcBatchQuery = Pick<PageParams, 'page' | 'pageSize'> & {
@@ -392,7 +395,8 @@ export type OnLineQty = {
 
 // ---------- KI-08: hàng hỏng ----------
 
-export type DefectType = 'Rework' | 'Scrap' | 'OutputErr';
+/** QcLoss: QA/QC làm mất sản phẩm hoàn thiện của tổ (không có công đoạn, DEV-ALL-212). */
+export type DefectType = 'Rework' | 'Scrap' | 'OutputErr' | 'QcLoss';
 export type DefectStatus = 'Recorded' | 'Confirmed' | 'Cancelled';
 export type DefectReason =
   'SkippedStitch' | 'CrookedSeam' | 'WrongSize' | 'Torn' | 'Stained' | 'Other';
@@ -406,9 +410,10 @@ export type Defect = {
   orderLineId: number;
   orderCode: string;
   productCode: string;
-  operationId: number;
-  operationCode: string;
-  operationName: string;
+  /** null với phiếu QcLoss. */
+  operationId: number | null;
+  operationCode: string | null;
+  operationName: string | null;
   responsibleWorkerId: number;
   responsibleWorkerName: string;
   defectType: DefectType;
@@ -446,6 +451,19 @@ export type DefectQuery = Pick<PageParams, 'page' | 'pageSize'> & {
 
 /** Bộ lọc danh sách phiếu hàng hỏng (không gồm số trang). */
 export type DefectFilters = Omit<DefectQuery, 'page' | 'pageSize'>;
+
+/** Trần số lượng của phiếu đang nhập (maxQuantity null = chưa đủ thông tin để tính). */
+export type DefectLimit = { maxQuantity: number | null; basis: string };
+
+export type DefectLimitQuery = {
+  orderLineId: number;
+  defectType: DefectType;
+  operationId?: number;
+  responsibleWorkerId?: number;
+  workDate?: string;
+  /** Phiếu đang sửa: không tính chính nó vào số đã dùng. */
+  exceptDefectId?: number;
+};
 
 export type CreateDefectPayload = {
   workDate: string;

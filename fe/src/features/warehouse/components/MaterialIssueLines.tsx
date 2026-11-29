@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { withoutPicked } from '@/utils/pickedOptions';
 import { Form, Select, type FormInstance } from 'antd';
 import { DataTable } from '@/components/common/DataTable';
 import { QtyInput } from '@/components/common/QtyInput';
@@ -156,7 +157,11 @@ export function MaterialIssueLines({
                     optionFilterProp="label"
                     placeholder={LABELS.issueMaterial}
                     loading={materials.isLoading}
-                    options={options}
+                    options={withoutPicked(
+                      options,
+                      (lines ?? []).map((l) => l?.materialId),
+                      lines?.[field.name]?.materialId,
+                    )}
                     onChange={(v: number) => handleMaterialChange(field.name, v)}
                     style={{ width: '100%' }}
                   />

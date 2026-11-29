@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Descriptions, Form, InputNumber, Modal } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -24,6 +25,7 @@ const required = [{ required: true, message: PRODUCTION_TEXT.required }];
  */
 export function PieceRateFormModal({ operation, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const editing = operation ? editableRate(operation) : null;
   const save = useSavePieceRate(editing?.pieceRateId ?? null);
   const date = Form.useWatch('effectiveDate', form);
@@ -58,6 +60,7 @@ export function PieceRateFormModal({ operation, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
@@ -71,7 +74,13 @@ export function PieceRateFormModal({ operation, onClose }: Props) {
           </Descriptions.Item>
         </Descriptions>
       )}
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Form.Item
           name="rate"
           label={text.form.rate}

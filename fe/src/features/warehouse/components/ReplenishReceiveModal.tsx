@@ -1,4 +1,5 @@
 import { Alert, Button, Descriptions, Form, Input, Modal, Space, Spin } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs from 'dayjs';
 import { DataTable } from '@/components/common/DataTable';
 import { DetailDescriptions } from '@/components/common/DetailModal';
@@ -29,6 +30,7 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
   const detail = useShortDelivery(requestId);
   const supplementary = useCreateSupplementary();
   const [form] = Form.useForm<SupplementaryValues>();
+  const formErrors = useFormErrors(form);
   const d = detail.data;
 
   const columns = shortDeliveryColumns({
@@ -50,7 +52,12 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
         d && (
           <Space>
             <Button onClick={onClose}>{MESSAGES.common.cancel}</Button>
-            <Button type="primary" loading={supplementary.isPending} onClick={() => form.submit()}>
+            <Button
+              type="primary"
+              loading={supplementary.isPending}
+              disabled={formErrors.hasError}
+              onClick={() => form.submit()}
+            >
               {LABELS.createSupplementary}
             </Button>
           </Space>
@@ -62,6 +69,7 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
       {d && (
         <Form
           form={form}
+          onFieldsChange={formErrors.onFieldsChange}
           layout="vertical"
           initialValues={{ receiptDate: dayjs() }}
           onFinish={(values) =>

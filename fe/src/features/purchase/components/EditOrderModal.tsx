@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Space, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
@@ -35,6 +36,7 @@ const text = PURCHASE_TEXT.edit;
  */
 export function EditOrderModal({ open, order, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const edit = useEditOrder(order.purchaseOrderId);
   const lines = Form.useWatch('lines', form) ?? [];
   const orderDate = Form.useWatch('orderDate', form);
@@ -93,11 +95,18 @@ export function EditOrderModal({ open, order, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={edit.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={text.hint} />
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={edit.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={edit.isPending}
+      >
         <Space wrap align="start">
           <Form.Item label={PURCHASE_TEXT.place.supplier} extra={text.supplierLocked}>
             <Typography.Text strong>{order.supplierName ?? '—'}</Typography.Text>

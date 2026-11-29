@@ -1,4 +1,5 @@
 import { confirmAmount } from '@/utils/confirmAmount';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal, Typography } from 'antd';
 import { HintTip } from '@/components/common/HintTip';
@@ -21,6 +22,7 @@ const text = PURCHASE_TEXT.actual;
  */
 export function ActualAmountModal({ open, order, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSetActualAmount(order.purchaseOrderId);
   const alreadyPaid = order.paidAmount ?? 0;
   // Có thời điểm nhập mới là "đã nhập"; số hệ thống tự tính theo số đã nhận vẫn được coi là lần nhập đầu của Kế toán.
@@ -54,11 +56,18 @@ export function ActualAmountModal({ open, order, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={text.hint} />
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Typography.Paragraph type="secondary">
           {fill(
             text.suggested,

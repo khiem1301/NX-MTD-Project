@@ -45,7 +45,7 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             query = query.Where(e => e.EmployeeCode.Contains(k) || e.FullName.Contains(k));
         }
 
-        var page = await query.OrderBy(e => e.EmployeeCode).ToPagedAsync(e => new
+        var page = await query.OrderByDescending(e => e.EmployeeId).ToPagedAsync(e => new
         {
             e.EmployeeId, e.EmployeeCode, e.FullName, e.Role.RoleCode, e.Role.RoleName, e.TeamId,
             TeamCode = e.Team == null ? null : e.Team.TeamCode, e.PayType, e.CurrentGradeCode, e.AttendanceCode, e.Status,

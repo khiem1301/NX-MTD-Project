@@ -24,6 +24,9 @@ public sealed class PayrollService : IPayrollService
     /// làm tròn từng ô nên có thể lệch vài đồng.</summary>
     private const decimal NetPayTolerance = 1000m;
 
+    private const string PayrollApprovalLink = "/payrolls/approval";
+    private const string PayrollAccountantLink = "/payrolls";
+
     private readonly IPayrollRepository _repo;
     private readonly IExcelPayrollParser _excelParser;
     private readonly IPayrollExcelWriter _excelWriter;
@@ -31,12 +34,14 @@ public sealed class PayrollService : IPayrollService
     private readonly IAuditLogService _audit;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
+    private readonly INotificationService _notifier;
     private readonly ILogger<PayrollService> _logger;
 
     /// <param name="uow">Chỉ dùng để mở transaction khi nhập bảng lương mới (cần PayrollId trước khi ghi log); lưu dữ liệu
     /// vẫn qua <paramref name="repo"/> — cùng DbContext theo scope.</param>
     public PayrollService(IPayrollRepository repo, IExcelPayrollParser excelParser, IPayrollExcelWriter excelWriter,
-        IPayrollFileStore fileStore, IAuditLogService audit, IUnitOfWork uow, IClock clock, ILogger<PayrollService> logger)
+        IPayrollFileStore fileStore, IAuditLogService audit, IUnitOfWork uow, IClock clock, INotificationService notifier,
+        ILogger<PayrollService> logger)
     {
         _repo = repo;
         _excelParser = excelParser;
@@ -45,6 +50,7 @@ public sealed class PayrollService : IPayrollService
         _audit = audit;
         _uow = uow;
         _clock = clock;
+        _notifier = notifier;
         _logger = logger;
     }
 
@@ -164,9 +170,34 @@ public sealed class PayrollService : IPayrollService
         payroll.SubmittedAt = _clock.Now;
         _audit.Add(new AuditEntry(nameof(Payroll), payroll.PayrollId, AuditActions.Update,
             new { Status = PayrollStatus.Draft }, new { payroll.Status }));
+        await _notifier.NotifyRoleAsync(RoleCodes.Admin, new NotificationMessage(NotificationSources.System,
+            Messages.NotifyPayrollSubmittedTitle, string.Format(Messages.NotifyPayrollSubmittedBody, payroll.Period.PeriodMonth),
+            PayrollApprovalLink, nameof(Payroll), payroll.PayrollId), ct);
         await _repo.SaveChangesAsync(ct);
 
         _logger.LogInformation("Đã gửi duyệt bảng lương {PayrollId}", payrollId);
+        return Result.Success(Messages.Saved);
+    }
+
+    public async Task<Result> WithdrawAsync(int payrollId, CancellationToken ct)
+    {
+        var payroll = await _repo.FindPayrollByIdAsync(payrollId, includePayslips: false, ct);
+        if (payroll is null)
+            return Result.Failure(ErrorCodes.PayrollNotFound, Messages.PayrollNotFound, ResultKind.NotFound);
+
+        if (payroll.Status != PayrollStatus.PendingApproval)
+            return Result.Failure(ErrorCodes.PayrollInvalidStatus, Messages.PayrollInvalidStatusForWithdraw);
+
+        payroll.Status = PayrollStatus.Draft;
+        payroll.SubmittedAt = null;
+        _audit.Add(new AuditEntry(nameof(Payroll), payroll.PayrollId, AuditActions.Update,
+            new { Status = PayrollStatus.PendingApproval }, new { payroll.Status }));
+        await _notifier.NotifyRoleAsync(RoleCodes.Admin, new NotificationMessage(NotificationSources.System,
+            Messages.NotifyPayrollWithdrawnTitle, string.Format(Messages.NotifyPayrollWithdrawnBody, payroll.Period.PeriodMonth),
+            PayrollApprovalLink, nameof(Payroll), payroll.PayrollId), ct);
+        await _repo.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Đã hủy gửi duyệt bảng lương {PayrollId}", payrollId);
         return Result.Success(Messages.Saved);
     }
 
@@ -242,6 +273,9 @@ public sealed class PayrollService : IPayrollService
             new { Status = PayrollStatus.PendingApproval }, new { payroll.Status }));
         _audit.Add(new AuditEntry(nameof(AccountingPeriod), payroll.PeriodId, AuditActions.Lock,
             new { Status = RecordStatus.Open }, new { payroll.Period.Status }));
+        await _notifier.NotifyRoleAsync(RoleCodes.Accountant, new NotificationMessage(NotificationSources.System,
+            Messages.NotifyPayrollApprovedTitle, string.Format(Messages.NotifyPayrollApprovedBody, payroll.Period.PeriodMonth),
+            PayrollAccountantLink, nameof(Payroll), payroll.PayrollId), ct);
         await _repo.SaveChangesAsync(ct);
 
         _logger.LogInformation("Đã duyệt bảng lương {PayrollId}, khóa tháng {PeriodMonth}",
@@ -266,6 +300,10 @@ public sealed class PayrollService : IPayrollService
         payroll.RejectReason = dto.Reason.Trim();
         _audit.Add(new AuditEntry(nameof(Payroll), payroll.PayrollId, AuditActions.Reject,
             new { Status = PayrollStatus.PendingApproval }, new { payroll.Status }, dto.Reason));
+        await _notifier.NotifyRoleAsync(RoleCodes.Accountant, new NotificationMessage(NotificationSources.System,
+            Messages.NotifyPayrollRejectedTitle,
+            string.Format(Messages.NotifyPayrollRejectedBody, payroll.Period.PeriodMonth, payroll.RejectReason),
+            PayrollAccountantLink, nameof(Payroll), payroll.PayrollId), ct);
         await _repo.SaveChangesAsync(ct);
 
         _logger.LogInformation("Đã từ chối bảng lương {PayrollId}", payrollId);

@@ -14,8 +14,7 @@ namespace NX_MTD.Application.Services;
 /// bộ dòng BreakEvenResult mới (CalculatedAt dùng chung cho cả bộ), không ghi đè lần trước — lịch sử được
 /// giữ nguyên nhờ UNIQUE (PeriodId, CalculatedAt, ProductId) đã có sẵn trong schema.
 ///
-/// Công thức LABOUR_HOURS (phân bổ định phí theo giờ công quy đổi) là engineering judgment call cho một
-/// khoảng trống "chưa chốt" của chính dự án (AI Context mục 12) — xem docs/CODE_DEVIATIONS.md DEV-MI-13-1.
+/// Định phí chỉ chia theo sản lượng (OUTPUT); cách chia theo giờ công (LABOUR_HOURS) đã bỏ (DEV-ALL-211).
 /// </summary>
 public sealed class FinanceService : IFinanceService
 {
@@ -155,17 +154,16 @@ public sealed class FinanceService : IFinanceService
         var revenue = revenueRows.Sum(r => r.Revenue ?? 0m);
         if (period is null)
             return Result<BreakEvenInputsDto>.Success(
-                new BreakEvenInputsDto(false, false, false, false, 0, 0, 0, productCount, finishedQty, revenue, 0, false));
+                new BreakEvenInputsDto(false, false, false, false, 0, 0, 0, productCount, finishedQty, revenue, false));
 
         var payrollApproved = await _repo.IsPayrollApprovedAsync(period.PeriodId, ct);
         var costs = await _repo.GetMonthlyCostsAsync(period.PeriodId, ct);
         var fixedTotal = costs.Where(c => c.CostType == MonthlyCostType.Fixed).Sum(c => c.Amount);
         var variable = costs.Where(c => c.CostType == MonthlyCostType.Variable).ToList();
-        var labourHours = (await ComputeLaborHoursByProductAsync(period, ct)).Values.Sum();
         var canCalculate = payrollApproved && costs.Count > 0 && productCount > 0;
         return Result<BreakEvenInputsDto>.Success(new BreakEvenInputsDto(true, period.Status == RecordStatus.Locked, payrollApproved, costs.Count > 0, fixedTotal,
             variable.Sum(c => c.Amount), variable.Where(c => c.ProductId.HasValue).Select(c => c.ProductId).Distinct().Count(),
-            productCount, finishedQty, revenue, Math.Round(labourHours, 1, MidpointRounding.AwayFromZero), canCalculate));
+            productCount, finishedQty, revenue, canCalculate));
     }
 
     /// <summary>Lưu kết quả hòa vốn kèm AuditLog.</summary>
@@ -205,8 +203,8 @@ public sealed class FinanceService : IFinanceService
     }
 
     /// <summary>
-    /// Tính kết quả hòa vốn cho từng mã hàng có doanh thu trong tháng (bước 1-6 của UC11), cả hai cách chia định phí
-    /// (DEV-ALL-171): mỗi mã hàng 2 dòng cùng CalculatedAt, khác AllocationBasis.
+    /// Tính kết quả hòa vốn cho từng mã hàng có doanh thu trong tháng (bước 1-6 của UC11), định phí chia theo sản lượng
+    /// (DEV-ALL-211): mỗi mã hàng một dòng, cùng CalculatedAt.
     /// </summary>
     private async Task<(List<BreakEvenResult> Entities, Dictionary<(int, string), string> Warnings,
         IReadOnlyDictionary<int, string> Products, DateTime CalculatedAt, decimal TotalFixedCost)>
@@ -226,13 +224,12 @@ public sealed class FinanceService : IFinanceService
             .GroupBy(c => c.ProductId!.Value)
             .ToDictionary(g => g.Key, g => g.Sum(c => c.Amount));
 
-        // Bước 6: tỉ lệ phân bổ — OUTPUT luôn tính sẵn (cũng dùng làm fallback cho LABOUR_HOURS, DEV-MI-13-1).
+        // Bước 6: tỉ lệ chia định phí theo sản lượng (cách chia theo giờ công đã bỏ, DEV-ALL-211).
         var totalFinishedQty = byProduct.Values.Sum(v => v.FinishedQty);
         var outputShare = productIds.ToDictionary(
             id => id, id => totalFinishedQty > 0 ? (decimal)byProduct[id].FinishedQty / totalFinishedQty : 0m);
         AllocateCommonVariable(variableByProduct, costs, productIds, products, outputShare);
 
-        var labourShare = LabourShares(productIds, await ComputeLaborHoursByProductAsync(period, ct), outputShare);
         var calculatedAt = await NextCalculatedAtAsync(period.PeriodId, ct);
 
         var entities = new List<BreakEvenResult>(productIds.Count * AllocationBasis.All.Length);
@@ -243,7 +240,7 @@ public sealed class FinanceService : IFinanceService
             var (finishedQty, revenue) = byProduct[productId];
             foreach (var basis in AllocationBasis.All)
             {
-                var share = basis == AllocationBasis.LabourHours ? labourShare[productId] : outputShare[productId];
+                var share = outputShare[productId];
                 var (entity, warning) = ComputeBreakEven(
                     period.PeriodId, productId, basis, finishedQty, revenue,
                     variableByProduct.GetValueOrDefault(productId), totalFixedCost, share, calculatedAt,
@@ -270,24 +267,6 @@ public sealed class FinanceService : IFinanceService
             if (calculatedAt <= lastRun) calculatedAt = lastRun.AddSeconds(1);
         }
         return calculatedAt;
-    }
-
-    /// <summary>
-    /// Tỉ lệ chia định phí theo giờ công. DEV-MI-13-1: mã hàng không quy đổi được giờ công hợp lệ trong kỳ (không có
-    /// OutputRecord, hoặc công nhân không có DailyTimesheet khớp ngày) tạm dùng tỉ lệ sản lượng. DEV-ALL-171: sau đó chuẩn
-    /// hóa để tổng các tỉ lệ đúng bằng 100%, tức tổng định phí chia ra đúng bằng định phí tháng.
-    /// </summary>
-    private static Dictionary<int, decimal> LabourShares(
-        IReadOnlyList<int> productIds, IReadOnlyDictionary<int, decimal> hoursByProduct, IReadOnlyDictionary<int, decimal> outputShare)
-    {
-        var totalHours = productIds.Sum(id => hoursByProduct.GetValueOrDefault(id));
-        var raw = productIds.ToDictionary(id => id, id =>
-        {
-            var hours = hoursByProduct.GetValueOrDefault(id);
-            return hours > 0 && totalHours > 0 ? hours / totalHours : outputShare[id];
-        });
-        var sum = raw.Values.Sum();
-        return raw.ToDictionary(p => p.Key, p => sum > 0 ? p.Value / sum : 0m);
     }
 
     /// <summary>Tính hòa vốn và giá trị thặng dư cho một mã hàng; trả thêm câu cảnh báo MSG26 khi nguy cơ lỗ.</summary>
@@ -345,7 +324,9 @@ public sealed class FinanceService : IFinanceService
             return Result<BreakEvenListResultDto>.Failure(ErrorCodes.BreakEvenNotFound,
                 Messages.BreakEvenNotFound, ResultKind.NotFound);
 
-        var rows = await _repo.GetResultsAsync(period.PeriodId, productId, ct);
+        // Các lần tính cũ còn dòng chia theo giờ công: bỏ khỏi kết quả (DEV-ALL-211).
+        var rows = (await _repo.GetResultsAsync(period.PeriodId, productId, ct))
+            .Where(r => r.AllocationBasis == AllocationBasis.Output).ToList();
         if (rows.Count == 0)
             return Result<BreakEvenListResultDto>.Failure(ErrorCodes.BreakEvenNotFound,
                 Messages.BreakEvenNotFound, ResultKind.NotFound);
@@ -420,32 +401,6 @@ public sealed class FinanceService : IFinanceService
     /// <summary>Tỉ lệ (%) định phí tháng chia cho một dòng; định phí tháng bằng 0 thì 0%.</summary>
     private static decimal SharePct(decimal allocatedFixedCost, decimal totalFixedCost) =>
         totalFixedCost > 0 ? Math.Round(allocatedFixedCost / totalFixedCost * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
-
-    /// <summary>DEV-MI-13-1: quy đổi giờ công (DailyTimesheet.WorkedHours) sang theo mã hàng bằng tỉ lệ
-    /// Quantity trong ngày của từng OutputRecord (OrderLine → ProductId) — xem docs/CODE_DEVIATIONS.md.</summary>
-    private async Task<Dictionary<int, decimal>> ComputeLaborHoursByProductAsync(
-        AccountingPeriod period, CancellationToken ct)
-    {
-        var outputRows = await _repo.GetOutputForLabourAsync(period.StartDate, period.EndDate, ct);
-        var workerIds = outputRows.Select(o => o.WorkerId).Distinct().ToList();
-        var workedHours = await _repo.GetWorkedHoursAsync(workerIds, period.StartDate, period.EndDate, ct);
-
-        var laborHoursByProduct = new Dictionary<int, decimal>();
-        foreach (var dayGroup in outputRows.GroupBy(o => (o.WorkerId, o.WorkDate)))
-        {
-            var totalQtyForDay = dayGroup.Sum(x => x.Quantity);
-            if (totalQtyForDay <= 0) continue;
-            if (!workedHours.TryGetValue(dayGroup.Key, out var hours) || hours <= 0) continue;
-
-            foreach (var row in dayGroup)
-            {
-                var attributed = hours * row.Quantity / totalQtyForDay;
-                laborHoursByProduct[row.ProductId] = laborHoursByProduct.GetValueOrDefault(row.ProductId) + attributed;
-            }
-        }
-
-        return laborHoursByProduct;
-    }
 
     private static BreakEvenResultDto ToDto(BreakEvenResult r, string periodMonth,
         IReadOnlyDictionary<int, string> products,

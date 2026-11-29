@@ -291,7 +291,8 @@ public sealed class CreateDefectDtoValidator : AbstractValidator<CreateDefectDto
     {
         RuleFor(x => x.WorkDate).NotEmpty().WithMessage(Messages.Required("ngày làm việc"));
         RuleFor(x => x.OrderLineId).GreaterThan(0).WithMessage("Vui lòng chọn dòng đơn.");
-        RuleFor(x => x.OperationId).GreaterThan(0).WithMessage("Vui lòng chọn công đoạn.");
+        RuleFor(x => x.OperationId).GreaterThan(0).WithMessage("Vui lòng chọn công đoạn.")
+            .When(x => CodeText.ToCode(x.DefectType ?? string.Empty) != DefectTypes.QcLoss);
         RuleFor(x => x.ResponsibleWorkerId).GreaterThan(0).WithMessage("Vui lòng chọn công nhân gây lỗi.");
         RuleFor(x => x.Quantity).Cascade(CascadeMode.Stop)
             .GreaterThan(0).WithMessage(Messages.OutputQtyInvalid)
@@ -322,7 +323,8 @@ public sealed class UpdateDefectDtoValidator : AbstractValidator<UpdateDefectDto
 {
     public UpdateDefectDtoValidator()
     {
-        RuleFor(x => x.OperationId).GreaterThan(0).WithMessage("Vui lòng chọn công đoạn.");
+        RuleFor(x => x.OperationId).GreaterThan(0).WithMessage("Vui lòng chọn công đoạn.")
+            .When(x => CodeText.ToCode(x.DefectType ?? string.Empty) != DefectTypes.QcLoss);
         RuleFor(x => x.ResponsibleWorkerId).GreaterThan(0).WithMessage("Vui lòng chọn công nhân gây lỗi.");
         RuleFor(x => x.Quantity).Cascade(CascadeMode.Stop)
             .GreaterThan(0).WithMessage(Messages.OutputQtyInvalid)

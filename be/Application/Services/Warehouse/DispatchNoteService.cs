@@ -152,6 +152,10 @@ public sealed class DispatchNoteService : IDispatchNoteService
         note.Status = DispatchStatuses.Cancelled;
         _audit.Add(new AuditEntry(nameof(DispatchNote), note.DispatchNoteId, AuditActions.Update,
             new { Status = from }, new { note.Status }));
+        await _notifier.NotifyRoleAsync(RoleCodes.WarehouseKeeper, new NotificationMessage(NotificationSources.Warehouse,
+            WarehouseMessages.DispatchCancelledNotifyTitle,
+            string.Format(WarehouseMessages.DispatchCancelledNotifyBody, note.DispatchCode), "/warehouse/dispatch-notes",
+            nameof(DispatchNote), note.DispatchNoteId), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.DispatchCancelled);
     }

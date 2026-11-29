@@ -30,7 +30,16 @@ public static class DefectTypes
     /// <summary>Tổ trưởng nhập sai sản lượng công đoạn: trừ khỏi sản lượng và tiền của công nhân, không phải hàng lỗi vật lý (DEV-ALL-79).</summary>
     public const string OutputError = "OUTPUT_ERR";
 
-    public static readonly IReadOnlyList<string> All = new[] { Rework, Scrap, OutputError };
+    /// <summary>
+    /// QA/QC làm mất sản phẩm hoàn thiện của tổ (DEV-ALL-212): không có công đoạn, không trừ tiền; trừ SP hoàn thiện của tổ bằng
+    /// một dòng QcBatch âm gắn với phiếu, ghi lỗi cho nhân viên QA/QC làm mất.
+    /// </summary>
+    public const string QcLoss = "QC_LOSS";
+
+    public static readonly IReadOnlyList<string> All = new[] { Rework, Scrap, OutputError, QcLoss };
+
+    /// <summary>Hàng không còn trên chuyền của tổ (hỏng không sửa được, hoặc QA/QC làm mất): trừ khỏi "hàng đang trên chuyền".</summary>
+    public static readonly string[] LostFromLine = [Scrap, QcLoss];
 }
 
 /// <summary>DefectRecord.Status.</summary>

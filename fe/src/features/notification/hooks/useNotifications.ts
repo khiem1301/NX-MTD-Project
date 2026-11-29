@@ -5,9 +5,10 @@ import { notificationApi } from '../api/notificationApi';
 import type { NotificationQuery, SendAnnouncementPayload } from '../types';
 
 export const NOTIFICATION_KEY = ['notifications'] as const;
-const POLL_MS = 30_000;
+/** Nạp lại dự phòng khi kênh thời gian thực (useRealtimeSync) bị chặn hoặc đứt; thông báo mới thường tới ngay qua kênh đó. */
+const POLL_MS = 120_000;
 
-/** Số thông báo chưa đọc, tự nạp lại mỗi phút (chưa có push thời gian thực). */
+/** Số thông báo chưa đọc. */
 export const useUnreadCount = () =>
   useQuery({
     queryKey: [...NOTIFICATION_KEY, 'unread-count'],

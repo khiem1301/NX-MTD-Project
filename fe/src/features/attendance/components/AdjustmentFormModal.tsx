@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -52,6 +53,7 @@ const TIME_FORMAT = 'HH:mm';
  */
 export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const create = useCreateAdjustment();
   const type = Form.useWatch('adjustmentType', form);
   const requests = useRequestInbox({
@@ -104,10 +106,17 @@ export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) 
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={create.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={create.isPending}
+      >
         <Form.Item name="employeeId" label={text.employee} rules={required}>
           <EmployeePicker />
         </Form.Item>

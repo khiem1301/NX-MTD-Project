@@ -12,6 +12,8 @@ import type {
   CreateQcBatchPayload,
   DeleteQcBatchPayload,
   Defect,
+  DefectLimit,
+  DefectLimitQuery,
   DefectQuery,
   OnLineQty,
   Operation,
@@ -147,6 +149,8 @@ export const productionApi = {
   listDefects: (role: OutputRole, query: DefectQuery) =>
     get<Paginated<Defect>>(P.defects(role), query),
   createDefect: (body: CreateDefectPayload) => post<number>(P.defects('team-leader'), body),
+  getDefectLimit: (role: OutputRole, query: DefectLimitQuery) =>
+    get<DefectLimit>(P.defectLimit(role), query),
   cancelDefect: (role: OutputRole, id: number, body: CancelDefectPayload) =>
     post<void>(P.defectCancel(role, id), body),
   updateDefect: (role: OutputRole, id: number, body: UpdateDefectPayload) =>

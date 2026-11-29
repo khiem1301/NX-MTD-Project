@@ -1,4 +1,5 @@
 import { Alert, Col, Descriptions, Form, Modal, Row, Select } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { StatusTag } from '@/components/common/StatusTag';
 import { MESSAGES } from '@/constants/messages';
 import { ORDER_STATUS_TAG } from '@/constants/orderStatus';
@@ -47,6 +48,7 @@ export function KpiTargetFormModal({ open, target, onClose }: Props) {
     handleFinish,
     form,
   } = useKpiTargetForm({ open, target, onClose });
+  const formErrors = useFormErrors(form);
 
   return (
     <Modal
@@ -56,12 +58,18 @@ export function KpiTargetFormModal({ open, target, onClose }: Props) {
       okText={MESSAGES.common.save}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
-      okButtonProps={{ disabled: !canSave }}
+      okButtonProps={{ disabled: !canSave || formErrors.hasError }}
       onOk={() => form.submit()}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Row gutter={16}>
           <Col xs={24} md={12}>
             <Form.Item name="orderId" label={text.order} rules={required}>

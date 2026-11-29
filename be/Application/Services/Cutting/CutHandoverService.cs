@@ -101,7 +101,7 @@ public sealed class CutHandoverService : ICutHandoverService
             .FirstOrDefaultAsync(w => w.WorkOrderId == dto.WorkOrderId, ct);
         if (wo is null) return WarehouseFailures.NotFound<int>();
         if (wo.CuttingTeamId != cuttingTeamId) return WarehouseFailures.TeamMismatch<int>();
-        if (wo.Status is not (WorkOrderStatuses.Open or WorkOrderStatuses.Cutting))
+        if (!WorkOrderStatuses.AllowsWork(wo.Status))
             return Result<int>.Failure(ErrorCodes.WarehouseInvalidStatus, WarehouseMessages.WorkOrderNotCuttable);
 
         await _locks.AcquireAsync($"cut-handover:{wo.WorkOrderId}", ct);
@@ -249,11 +249,15 @@ public sealed class CutHandoverService : ICutHandoverService
                 .Where(l => l.WorkOrderId == workOrderId && l.Status == CuttingLayStatuses.Locked).ToListAsync(ct);
             foreach (var lay in locked) lay.Status = CuttingLayStatuses.Recorded;
         }
+        await _notifier.NotifyRoleAsync(RoleCodes.WarehouseKeeper, new NotificationMessage(NotificationSources.Warehouse,
+            WarehouseMessages.CutHandoverCancelledNotifyTitle,
+            string.Format(WarehouseMessages.CutHandoverCancelledNotifyBody, handover.HandoverCode), HandoverLink,
+            nameof(CutHandover), handover.CutHandoverId), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.CutHandoverCancelled);
     }
 
-    /// <summary>Đã cắt (Σ số thực tế các bàn) − đã bàn giao (phiếu chờ nhận + đã nhận, tính theo số tổ giao).</summary>
+    /// <summary>Đã cắt (Σ số thực tế các bàn) − đã bàn giao (phiếu chờ nhận tính theo số tổ giao, phiếu đã nhận tính theo số thực nhận: nhận thiếu thì phần thiếu giao lại được).</summary>
     private async Task<IReadOnlyList<HandoverableLineDto>> HandoverableAsync(WorkOrder wo, CancellationToken ct)
     {
         var cut = await _uow.Repository<CuttingLayLine>().Query().Where(l => l.CuttingLay.WorkOrderId == wo.WorkOrderId)
@@ -262,7 +266,11 @@ public sealed class CutHandoverService : ICutHandoverService
         var handed = await _uow.Repository<CutHandoverLine>().Query()
             .Where(l => l.CutHandover.WorkOrderId == wo.WorkOrderId
                         && (l.CutHandover.Status == HandoverStatuses.Pending || l.CutHandover.Status == HandoverStatuses.Confirmed))
-            .GroupBy(l => new { l.OrderLineId, l.ProductComponentMaterialId }).Select(g => new { g.Key, Qty = g.Sum(l => l.HandedQty) })
+            .GroupBy(l => new { l.OrderLineId, l.ProductComponentMaterialId }).Select(g => new
+            {
+                g.Key,
+                Qty = g.Sum(l => l.CutHandover.Status == HandoverStatuses.Confirmed ? l.ConfirmedQty ?? l.HandedQty : l.HandedQty),
+            })
             .ToDictionaryAsync(x => (x.Key.OrderLineId, x.Key.ProductComponentMaterialId), x => x.Qty, ct);
 
         // Mỗi (dòng đơn, chi tiết) của lệnh một dòng: lệnh thường chỉ có bộ đủ (chi tiết null), lệnh cắt bù có từng chi tiết.

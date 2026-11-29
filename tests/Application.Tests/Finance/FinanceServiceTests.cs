@@ -43,10 +43,6 @@ public class FinanceServiceTests
             .Returns(new List<MonthlyCost>());
         _repo.GetResultsAsync(Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(new List<BreakEvenResult>());
-        _repo.GetOutputForLabourAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new List<(int WorkerId, DateOnly WorkDate, int ProductId, int Quantity)>());
-        _repo.GetWorkedHoursAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<(int, DateOnly), decimal>());
         _writer.WriteRevenueSheet(Arg.Any<IReadOnlyList<RevenueSummaryDto>>()).Returns(new byte[] { 1, 2, 3 });
         _writer.WriteBreakEvenSheet(Arg.Any<IReadOnlyList<BreakEvenResultDto>>()).Returns(new byte[] { 4, 5, 6 });
     }
@@ -99,22 +95,6 @@ public class FinanceServiceTests
         _repo.GetProductsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(productMap);
     }
 
-    /// <summary>One worker, one day: quantity proportional to hours so attribution is exact (P1=600, P2=400 → hours 1000).</summary>
-    private void SeedLabour(IReadOnlyDictionary<int, decimal> hoursByProduct)
-    {
-        var day = new DateOnly(2026, 10, 15);
-        const int workerId = 7;
-        var rows = hoursByProduct
-            .Where(kv => kv.Value > 0)
-            .Select(kv => (WorkerId: workerId, WorkDate: day, ProductId: kv.Key, Quantity: (int)kv.Value))
-            .ToList();
-        var hours = hoursByProduct.Values.Where(h => h > 0).Sum();
-        _repo.GetOutputForLabourAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(rows);
-        _repo.GetWorkedHoursAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<(int, DateOnly), decimal> { [(workerId, day)] = hours });
-    }
-
     private List<BreakEvenResult> CaptureAdds()
     {
         var captured = new List<BreakEvenResult>();
@@ -140,10 +120,6 @@ public class FinanceServiceTests
         _repo.HasMonthlyCostAsync(period.PeriodId, Arg.Any<CancellationToken>()).Returns(hasCost);
         _repo.GetResultsAsync(period.PeriodId, Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(new List<BreakEvenResult>());
-        _repo.GetOutputForLabourAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new List<(int WorkerId, DateOnly WorkDate, int ProductId, int Quantity)>());
-        _repo.GetWorkedHoursAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<(int, DateOnly), decimal>());
     }
 
     private AccountingPeriod SeedCalcBase(string status = RecordStatus.Open) =>
@@ -154,13 +130,11 @@ public class FinanceServiceTests
                 Rev(Month, O1, P2, 500, 15_000_000m),
             },
             new[] { Fixed(9_000_000m), Var(8_000_000m, P1), Var(6_000_000m, P2) },
-            new Dictionary<int, decimal> { [P1] = 600m, [P2] = 400m },
             status);
 
     private AccountingPeriod ReadyWith(
         IReadOnlyList<VwMonthlyRevenue> rows,
         IReadOnlyList<MonthlyCost> costs,
-        IReadOnlyDictionary<int, decimal>? labour = null,
         string status = RecordStatus.Open,
         string month = Month)
     {
@@ -171,8 +145,6 @@ public class FinanceServiceTests
             rows.Select(r => (Id: r.OrderId, Code: "O" + r.OrderId)),
             rows.Select(r => (Id: r.ProductId, Code: "P" + r.ProductId)));
         _repo.GetMonthlyCostsAsync(period.PeriodId, Arg.Any<CancellationToken>()).Returns(costs.ToList());
-        if (labour is not null)
-            SeedLabour(labour);
         return period;
     }
 
@@ -726,7 +698,7 @@ public class FinanceServiceTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Items.Should().HaveCount(4);
+        result.Data!.Items.Should().HaveCount(2);
         var p1Out = result.Data.Items.Single(i => i.ProductId == P1 && i.AllocationBasis == "Output");
         p1Out.AllocatedFixedCost.Should().Be(6_000_000m);
         p1Out.CmtUnitPrice.Should().Be(20_000m);
@@ -735,10 +707,8 @@ public class FinanceServiceTests
         p1Out.PercentReached.Should().Be(200m);
         p1Out.SurplusValue.Should().Be(6_000_000m);
         p1Out.IsAtRisk.Should().BeFalse();
-        var p1Labour = result.Data.Items.Single(i => i.ProductId == P1 && i.AllocationBasis == "LabourHours");
-        p1Labour.AllocatedFixedCost.Should().Be(5_400_000m);
-        added.Should().HaveCount(4);
-        added.Select(e => e.AllocationBasis).Distinct().Should().BeEquivalentTo(AllocationBasis.Output, AllocationBasis.LabourHours);
+        added.Should().HaveCount(2);
+        added.Select(e => e.AllocationBasis).Distinct().Should().BeEquivalentTo(AllocationBasis.Output);
         _audit.Received(1).Add(Arg.Is<AuditEntry>(e =>
             e.TableName == nameof(BreakEvenResult) && e.Action == AuditActions.Insert && e.RecordId == period.PeriodId));
         await _repo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -762,7 +732,6 @@ public class FinanceServiceTests
         {
             Fixed(9_000_000m), Var(8_000_000m, P1), Var(6_000_000m, P2), Var(4_000_000m, P3),
         });
-        SeedLabour(new Dictionary<int, decimal> { [P1] = 600m, [P2] = 400m, [P3] = 0m });
 
         // Act
         var result = await Sut().CalculateAsync(new BreakEvenCalculateDto(Month), CancellationToken.None);
@@ -770,11 +739,11 @@ public class FinanceServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         var p3 = result.Data!.Items.Where(i => i.ProductId == P3).ToList();
-        p3.Should().HaveCount(2);
+        p3.Should().ContainSingle();
         p3.Should().OnlyContain(i => i.IsAtRisk);
         p3.Single(i => i.AllocationBasis == "Output").AllocatedFixedCost.Should().Be(3_000_000m);
         p3.Single(i => i.AllocationBasis == "Output").SurplusValue.Should().Be(-2_000_000m);
-        // Expected: P3 đúng 1 lần trong AtRiskWarnings. ⚠ Code Distinct cả câu MSG (khác % theo basis) → còn 2.
+        // P3 đúng 1 lần trong AtRiskWarnings.
         result.Data.AtRiskWarnings.Should().ContainSingle(w => w.Contains("P3"));
         _audit.Received(1).Add(Arg.Any<AuditEntry>());
         await _repo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -870,33 +839,6 @@ public class FinanceServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Data!.Items.Where(i => i.AllocationBasis == "Output")
             .Should().OnlyContain(i => i.AllocatedFixedCost == 0m);
-        await _repo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task UTCID622_CalculateAsync_MissingLabourHours_FallbackThenNormalizeTo100()
-    {
-        // Arrange
-        ReadyWith(
-            new[]
-            {
-                Rev(Month, O1, P1, 1000, 10_000_000m),
-                Rev(Month, O1, P2, 500, 5_000_000m),
-            },
-            new[] { Fixed(9_000_000m) },
-            new Dictionary<int, decimal> { [P1] = 600m });
-
-        // Act
-        var result = await Sut().CalculateAsync(new BreakEvenCalculateDto(Month), CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        var labour = result.Data!.Items.Where(i => i.AllocationBasis == "LabourHours").ToList();
-        labour.Sum(i => i.AllocatedFixedCost).Should().Be(9_000_000m);
-        labour.Sum(i => i.SharePct).Should().Be(100m);
-        labour.Single(i => i.ProductId == P2).AllocatedFixedCost.Should().BeGreaterThan(0);
-        labour.Single(i => i.ProductId == P1).SharePct.Should().BeLessThan(100m);
-        await _repo.Received(1).GetOutputForLabourAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -1144,7 +1086,6 @@ public class FinanceServiceTests
         {
             Fixed(9_000_000m), Var(8_000_000m, P1), Var(6_000_000m, P2),
         });
-        SeedLabour(new Dictionary<int, decimal> { [P1] = 600m, [P2] = 400m });
 
         // Act
         var result = await Sut().GetBreakEvenInputsAsync(Month, CancellationToken.None);
@@ -1152,11 +1093,8 @@ public class FinanceServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().BeEquivalentTo(new BreakEvenInputsDto(
-            true, false, true, true, 9_000_000m, 14_000_000m, 2, 2, 1500, 35_000_000m, 1000m, true));
+            true, false, true, true, 9_000_000m, 14_000_000m, 2, 2, 1500, 35_000_000m, true));
         await _repo.Received(1).GetMonthlyCostsAsync(period.PeriodId, Arg.Any<CancellationToken>());
-        await _repo.Received(1).GetOutputForLabourAsync(period.StartDate, period.EndDate, Arg.Any<CancellationToken>());
-        await _repo.Received(1).GetWorkedHoursAsync(
-            Arg.Any<IReadOnlyCollection<int>>(), period.StartDate, period.EndDate, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -1174,7 +1112,6 @@ public class FinanceServiceTests
         {
             Fixed(9_000_000m), Var(8_000_000m, P1), Var(6_000_000m, P2),
         });
-        SeedLabour(new Dictionary<int, decimal> { [P1] = 600m, [P2] = 400m });
 
         // Act
         var result = await Sut().GetBreakEvenInputsAsync(Month, CancellationToken.None);
@@ -1184,7 +1121,7 @@ public class FinanceServiceTests
         result.Data!.PeriodLocked.Should().BeTrue();
         result.Data.CanCalculate.Should().BeTrue();
         result.Data.Should().BeEquivalentTo(new BreakEvenInputsDto(
-            true, true, true, true, 9_000_000m, 14_000_000m, 2, 2, 1500, 35_000_000m, 1000m, true));
+            true, true, true, true, 9_000_000m, 14_000_000m, 2, 2, 1500, 35_000_000m, true));
         await _repo.Received(1).FindPeriodByMonthAsync(Month, Arg.Any<CancellationToken>());
     }
 
@@ -1202,7 +1139,7 @@ public class FinanceServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Kind.Should().NotBe(ResultKind.NotFound);
         result.Data.Should().BeEquivalentTo(new BreakEvenInputsDto(
-            false, false, false, false, 0m, 0m, 0, 1, 80, 4_000_000m, 0m, false));
+            false, false, false, false, 0m, 0m, 0, 1, 80, 4_000_000m, false));
         await _repo.DidNotReceiveWithAnyArgs().IsPayrollApprovedAsync(default, default);
         await _repo.DidNotReceiveWithAnyArgs().GetMonthlyCostsAsync(default, default);
     }
@@ -1246,26 +1183,6 @@ public class FinanceServiceTests
         result.Data.CostEntered.Should().BeTrue();
         result.Data.CanCalculate.Should().BeFalse();
         await _repo.Received(1).GetRevenueRowsAsync(Month, null, null, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task UTCID640_GetBreakEvenInputsAsync_ZeroLabour_StillCanCalculate()
-    {
-        // Arrange
-        var period = Period();
-        SetupReady(period, payroll: true, hasCost: true);
-        _revenue = new List<VwMonthlyRevenue> { Rev(Month, O1, P1, 10, 1_000m) };
-        _repo.GetMonthlyCostsAsync(period.PeriodId, Arg.Any<CancellationToken>()).Returns(
-            new List<MonthlyCost> { Fixed(100m) });
-
-        // Act
-        var result = await Sut().GetBreakEvenInputsAsync(Month, CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Data!.LabourHours.Should().Be(0m);
-        result.Data.CanCalculate.Should().BeTrue();
-        await _repo.Received(1).GetOutputForLabourAsync(period.StartDate, period.EndDate, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -1339,7 +1256,7 @@ public class FinanceServiceTests
     // ================= GetBreakEvenAsync UTCID645–654 =================
 
     [Fact]
-    public async Task UTCID645_GetBreakEvenAsync_LatestRun_FourRowsSharesSum100()
+    public async Task UTCID645_GetBreakEvenAsync_LatestRun_TwoRowsSharesSum100()
     {
         // Arrange
         SeedResults(TwoRuns());
@@ -1349,7 +1266,7 @@ public class FinanceServiceTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Items.Should().HaveCount(4);
+        result.Data!.Items.Should().HaveCount(2);
         result.Data.Items.Should().OnlyContain(i => i.CalculatedAt == T2);
         foreach (var basis in result.Data.Items.Select(i => i.AllocationBasis).Distinct())
             result.Data.Items.Where(i => i.AllocationBasis == basis).Sum(i => i.SharePct).Should().Be(100m);
@@ -1357,7 +1274,7 @@ public class FinanceServiceTests
     }
 
     [Fact]
-    public async Task UTCID646_GetBreakEvenAsync_History_ReturnsEightRows()
+    public async Task UTCID646_GetBreakEvenAsync_History_ReturnsFourRows()
     {
         // Arrange
         SeedResults(TwoRuns());
@@ -1367,7 +1284,7 @@ public class FinanceServiceTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Items.Should().HaveCount(8);
+        result.Data!.Items.Should().HaveCount(4);
         await _repo.Received(1).GetResultsAsync(10, null, Arg.Any<CancellationToken>());
     }
 
@@ -1382,9 +1299,8 @@ public class FinanceServiceTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Items.Should().HaveCount(2);
-        result.Data.Items.Should().OnlyContain(i => i.ProductId == P1 && i.CalculatedAt == T2);
-        result.Data.Items.Select(i => i.AllocationBasis).Should().BeEquivalentTo("Output", "LabourHours");
+        result.Data!.Items.Should().ContainSingle();
+        result.Data.Items.Should().OnlyContain(i => i.ProductId == P1 && i.CalculatedAt == T2 && i.AllocationBasis == "Output");
         await _repo.Received(1).GetResultsAsync(10, P1, Arg.Any<CancellationToken>());
     }
 
@@ -1405,7 +1321,7 @@ public class FinanceServiceTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Items.Should().HaveCount(2);
+        result.Data!.Items.Should().ContainSingle();
         result.Data.Items.Should().OnlyContain(i => i.ProductId == P1 && i.CalculatedAt == T1);
         await _repo.Received(1).GetResultsAsync(10, P1, Arg.Any<CancellationToken>());
     }
@@ -1432,7 +1348,7 @@ public class FinanceServiceTests
     }
 
     [Fact]
-    public async Task UTCID650_GetBreakEvenAsync_UnsortedInsert_StableProductCodeThenBasis()
+    public async Task UTCID650_GetBreakEvenAsync_UnsortedInsert_StableProductCode_HidesOldLabourHoursRows()
     {
         // Arrange
         SeedResults(new[]
@@ -1449,7 +1365,7 @@ public class FinanceServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         string.Join(",", result.Data!.Items.Select(i => i.ProductCode + ":" + i.AllocationBasis))
-            .Should().Be("P1:LabourHours,P1:Output,P2:LabourHours,P2:Output");
+            .Should().Be("P1:Output,P2:Output");
         await _repo.Received(1).GetResultsAsync(10, null, Arg.Any<CancellationToken>());
     }
 
@@ -1548,7 +1464,7 @@ public class FinanceServiceTests
     // ================= ExportBreakEvenAsync UTCID655–659 =================
 
     [Fact]
-    public async Task UTCID655_ExportBreakEvenAsync_Latest_FileNameAndFourRows()
+    public async Task UTCID655_ExportBreakEvenAsync_Latest_FileNameAndTwoRows()
     {
         // Arrange
         SeedResults(TwoRuns());
@@ -1561,11 +1477,11 @@ public class FinanceServiceTests
         result.Message.Should().Be(Messages.ExcelExported);
         result.Data!.FileName.Should().Be("HoaVon_2026-10.xlsx");
         result.Data.Content.Should().NotBeEmpty();
-        _writer.Received(1).WriteBreakEvenSheet(Arg.Is<IReadOnlyList<BreakEvenResultDto>>(rows => rows.Count == 4));
+        _writer.Received(1).WriteBreakEvenSheet(Arg.Is<IReadOnlyList<BreakEvenResultDto>>(rows => rows.Count == 2));
     }
 
     [Fact]
-    public async Task UTCID656_ExportBreakEvenAsync_History_EightRowsSameFileName()
+    public async Task UTCID656_ExportBreakEvenAsync_History_FourRowsSameFileName()
     {
         // Arrange
         SeedResults(TwoRuns());
@@ -1576,7 +1492,7 @@ public class FinanceServiceTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Data!.FileName.Should().Be("HoaVon_2026-10.xlsx");
-        _writer.Received(1).WriteBreakEvenSheet(Arg.Is<IReadOnlyList<BreakEvenResultDto>>(rows => rows.Count == 8));
+        _writer.Received(1).WriteBreakEvenSheet(Arg.Is<IReadOnlyList<BreakEvenResultDto>>(rows => rows.Count == 4));
     }
 
     [Fact]

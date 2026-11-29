@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -18,6 +19,7 @@ export function SetGradeModal({ open, onClose }: { open: boolean; onClose: () =>
     reason: string;
     effectiveDate: Dayjs;
   }>();
+  const formErrors = useFormErrors(form);
   const workers = useAllGradeWorkers(open);
   const teamKey = Form.useWatch('teamKey', form);
   const workerId = Form.useWatch('workerId', form);
@@ -38,11 +40,13 @@ export function SetGradeModal({ open, onClose }: { open: boolean; onClose: () =>
       cancelText={MESSAGES.common.cancel}
       confirmLoading={setGrade.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={GR_LABELS.setDirectHint} />
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={setGrade.isPending}

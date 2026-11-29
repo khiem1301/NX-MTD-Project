@@ -20,6 +20,8 @@ export type IssueLineInfo = {
   available?: number;
   /** Số lượng trong đơn xin (nếu chọn đơn). */
   requested?: number;
+  /** BTP theo đơn xin: cấp không được vượt số xin (chặn lưu); vải / NVL chỉ cảnh báo. */
+  strictRequested?: boolean;
 };
 
 type IssueLineColumnsOptions = {
@@ -47,7 +49,20 @@ const limitRule = (line: IssueLineInfo): Rule => ({
     if (value === undefined || value === null) return;
     if (line.available !== undefined && value > line.available)
       throw new Error(fill(LABELS.overAvailableQty, formatQty(line.available)));
-    if (line.requested !== undefined && value > line.requested)
+    if (!line.strictRequested && line.requested !== undefined && value > line.requested)
+      throw new Error(fill(LABELS.overRequestQty, formatQty(line.requested)));
+  },
+});
+
+/** BTP theo đơn xin: số cấp vượt số xin thì báo lỗi và không lưu được (BE còn cộng cả các phiếu cấp trước của đơn xin). */
+const strictRequestRule = (line: IssueLineInfo): Rule => ({
+  validator: async (_rule, value?: number | null) => {
+    if (
+      line.requested !== undefined &&
+      value !== undefined &&
+      value !== null &&
+      value > line.requested
+    )
       throw new Error(fill(LABELS.overRequestQty, formatQty(line.requested)));
   },
 });
@@ -93,7 +108,10 @@ export const issueLineColumns = ({
     width: 200,
     render: (_, field) => {
       const line = lineOf(field.name);
-      return renderQty(field, line.rule, line.unit, [limitRule(line)]);
+      return renderQty(field, line.rule, line.unit, [
+        limitRule(line),
+        ...(line.strictRequested ? [strictRequestRule(line)] : []),
+      ]);
     },
   },
   {

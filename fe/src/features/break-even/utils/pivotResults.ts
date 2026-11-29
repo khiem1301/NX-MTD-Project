@@ -1,15 +1,14 @@
 import type { BreakEvenResultItem, BreakEvenRow } from '../types';
 
 /**
- * Gộp các dòng kết quả (mỗi mã hàng 2 dòng: theo sản lượng, theo giờ công) thành một dòng / mã hàng / lần tính.
- * Lần tính mới nhất đứng trước; trong một lần tính giữ thứ tự mã hàng như BE trả. Lần tính cũ chỉ có một cách thì cách kia null.
+ * Mỗi dòng kết quả là một mã hàng của một lần tính (định phí chia theo sản lượng). Lần tính mới nhất đứng trước; trong một lần
+ * tính giữ thứ tự mã hàng như BE trả. Dòng của cách chia đã bỏ (giờ công) trong dữ liệu cũ bị bỏ qua.
  */
-export const pivotResults = (items: BreakEvenResultItem[]): BreakEvenRow[] => {
-  const rows = new Map<string, BreakEvenRow>();
-  for (const item of items) {
-    const key = `${item.calculatedAt}|${item.productId}`;
-    const row = rows.get(key) ?? {
-      key,
+export const pivotResults = (items: BreakEvenResultItem[]): BreakEvenRow[] =>
+  items
+    .filter((item) => item.allocationBasis === 'Output')
+    .map((item) => ({
+      key: `${item.calculatedAt}|${item.productId}`,
       calculatedAt: item.calculatedAt,
       productId: item.productId,
       productCode: item.productCode,
@@ -17,25 +16,17 @@ export const pivotResults = (items: BreakEvenResultItem[]): BreakEvenRow[] => {
       cmtUnitPrice: item.cmtUnitPrice,
       revenue: item.revenue,
       variableCost: item.variableCost,
-      output: null,
-      labour: null,
-    };
-    if (item.allocationBasis === 'Output') row.output = item;
-    else row.labour = item;
-    rows.set(key, row);
-  }
-  return [...rows.values()].sort((a, b) => b.calculatedAt.localeCompare(a.calculatedAt));
-};
+      result: item,
+    }))
+    .sort((a, b) => b.calculatedAt.localeCompare(a.calculatedAt));
 
 export type BreakEvenSummary = {
   calculatedAt: string;
   revenue: number;
   variableCost: number;
   fixedCost: number;
-  surplusOutput: number;
-  surplusLabour: number;
-  riskOutput: number;
-  riskLabour: number;
+  surplus: number;
+  riskCount: number;
 };
 
 /** Tổng quan lần tính mới nhất; null khi chưa có dòng nào. */
@@ -48,10 +39,8 @@ export const summarize = (rows: BreakEvenRow[]): BreakEvenSummary | null => {
     calculatedAt: latest,
     revenue: sum((r) => r.revenue),
     variableCost: sum((r) => r.variableCost),
-    fixedCost: sum((r) => r.output?.allocatedFixedCost ?? r.labour?.allocatedFixedCost ?? 0),
-    surplusOutput: sum((r) => r.output?.surplusValue ?? 0),
-    surplusLabour: sum((r) => r.labour?.surplusValue ?? 0),
-    riskOutput: run.filter((r) => r.output?.isAtRisk).length,
-    riskLabour: run.filter((r) => r.labour?.isAtRisk).length,
+    fixedCost: sum((r) => r.result.allocatedFixedCost),
+    surplus: sum((r) => r.result.surplusValue),
+    riskCount: run.filter((r) => r.result.isAtRisk).length,
   };
 };

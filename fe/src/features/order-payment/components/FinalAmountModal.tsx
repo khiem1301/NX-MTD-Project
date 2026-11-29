@@ -1,4 +1,5 @@
 import { confirmAmount } from '@/utils/confirmAmount';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal } from 'antd';
 import { MoneyInput } from '@/components/common/MoneyInput';
@@ -21,6 +22,7 @@ const text = ORDER_PAYMENT_TEXT.final;
  */
 export function FinalAmountModal({ order, open, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSetFinalAmount(order.orderId);
   const paid = order.paidAmount;
   const editing = order.finalAmountSetAt !== null;
@@ -38,11 +40,13 @@ export function FinalAmountModal({ order, open, onClose }: Props) {
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={text.amountHint} />
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={save.isPending}

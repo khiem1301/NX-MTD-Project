@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { PlusOutlined } from '@ant-design/icons';
 import { Button, Divider, Form, Input, Modal, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
@@ -32,6 +33,7 @@ export function OrderMaterialFormModal({
   onClose,
 }: OrderMaterialFormModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveOrderMaterial();
   const materials = useMaterialOptions();
   const [materialOpen, setMaterialOpen] = useState(false);
@@ -66,11 +68,18 @@ export function OrderMaterialFormModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <CustomerPlanNotice orderId={orderId} />
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Form.Item name="materialId" label={LABELS.material} rules={required}>
           <Select
             showSearch

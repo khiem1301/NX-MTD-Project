@@ -161,7 +161,7 @@ export const LABELS = {
   sizeSummary: 'Số lượng theo size',
   actualQty: 'Số lượng sau cắt',
   totalCutQty: 'Tổng sau cắt',
-  teamFabricLeft: 'Còn lại của tổ',
+  teamFabricLeft: 'Còn lại của lệnh',
   teamFabricAfter: 'Sau bàn này',
   teamFabricUnmeasured: '{0} bàn cũ chưa có số mét',
   handoversTitle: 'Bàn giao BTP vào kho',

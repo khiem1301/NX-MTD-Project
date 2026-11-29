@@ -1,4 +1,5 @@
 import { Form, Input, Modal, Select } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { QtyInput } from '@/components/common/QtyInput';
 import { FORM_HINT_BELOW_CLASS } from '@/components/common/formHint';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -25,6 +26,7 @@ type StartForm = {
  */
 export function TripStartModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form] = Form.useForm<StartForm>();
+  const formErrors = useFormErrors(form);
   const vehicles = useVehicles({ status: 'ACTIVE', page: 1, pageSize: MAX_PAGE_SIZE });
   const start = useStartTrip();
   const vehicleId = Form.useWatch('vehicleId', form);
@@ -38,10 +40,12 @@ export function TripStartModal({ open, onClose }: { open: boolean; onClose: () =
       cancelText={MESSAGES.common.cancel}
       confirmLoading={start.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={start.isPending}

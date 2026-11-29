@@ -92,7 +92,7 @@ public class CuttingLayServiceTests : ProductionTestBase
         MaterialId = materialId, IssuedQty = qty, ConfirmedQty = qty,
         MaterialIssue = new MaterialIssue
         {
-            ReceivingTeamId = TeamId, OrderId = OrderId, WarehouseType = WarehouseTypes.Material, Status = IssueStatuses.Received,
+            WorkOrderId = 7, ReceivingTeamId = TeamId, OrderId = OrderId, WarehouseType = WarehouseTypes.Material, Status = IssueStatuses.Received,
         },
     });
 
@@ -100,7 +100,8 @@ public class CuttingLayServiceTests : ProductionTestBase
         _layFabrics.Add(new CuttingLayFabric
         {
             CuttingLayId = layId, MaterialId = materialId, UsedM = usedM,
-            CuttingLay = new CuttingLay { CuttingLayId = layId, CuttingTeamId = team, WorkOrder = new WorkOrder { OrderId = order } },
+            // Bàn của lệnh khác (tổ / đơn khác) không tính vào vải còn lại của lệnh 7.
+            CuttingLay = new CuttingLay { CuttingLayId = layId, CuttingTeamId = team, WorkOrderId = team == TeamId && order == OrderId ? 7 : 99, WorkOrder = new WorkOrder { OrderId = order } },
         });
 
     [Fact]
@@ -137,6 +138,25 @@ public class CuttingLayServiceTests : ProductionTestBase
 
         (await Create(Today, (MainId, 20m), (LiningId, 5m))).Message
             .Should().Be(string.Format(WarehouseMessages.LayFabricsMismatch, "—", "V2"));
+    }
+
+    [Fact]
+    public async Task CreateAsync_FabricReceivedForAnotherWorkOrderOfTheSameOrder_DoesNotRaiseThisWorkOrdersCap()
+    {
+        TwoFabricsInNormAndHeld();
+        _issueLines.Add(new MaterialIssueLine
+        {
+            MaterialId = LiningId, IssuedQty = 1000m, ConfirmedQty = 1000m,
+            MaterialIssue = new MaterialIssue
+            {
+                WorkOrderId = 99, ReceivingTeamId = TeamId, OrderId = OrderId, WarehouseType = WarehouseTypes.Material, Status = IssueStatuses.Received,
+            },
+        });
+        OtherLay(LiningId, 60m);   // lót của lệnh 7 còn 40 m, dù lệnh khác của đơn nhận thêm 1000 m
+
+        var result = await Create(Today, (MainId, 90m), (LiningId, 40.5m));
+
+        result.ErrorCode.Should().Be(ErrorCodes.WarehouseInsufficientStock);
     }
 
     [Fact]

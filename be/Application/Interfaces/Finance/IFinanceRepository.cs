@@ -36,19 +36,6 @@ public interface IFinanceRepository
 
     Task<IReadOnlyList<MonthlyCost>> GetMonthlyCostsAsync(int periodId, CancellationToken ct);
 
-    // ---------- Phân bổ LABOUR_HOURS (DEV-MI-13-1): sản lượng công đoạn + bảng công trong kỳ ----------
-
-    /// <summary>Sản lượng công đoạn trong khoảng ngày của kỳ, đã gộp theo (WorkerId, WorkDate, ProductId)
-    /// bằng OutputRecord.OrderLineId → OrderLine.ProductId (OutputRecord không có cột ProductId trực
-    /// tiếp).</summary>
-    Task<IReadOnlyList<(int WorkerId, DateOnly WorkDate, int ProductId, int Quantity)>> GetOutputForLabourAsync(
-        DateOnly fromDate, DateOnly toDate, CancellationToken ct);
-
-    /// <summary>DailyTimesheet.WorkedHours theo (EmployeeId, WorkDate) cho đúng tập công nhân đã có
-    /// OutputRecord trong kỳ — không cần đọc toàn bộ bảng công của kỳ.</summary>
-    Task<IReadOnlyDictionary<(int WorkerId, DateOnly WorkDate), decimal>> GetWorkedHoursAsync(
-        IReadOnlyCollection<int> workerIds, DateOnly fromDate, DateOnly toDate, CancellationToken ct);
-
     // ---------- Lưu / đọc kết quả hòa vốn (lịch sử, không bao giờ ghi đè) ----------
 
     void AddBreakEvenResults(IEnumerable<BreakEvenResult> results);

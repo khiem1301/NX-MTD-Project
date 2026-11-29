@@ -182,7 +182,7 @@ public class WorkOrderFabricTests : ProductionTestBase
     }
 
     private void AddLay(decimal? usedM, int team = TeamId, int order = OrderId, int fabric = FabricId) =>
-        _layFabrics.Add(new CuttingLayFabric { MaterialId = fabric, UsedM = usedM, CuttingLay = new CuttingLay { CuttingTeamId = team, WorkOrder = new WorkOrder { OrderId = order } } });
+        _layFabrics.Add(new CuttingLayFabric { MaterialId = fabric, UsedM = usedM, CuttingLay = new CuttingLay { CuttingTeamId = team, WorkOrderId = team == TeamId && order == OrderId ? 7 : 99, WorkOrder = new WorkOrder { OrderId = order } } });
 
     private void HeldFabric(decimal received, decimal returned)
     {
@@ -223,7 +223,7 @@ public class WorkOrderFabricTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task Fabrics_OnlyCountsLaysOfThisTeamOrderAndFabric()
+    public async Task Fabrics_OnlyCountsLaysOfThisWorkOrderAndFabric()
     {
         SeedWorkOrderWithFabric();
         HeldFabric(100, 0);

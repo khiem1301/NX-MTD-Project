@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Form, Input, Modal, Select, Space, message } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
+import { Col, Form, Modal, Row, Select, Space, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { OrderSelect } from '@/components/common/OrderSelect';
 import { MESSAGES } from '@/constants/messages';
@@ -7,7 +8,7 @@ import { WAREHOUSE_TYPE, WAREHOUSE_TYPE_LABEL } from '@/constants/warehouse';
 import { useBalances } from '@/hooks/useStockBalances';
 import { useTableQuery } from '@/hooks/useTableQuery';
 import { API_DATE } from '@/utils/format';
-import { ST_LABELS, ST_MESSAGES } from '../constants';
+import { ST_LABELS, ST_MESSAGES, STOCKTAKE_STATUS } from '../constants';
 import { useSaveStocktake } from '../hooks/useStocktake';
 import type { Stocktake } from '../types';
 import {
@@ -26,7 +27,6 @@ import { HintTip } from '@/components/common/HintTip';
 type StocktakeFormModalProps = { open: boolean; stocktake: Stocktake | null; onClose: () => void };
 type FormValues = CountValues & {
   warehouseType: string;
-  scope?: string;
   stocktakeDate: Dayjs;
 };
 type Filters = { keyword?: string; orderId?: number };
@@ -43,6 +43,7 @@ const WAREHOUSE_OPTIONS = Object.values(WAREHOUSE_TYPE).map((value) => ({
  */
 export function StocktakeFormModal({ open, stocktake, onClose }: StocktakeFormModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveStocktake();
   const [warehouseType, setWarehouseType] = useState<string>(
     stocktake?.warehouseType ?? WAREHOUSE_TYPE.MATERIAL,
@@ -73,7 +74,6 @@ export function StocktakeFormModal({ open, stocktake, onClose }: StocktakeFormMo
         id: stocktake?.stocktakeId,
         body: {
           warehouseType: values.warehouseType,
-          scope: values.scope?.trim() || undefined,
           stocktakeDate: values.stocktakeDate.format(API_DATE),
           lines,
         },
@@ -93,58 +93,68 @@ export function StocktakeFormModal({ open, stocktake, onClose }: StocktakeFormMo
     <Modal
       open={open}
       width={MODAL_WIDTH.lg}
-      title={stocktake ? ST_LABELS.edit : ST_LABELS.create}
+      title={
+        stocktake
+          ? stocktake.status === STOCKTAKE_STATUS.RETURNED
+            ? ST_LABELS.edit
+            : ST_LABELS.editPending
+          : ST_LABELS.create
+      }
       okText={MESSAGES.common.save}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={save.isPending}
         onFinish={handleFinish}
         initialValues={{
           warehouseType,
-          scope: stocktake?.scope ?? undefined,
           stocktakeDate: stocktake ? dayjs(stocktake.stocktakeDate) : dayjs(),
           counted: lineValues((l) => l.countedQty),
           notes: lineValues((l) => l.note ?? undefined),
         }}
       >
-        <Space wrap align="start">
-          <Form.Item
-            name="warehouseType"
-            label={ST_LABELS.warehouse}
-            rules={[{ required: true, message: MESSAGES.common.required }]}
-          >
-            <Select
-              style={{ width: 200 }}
-              options={WAREHOUSE_OPTIONS}
-              disabled={stocktake !== null}
-              onChange={changeWarehouse}
-            />
-          </Form.Item>
-          <Form.Item
-            name="stocktakeDate"
-            label={ST_LABELS.date}
-            rules={[{ required: true, message: MESSAGES.common.required }]}
-          >
-            <AppDatePicker disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
-          </Form.Item>
-          <Form.Item name="scope" label={ST_LABELS.scope}>
-            <Input placeholder={ST_LABELS.scopeHint} maxLength={300} style={{ width: 280 }} />
-          </Form.Item>
-        </Space>
-        <Space wrap style={{ marginBottom: 12 }}>
+        <Row gutter={12}>
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="warehouseType"
+              label={ST_LABELS.warehouse}
+              rules={[{ required: true, message: MESSAGES.common.required }]}
+            >
+              <Select
+                options={WAREHOUSE_OPTIONS}
+                disabled={stocktake !== null}
+                onChange={changeWarehouse}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="stocktakeDate"
+              label={ST_LABELS.date}
+              rules={[{ required: true, message: MESSAGES.common.required }]}
+            >
+              <AppDatePicker
+                style={{ width: '100%' }}
+                disabledDate={(d) => d.isAfter(dayjs(), 'day')}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Space wrap style={{ marginBottom: 4, width: '100%' }}>
           <DebouncedSearch
             key={warehouseType}
             allowClear
             placeholder={MESSAGES.common.search}
             onSearch={(keyword) => table.setFilters({ keyword: keyword || undefined })}
-            style={{ width: 240 }}
+            style={{ width: 260 }}
           />
           {!isMaterial && (
             <OrderSelect

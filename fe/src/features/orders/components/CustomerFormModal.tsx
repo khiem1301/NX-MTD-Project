@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { ERROR_CODES } from '@/constants/errorCodes';
@@ -16,6 +17,7 @@ type CustomerFormModalProps = {
 
 export function CustomerFormModal({ open, customer, onClose, onSaved }: CustomerFormModalProps) {
   const [form] = Form.useForm<SaveCustomerPayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveCustomer();
 
   useEffect(() => {
@@ -62,10 +64,17 @@ export function CustomerFormModal({ open, customer, onClose, onSaved }: Customer
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Form.Item
           name="customerName"
           label={MESSAGES.orders.customerName}

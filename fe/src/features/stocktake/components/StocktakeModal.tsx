@@ -35,7 +35,10 @@ export function StocktakeModal({ stocktakeId, onClose, onEdit }: StocktakeModalP
   const s = detail.data;
   const canDecide =
     hasRole(ROLES.Manager, ROLES.Admin) && s?.status === STOCKTAKE_STATUS.PENDING_APPROVAL;
-  const canEdit = hasRole(ROLES.WarehouseKeeper) && s?.status === STOCKTAKE_STATUS.RETURNED;
+  // Sửa được khi chờ duyệt hoặc bị trả lại; đã duyệt thì khóa.
+  const canEdit =
+    hasRole(ROLES.WarehouseKeeper) &&
+    (s?.status === STOCKTAKE_STATUS.RETURNED || s?.status === STOCKTAKE_STATUS.PENDING_APPROVAL);
   const changedCount = s?.lines.filter(isStockChanged).length ?? 0;
   const showCurrent = s?.status === STOCKTAKE_STATUS.PENDING_APPROVAL;
 
@@ -65,7 +68,11 @@ export function StocktakeModal({ stocktakeId, onClose, onEdit }: StocktakeModalP
                 </ConfirmAction>
               </>
             )}
-            {canEdit && <Button onClick={() => onEdit(s)}>{ST_LABELS.edit}</Button>}
+            {canEdit && (
+              <Button onClick={() => onEdit(s)}>
+                {s.status === STOCKTAKE_STATUS.RETURNED ? ST_LABELS.edit : ST_LABELS.editPending}
+              </Button>
+            )}
           </ModalActions>
           {s.returnReason && (
             <Alert
@@ -95,9 +102,6 @@ export function StocktakeModal({ stocktakeId, onClose, onEdit }: StocktakeModalP
             </Descriptions.Item>
             <Descriptions.Item label={ST_LABELS.createdAt}>
               {formatDateTime(s.createdAt)}
-            </Descriptions.Item>
-            <Descriptions.Item label={ST_LABELS.scope} span={2}>
-              {s.scope ?? '—'}
             </Descriptions.Item>
           </DetailDescriptions>
           <DataTable<StocktakeLine>
@@ -150,7 +154,11 @@ export function StocktakeModal({ stocktakeId, onClose, onEdit }: StocktakeModalP
                     </Typography.Text>
                   ),
               },
-              { title: ST_LABELS.note, dataIndex: 'note', render: (v: string | null) => v ?? '—' },
+              {
+                title: ST_LABELS.diffReason,
+                dataIndex: 'note',
+                render: (v: string | null) => v ?? '—',
+              },
             ]}
           />
           <ReasonModal

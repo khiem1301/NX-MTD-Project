@@ -17,7 +17,7 @@ namespace NX_MTD.Application.Services;
 /// khóa, đơn đã đóng, đã có đơn cắt bù, hủy / sửa phiếu nhập sai làm sản lượng vượt trần). Hủy luôn bắt buộc lý do. Không sinh
 /// đơn cắt bù (KI-09 — DEV-KI-08-1).
 /// </summary>
-public sealed class DefectService : IDefectService
+public sealed partial class DefectService : IDefectService
 {
     private readonly IUnitOfWork _uow;
     private readonly ProductionGuard _guard;
@@ -66,7 +66,7 @@ public sealed class DefectService : IDefectService
                             || d.OrderLine.ProductVariant.Product.ProductCode.Contains(keyword)
                             || d.SewingTeam.TeamCode.Contains(keyword)
                             || d.OrderLine.Order.OrderCode.Contains(keyword))
-                .OrderByDescending(d => d.WorkDate).ThenByDescending(d => d.DefectRecordId)
+                .OrderByDescending(d => d.DefectRecordId)
             .ToPagedAsync(DefectProjection, query, ct);
         return Result<PagedResult<DefectDto>>.Success(page with { Items = page.Items.Select(Finish).ToList() });
     }
@@ -103,6 +103,8 @@ public sealed class DefectService : IDefectService
         if (input.Failure is not null) return input.Failure;
         if (await _guard.IsPeriodLockedAsync(dto.WorkDate, ct))
             return Fail.As<int>(_guard.PeriodLockedFailure(dto.WorkDate));
+
+        if (input.Type == DefectTypes.QcLoss) return await CreateQcLossAsync(dto, team.Data, input, ct);
 
         var refs = await ValidateReferencesAsync(dto.OrderLineId, dto.OperationId, dto.ResponsibleWorkerId, dto.WorkDate,
             team.Data, ct);
@@ -166,7 +168,8 @@ public sealed class DefectService : IDefectService
         var type = CodeText.ToCode(defectType);
         if (!DefectTypes.All.Contains(type)) return new DefectInput(Invalid(Messages.DefectTypeInvalid));
         var reasonCode = CodeText.ToCode(reasonCodeText);
-        if (type == DefectTypes.OutputError) reasonCode = DefectReasons.Other;   // nhập sai sản lượng: lý do là ghi chú bắt buộc
+        // Nhập sai sản lượng / QA/QC làm mất: lý do là ghi chú bắt buộc.
+        if (type is DefectTypes.OutputError or DefectTypes.QcLoss) reasonCode = DefectReasons.Other;
         if (!DefectReasons.All.Contains(reasonCode)) return new DefectInput(Invalid(Messages.DefectReasonInvalid));
         var note = string.IsNullOrWhiteSpace(reasonNote) ? null : reasonNote.Trim();
         if (reasonCode == DefectReasons.Other && note is null) return new DefectInput(Invalid(Messages.DefectNoteRequired));   // CK_DR_Other
@@ -185,7 +188,7 @@ public sealed class DefectService : IDefectService
 
     /// <summary>Kiểm tra dòng đơn (chưa đóng, đã chia cho tổ), công đoạn (đang dùng, đúng mã hàng) và công nhân chịu trách nhiệm (đúng tổ, còn làm).</summary>
     private async Task<DefectRefs> ValidateReferencesAsync(int orderLineId, int operationId, int workerId, DateOnly workDate,
-        int teamId, CancellationToken ct)
+        int teamId, CancellationToken ct, bool qcLoss = false)
     {
         var closed = OrderStatuses.Closed.ToArray();
         var line = await _uow.Repository<OrderLine>().Query().AsNoTracking().Include(l => l.Order)
@@ -198,19 +201,25 @@ public sealed class DefectService : IDefectService
         if (ProductionGuard.BeforeOrderStart(workDate, line.Order.ReceivedDate) is { } beforeStart)
             return new DefectRefs(Invalid(beforeStart));
 
-        var operation = await _uow.Repository<Operation>().Query().AsNoTracking()
-            .FirstOrDefaultAsync(o => o.OperationId == operationId, ct);
-        if (operation is null) return new DefectRefs(Fail.NotFound<int>());
-        if (operation.Status != OperationStatuses.Active)
-            return new DefectRefs(Result<int>.Failure(ErrorCodes.OperationNotActive, Messages.OperationNotActive));
-        if (operation.ProductId != line.ProductId)
-            return new DefectRefs(Result<int>.Failure(ErrorCodes.OperationProductMismatch, Messages.OperationProductMismatch));
+        Operation? operation = null;
+        if (!qcLoss)   // QA/QC làm mất không có công đoạn
+        {
+            operation = await _uow.Repository<Operation>().Query().AsNoTracking()
+                .FirstOrDefaultAsync(o => o.OperationId == operationId, ct);
+            if (operation is null) return new DefectRefs(Fail.NotFound<int>());
+            if (operation.Status != OperationStatuses.Active)
+                return new DefectRefs(Result<int>.Failure(ErrorCodes.OperationNotActive, Messages.OperationNotActive));
+            if (operation.ProductId != line.ProductId)
+                return new DefectRefs(Result<int>.Failure(ErrorCodes.OperationProductMismatch, Messages.OperationProductMismatch));
+        }
 
+        // Phiếu thường: QA/QC không phải người làm ra hàng hỏng (DEV-ALL-184). QA/QC làm mất: người gây lỗi phải là QA/QC của tổ.
         var worker = await _uow.Repository<Employee>().Query().AsNoTracking().FirstOrDefaultAsync(
             e => e.EmployeeId == workerId && e.TeamId == teamId && e.Status == RecordStatus.Active
-                 && (e.Role == null || e.Role.RoleCode != RoleCodes.QaQc), ct);   // QA/QC không phải người làm ra hàng hỏng (DEV-ALL-184)
+                 && (qcLoss ? e.Role != null && e.Role.RoleCode == RoleCodes.QaQc : e.Role == null || e.Role.RoleCode != RoleCodes.QaQc), ct);
         return worker is null
-            ? new DefectRefs(Result<int>.Failure(ErrorCodes.AssignmentWorkerInvalid, Messages.AssignmentWorkerInvalid))
+            ? new DefectRefs(Result<int>.Failure(ErrorCodes.AssignmentWorkerInvalid,
+                qcLoss ? Messages.DefectQcLossInspectorInvalid : Messages.AssignmentWorkerInvalid))
             : new DefectRefs(null, operation, worker);
     }
 
@@ -247,6 +256,8 @@ public sealed class DefectService : IDefectService
 
         var input = ValidateInput(dto.DefectType, dto.ReasonCode, dto.ReasonNote, dto.Quantity, defect.WorkDate, dto.ShiftCode);
         if (input.Failure is not null) return input.Failure;
+        if (defect.DefectType == DefectTypes.QcLoss || input.Type == DefectTypes.QcLoss)
+            return await UpdateQcLossAsync(defect, dto, input, reason, ct);
         var refs = await ValidateReferencesAsync(defect.OrderLineId, dto.OperationId, dto.ResponsibleWorkerId, defect.WorkDate,
             defect.SewingTeamId, ct);
         if (refs.Failure is not null) return refs.Failure;
@@ -307,6 +318,7 @@ public sealed class DefectService : IDefectService
         if (blocked is not null) return blocked;
         var overCap = await CheckReleaseOutputErrorAsync(defect, defect.Quantity, ct);
         if (overCap is not null) return overCap;
+        if (defect.DefectType == DefectTypes.QcLoss) await RemoveQcLossBatchAsync(defect.DefectRecordId, ct);   // trả lại SP hoàn thiện đã trừ
 
         var previousStatus = defect.Status;
         _uow.Repository<DefectRecord>().SetOriginalRowVersion(defect, dto.RowVer);
@@ -425,7 +437,8 @@ public sealed class DefectService : IDefectService
 
     private static readonly System.Linq.Expressions.Expression<Func<DefectRecord, DefectDto>> DefectProjection = d => new DefectDto(
         d.DefectRecordId, d.DefectCode, d.WorkDate, d.ShiftCode, d.SewingTeamId, d.OrderLineId, d.OrderLine.Order.OrderCode,
-        d.OrderLine.ProductVariant.Product.ProductCode, d.OperationId, d.Operation.OperationCode, d.Operation.OperationName,
+        d.OrderLine.ProductVariant.Product.ProductCode, d.OperationId, d.Operation == null ? null : d.Operation.OperationCode,
+        d.Operation == null ? null : d.Operation.OperationName,
         d.ResponsibleWorkerId, d.ResponsibleWorker.FullName, d.DefectType, d.Quantity, d.DefectReasonCode, d.ReasonNote,
         d.PieceRate == null ? (decimal?)null : d.PieceRate.Rate, d.WorkerNotifiedAt, d.EditDeadline, d.Status, d.RecordedAt,
         false, d.RowVer, d.OrderLine.OrderId,
@@ -461,6 +474,7 @@ public sealed class DefectService : IDefectService
     {
         DefectTypes.Scrap => "hỏng không sửa được (Scrap)",
         DefectTypes.OutputError => Messages.DefectOutputErrorBody,
+        DefectTypes.QcLoss => "QA/QC làm mất sản phẩm hoàn thiện",
         _ => "cần sửa lại (Rework)",
     };
 
@@ -472,21 +486,29 @@ public sealed class DefectService : IDefectService
         int quantity, int? excludeDefectId, CancellationToken ct)
     {
         var date = workDate.ToString("dd/MM/yyyy");
+        var (output, deducted) = await OutputErrorTotalsAsync(workDate, workerId, orderLineId, operationId, excludeDefectId, ct);
+        if (output == 0) return Invalid(string.Format(Messages.DefectOutputErrorNoOutput, date));
+
+        var left = output - deducted;
+        return quantity > left
+            ? Invalid(string.Format(Messages.DefectOutputErrorExceeds, date, output, deducted, left))
+            : null;
+    }
+
+    /// <summary>Sản lượng công nhân đã nhập ở công đoạn trong ngày và số đã bị phiếu nhập sai khác trừ (bỏ qua phiếu <paramref name="excludeDefectId"/>).</summary>
+    private async Task<(int Output, int Deducted)> OutputErrorTotalsAsync(DateOnly workDate, int workerId, int orderLineId, int operationId,
+        int? excludeDefectId, CancellationToken ct)
+    {
         var output = await _uow.Repository<OutputRecord>().Query().AsNoTracking()
             .Where(r => r.WorkDate == workDate && r.WorkerId == workerId
                         && r.OrderLineId == orderLineId && r.OperationId == operationId)
             .SumAsync(r => (int?)r.Quantity, ct) ?? 0;
-        if (output == 0) return Invalid(string.Format(Messages.DefectOutputErrorNoOutput, date));
-
         var deducted = await Defects.AsNoTracking()
             .Where(d => d.DefectType == DefectTypes.OutputError && d.Status != DefectStatuses.Cancelled && d.WorkDate == workDate
                         && d.ResponsibleWorkerId == workerId && d.OrderLineId == orderLineId
                         && d.OperationId == operationId && d.DefectRecordId != excludeDefectId)
             .SumAsync(d => (int?)d.Quantity, ct) ?? 0;
-        var left = output - deducted;
-        return quantity > left
-            ? Invalid(string.Format(Messages.DefectOutputErrorExceeds, date, output, deducted, left))
-            : null;
+        return (output, deducted);
     }
 
     private static Result<int> Invalid(string message) =>

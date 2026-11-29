@@ -36,7 +36,7 @@ public sealed class CuttingLayService : ICuttingLayService
             .Where(l => query.WorkOrderId == null || l.WorkOrderId == query.WorkOrderId)
             .Where(l => query.WorkDate == null || l.WorkDate == query.WorkDate)
             .Where(l => string.IsNullOrEmpty(query.Status) || l.Status == query.Status)
-            .OrderByDescending(l => l.WorkDate).ThenByDescending(l => l.CuttingLayId)
+            .OrderByDescending(l => l.CuttingLayId)
             .ToPagedAsync(ToDto(), query, ct);
         return Result<PagedResult<CuttingLayDto>>.Success(page with { Items = page.Items.Select(WithSizeSummary).ToList() });
     }
@@ -113,7 +113,7 @@ public sealed class CuttingLayService : ICuttingLayService
             .FirstOrDefaultAsync(w => w.WorkOrderId == workOrderId, ct);
         if (wo is null) return (WarehouseFailures.NotFound(), null);
         if (wo.CuttingTeamId != teamId) return (WarehouseFailures.TeamMismatch(), null);
-        return wo.Status is WorkOrderStatuses.Open or WorkOrderStatuses.Cutting
+        return WorkOrderStatuses.AllowsWork(wo.Status)
             ? (null, wo)
             : (Result.Failure(ErrorCodes.WarehouseInvalidStatus, WarehouseMessages.WorkOrderNotCuttable), null);
     }
@@ -183,18 +183,17 @@ public sealed class CuttingLayService : ICuttingLayService
     }
 
     /// <summary>
-    /// Mỗi vải: còn lại của tổ trên đơn = tổ đang giữ (đã nhận − đã trả về kho) − số mét các bàn khác của tổ trên đơn đã dùng,
-    /// cùng cách tính với "vải còn lại" ở lệnh cắt. Bàn này dùng nhiều hơn số còn lại thì chặn. Bàn cũ chưa có số mét không trừ được.
+    /// Mỗi vải: còn lại của lệnh = vải đã nhận theo lệnh − đã trả về kho theo lệnh − số mét các bàn khác của lệnh đã dùng,
+    /// cùng cách tính với "vải còn lại" ở lệnh cắt (mỗi lệnh tính riêng, không gộp vải của lệnh khác cùng đơn). Bàn này dùng nhiều hơn số còn lại thì chặn. Bàn cũ chưa có số mét không trừ được.
     /// </summary>
     private async Task<Result?> CheckFabricRemainingAsync(SaveCuttingLayDto dto, WorkOrder wo, int exceptLayId, CancellationToken ct)
     {
         var over = new List<string>();
         foreach (var fabric in dto.Fabrics)
         {
-            var held = Math.Max(0, await _planner.GetTeamHoldingAsync(wo.CuttingTeamId, wo.OrderId, fabric.MaterialId, ct));
+            var held = await _planner.GetWorkOrderHoldingAsync(wo.WorkOrderId, fabric.MaterialId, ct);
             var usedByOthers = await _uow.Repository<CuttingLayFabric>().Query()
-                .Where(f => f.CuttingLay.CuttingTeamId == wo.CuttingTeamId && f.CuttingLay.WorkOrder.OrderId == wo.OrderId
-                            && f.MaterialId == fabric.MaterialId && f.CuttingLayId != exceptLayId)
+                .Where(f => f.CuttingLay.WorkOrderId == wo.WorkOrderId && f.MaterialId == fabric.MaterialId && f.CuttingLayId != exceptLayId)
                 .SumAsync(f => f.UsedM ?? 0m, ct);
             var remaining = Math.Max(0, held - usedByOthers);
             var used = fabric.UsedM ?? 0m;

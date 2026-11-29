@@ -33,7 +33,7 @@ public sealed class MaterialService : IMaterialService
             .Where(m => string.IsNullOrEmpty(keyword) || m.MaterialCode.Contains(keyword) || m.MaterialName.Contains(keyword))
             .Where(m => string.IsNullOrEmpty(query.MaterialType) || m.MaterialType == query.MaterialType)
             .Where(m => string.IsNullOrEmpty(query.Status) || m.Status == query.Status)
-            .OrderBy(m => m.MaterialCode)
+            .OrderByDescending(m => m.MaterialId)
             .ToPagedAsync(ToDto, query, ct);
         return Result<PagedResult<MaterialDto>>.Success(page);
     }

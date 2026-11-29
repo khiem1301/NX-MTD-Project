@@ -72,6 +72,14 @@ export const DEFECTS_TEXT = {
     noteRequired: 'Lý do "Khác" bắt buộc ghi chú.',
     outputErrorNote: 'Lý do nhập sai',
     outputErrorNoteRequired: 'Vui lòng ghi rõ nhập sai thế nào.',
+    qtyLimit: 'Tối đa {0} · {1}',
+    qtyOverLimit: 'Vượt trần {0} ({1}).',
+    qcLossOperation: 'Kiểm hoàn thiện (QA/QC)',
+    qcLossWorker: 'QA/QC làm mất',
+    qcLossNote: 'Lý do làm mất',
+    qcLossNoteRequired: 'Vui lòng ghi rõ làm mất thế nào.',
+    qcLossHint:
+      'Trừ số này khỏi sản phẩm hoàn thiện của tổ (không quá số tổ đang giữ sau khi QA/QC kiểm); chỉ báo cho QA/QC bị ghi lỗi, không trừ tiền.',
     outputErrorHint:
       'Trừ số nhập sai khỏi sản lượng và tiền công nhân ở công đoạn này, tính lại tiến độ. Không phải hàng hỏng. Không vượt sản lượng đã nhập trong ngày.',
   },
@@ -84,6 +92,7 @@ export const DEFECTS_TEXT = {
     Rework: { text: 'Sửa lại', color: 'gold' },
     Scrap: { text: 'Hàng hủy', color: 'red' },
     OutputErr: { text: 'Nhập sai sản lượng', color: 'purple' },
+    QcLoss: { text: 'QA/QC làm mất', color: 'volcano' },
   } as Record<DefectType, StatusLabel>,
   reason: {
     SkippedStitch: 'Bỏ mũi',

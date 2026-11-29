@@ -66,7 +66,7 @@ public sealed class IncomingMaterialService : IIncomingMaterialService
                 counts.GetValueOrDefault(r.OrderMaterialId), r.ExpectedDeliveryDate, r.ExpectedDeliveryDateTo,
                 dates.GetValueOrDefault(r.OrderId)))
             .Where(r => r.OutstandingQty > 0 && !closedShort.Contains(r.OrderMaterialId))
-            .OrderBy(r => r.OrderCode).ThenBy(r => r.MaterialCode)
+            .OrderByDescending(r => r.OrderId).ThenBy(r => r.MaterialCode)
             .ToList();
     }
 
@@ -150,7 +150,7 @@ public sealed class IncomingMaterialService : IIncomingMaterialService
                     r.ExpectedDeliveryDateTo, dates.GetValueOrDefault(r.PurchaseOrderId));
             })
             .Where(r => r.OutstandingQty > 0)
-            .OrderBy(r => r.PoCode).ThenBy(r => r.MaterialCode)
+            .OrderByDescending(r => r.PurchaseOrderId).ThenBy(r => r.MaterialCode)
             .ToList();
     }
 }

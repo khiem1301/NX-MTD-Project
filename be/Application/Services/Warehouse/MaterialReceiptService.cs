@@ -376,6 +376,10 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
             receipt.Status = ReceiptStatuses.Confirmed;
             receipt.ConfirmedBy = confirmedByEmployeeId;
             receipt.ConfirmedAt = _clock.Now;
+            await _notifier.NotifyRoleAsync(RoleCodes.WarehouseKeeper, new NotificationMessage(NotificationSources.Warehouse,
+                WarehouseMessages.ReceiptConfirmedNotifyTitle,
+                string.Format(WarehouseMessages.ReceiptConfirmedNotifyBody, receipt.ReceiptCode), ReceiptLink,
+                nameof(MaterialReceipt), receipt.MaterialReceiptId), ct);
             await _uow.SaveChangesAsync();
 
             // Trạng thái đơn mua / NVL của đơn đọc từ DB nên phải tính sau khi phiếu đã được lưu CONFIRMED.

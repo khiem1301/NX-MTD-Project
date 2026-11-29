@@ -21,8 +21,8 @@ public sealed class BreakEvenController : AdminBaseController
         [FromQuery] bool history, CancellationToken ct) =>
         this.ToResponse(await _finance.GetBreakEvenAsync(periodMonth, productId, history, ct));
 
-    /// <summary>Chạy một lần tính hòa vốn mới cho một tháng, cả hai cách chia định phí (OUTPUT và LABOUR_HOURS,
-    /// DEV-ALL-171) — trả kèm danh sách cảnh báo mã hàng nguy cơ lỗ (MSG26).</summary>
+    /// <summary>Chạy một lần tính hòa vốn mới cho một tháng, định phí chia theo sản lượng (DEV-ALL-211)
+    /// — trả kèm danh sách cảnh báo mã hàng nguy cơ lỗ (MSG26).</summary>
     [HttpPost("calculate")]
     public async Task<IActionResult> Calculate([FromBody] BreakEvenCalculateDto dto, CancellationToken ct) =>
         this.ToResponse(await _finance.CalculateAsync(dto, ct));

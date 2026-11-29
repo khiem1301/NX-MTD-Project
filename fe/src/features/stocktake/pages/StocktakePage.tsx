@@ -51,7 +51,6 @@ export function StocktakePage() {
       dataIndex: 'warehouseType',
       render: (v: string) => WAREHOUSE_TYPE_LABEL[v],
     },
-    { title: ST_LABELS.scope, dataIndex: 'scope', render: (v: string | null) => v ?? '—' },
     { title: ST_LABELS.date, dataIndex: 'stocktakeDate', render: formatDate },
     { title: ST_LABELS.lines, dataIndex: 'lineCount', align: 'right' },
     { title: ST_LABELS.diffLines, dataIndex: 'differenceLineCount', align: 'right' },

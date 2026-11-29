@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Col, Form, Input, Modal, Row, Select, Typography, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -29,10 +30,11 @@ type FormValues = Pick<SaveCuttingLayPayload, 'shiftCode' | 'note'> & {
 
 /**
  * UC51: nhập bàn cắt của lệnh cắt: số lượng sau cắt từng màu - size và số mét đã dùng của từng vải (DEV-ALL-90, DEV-ALL-93).
- * Vải phải nhập = hợp vải các dòng có số lượng (cả bộ: mọi vải của bộ). Vượt vải còn lại của tổ thì báo ngay (BE cũng chặn).
+ * Vải phải nhập = hợp vải các dòng có số lượng (cả bộ: mọi vải của bộ). Vượt vải còn lại của lệnh thì báo ngay (BE cũng chặn).
  */
 export function LayFormModal({ open, workOrder, lay, onClose }: LayFormModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveLay();
   const qty = (Form.useWatch('qty', form) as FormValues['qty'] | undefined) ?? {};
   const fabricIds = requiredFabricIds(workOrder.lines, qty);
@@ -84,10 +86,17 @@ export function LayFormModal({ open, workOrder, lay, onClose }: LayFormModalProp
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Row gutter={12}>
           <Col xs={12} md={6}>
             <Form.Item name="workDate" label={LABELS.workDate} rules={required}>

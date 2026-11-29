@@ -1,4 +1,5 @@
 import { Form, Input, Modal } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
@@ -22,6 +23,7 @@ type GradeCodeFormModalProps = {
 /** Thêm bậc kèm mức tiền đầu tiên. Bậc chỉ có mã (không có tên) nên không có form sửa. */
 export function GradeCodeFormModal({ open, onClose }: GradeCodeFormModalProps) {
   const [form] = Form.useForm<CodeForm>();
+  const formErrors = useFormErrors(form);
   const create = useCreateGradeCode();
   const addLevel = useAddLevel();
 
@@ -53,11 +55,13 @@ export function GradeCodeFormModal({ open, onClose }: GradeCodeFormModalProps) {
       width={MODAL_WIDTH.sm}
       confirmLoading={create.isPending || addLevel.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       {open && (
         <Form
+          onFieldsChange={formErrors.onFieldsChange}
           form={form}
           layout="vertical"
           onFinish={submit}

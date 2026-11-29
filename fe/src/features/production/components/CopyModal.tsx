@@ -1,4 +1,5 @@
 import { Form, Modal, message } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { OrderSelect } from '@/components/common/OrderSelect';
 import { MESSAGES } from '@/constants/messages';
 import { fill } from '@/utils/format';
@@ -19,6 +20,7 @@ export function CopyModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<{ fromOrderId: number }>();
+  const formErrors = useFormErrors(form);
   const copy = useCopyAssignments();
 
   return (
@@ -29,11 +31,13 @@ export function CopyModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={copy.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={text.copyHint} />
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         preserve={false}

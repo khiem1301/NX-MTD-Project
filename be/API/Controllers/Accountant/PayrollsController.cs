@@ -61,4 +61,9 @@ public sealed class PayrollsController : AccountantBaseController
     [HttpPost("{id:int}/submit")]
     public async Task<IActionResult> Submit(int id, CancellationToken ct) =>
         this.ToResponse(await _payroll.SubmitAsync(id, ct));
+
+    /// <summary>Hủy gửi duyệt khi chưa được duyệt (Chờ duyệt → Nháp).</summary>
+    [HttpPost("{id:int}/withdraw")]
+    public async Task<IActionResult> Withdraw(int id, CancellationToken ct) =>
+        this.ToResponse(await _payroll.WithdrawAsync(id, ct));
 }

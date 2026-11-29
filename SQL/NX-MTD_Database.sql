@@ -166,6 +166,9 @@
    - 25/11/2026  (DEV-ALL-185) Giá trị thực tế của đơn mua (PurchaseOrder.ActualAmount) và giá trị chốt của đơn hàng (CustomerOrder.FinalAmount):
                  nhập một lần, sửa trong 24 giờ kể từ lần nhập đầu. Thêm PurchaseOrder.ActualAmountSetAt, CustomerOrder.FinalAmountSetAt.
                  Patch: SQL/patches/2026-11-25_actual_amount_entered_at.sql.
+   - 29/11/2026  (DEV-ALL-212) Phiếu "QA/QC làm mất" (DefectRecord.DefectType = QC_LOSS) trừ SP hoàn thiện của tổ bằng dòng QcBatch âm:
+                 DefectRecord.OperationId cho NULL, thêm QcBatch.DefectRecordId, CK_QC_Qty cho số âm khi gắn phiếu, vw_KpiDailyResult
+                 bỏ QC_LOSS khỏi số hàng lỗi. Patch: SQL/patches/2026-11-29_qc_loss.sql.
    Đây là MỘT file duy nhất: ai chưa có database chạy một lần là có đủ schema, tài khoản mẫu và dữ liệu demo.
 
    Chạy được trên SQL Server 2019 trở lên (đã chạy thử trên SQL Server 2019 CU32).
@@ -1267,7 +1270,7 @@ CREATE TABLE dbo.DefectRecord (
     ShiftCode           VARCHAR(10)    NULL CONSTRAINT CK_DR_Shift CHECK (ShiftCode IN ('MORNING','AFTERNOON','OVERTIME')),
     SewingTeamId        INT            NOT NULL CONSTRAINT FK_DR_Team REFERENCES dbo.Team(TeamId),
     OrderLineId         INT            NOT NULL CONSTRAINT FK_DR_OrderLine REFERENCES dbo.OrderLine(OrderLineId),
-    OperationId         INT            NOT NULL CONSTRAINT FK_DR_Operation REFERENCES dbo.Operation(OperationId),
+    OperationId         INT            NULL CONSTRAINT FK_DR_Operation REFERENCES dbo.Operation(OperationId),   -- NULL chỉ với QC_LOSS (mục cố định "Kiểm hoàn thiện (QA/QC)", DEV-ALL-212)
     ResponsibleWorkerId INT            NOT NULL CONSTRAINT FK_DR_Worker REFERENCES dbo.Employee(EmployeeId),
     DefectType          VARCHAR(10)    NOT NULL,
     Quantity            INT            NOT NULL CONSTRAINT CK_DR_Qty CHECK (Quantity > 0),
@@ -1283,11 +1286,12 @@ CREATE TABLE dbo.DefectRecord (
     RecordedAt          DATETIME2(0)   NOT NULL CONSTRAINT DF_DR_RecordedAt DEFAULT (dbo.fn_VnNow()),
     UpdatedAt           DATETIME2(0)   NULL,
     RowVer              ROWVERSION,
-    CONSTRAINT CK_DR_Type   CHECK (DefectType IN ('REWORK','SCRAP','OUTPUT_ERR')),   -- OUTPUT_ERR: tổ trưởng nhập sai sản lượng công đoạn, trừ khỏi sản lượng của công nhân (DEV-ALL-79)
+    CONSTRAINT CK_DR_Type   CHECK (DefectType IN ('REWORK','SCRAP','OUTPUT_ERR','QC_LOSS')),   -- QC_LOSS: QA/QC làm mất SP hoàn thiện của tổ, trừ SP hoàn thiện bằng dòng QcBatch âm (DEV-ALL-212)   -- OUTPUT_ERR: tổ trưởng nhập sai sản lượng công đoạn, trừ khỏi sản lượng của công nhân (DEV-ALL-79)
     CONSTRAINT CK_DR_Reason CHECK (DefectReasonCode IN ('SKIPPED_STITCH','CROOKED_SEAM','WRONG_SIZE','TORN','STAINED','OTHER')),
     CONSTRAINT CK_DR_Other  CHECK (DefectReasonCode <> 'OTHER' OR ReasonNote IS NOT NULL),
     CONSTRAINT CK_DR_Status CHECK (Status IN ('RECORDED','CONFIRMED','CANCELLED','LOCKED')),   -- CONFIRMED: Quản đốc chấp nhận phiếu sau khi công nhân phản đối
-    CONSTRAINT CK_DR_Rate   CHECK (DefectType = 'REWORK' OR PieceRateId IS NOT NULL)
+    CONSTRAINT CK_DR_Rate   CHECK (DefectType IN ('REWORK','QC_LOSS') OR PieceRateId IS NOT NULL),
+    CONSTRAINT CK_DR_Operation CHECK ((DefectType = 'QC_LOSS' AND OperationId IS NULL) OR (DefectType <> 'QC_LOSS' AND OperationId IS NOT NULL))
 );
 CREATE INDEX IX_DR_Worker ON dbo.DefectRecord(ResponsibleWorkerId, WorkDate) INCLUDE (DefectType, Quantity, PieceRateId, Status);
 CREATE INDEX IX_DR_OrderLine ON dbo.DefectRecord(OrderLineId, DefectType) INCLUDE (Quantity, Status);
@@ -1300,15 +1304,19 @@ CREATE TABLE dbo.QcBatch (
     BatchTime       TIME(0)        NOT NULL,
     SewingTeamId    INT            NOT NULL CONSTRAINT FK_QC_Team REFERENCES dbo.Team(TeamId),
     OrderLineId     INT            NOT NULL CONSTRAINT FK_QC_OrderLine REFERENCES dbo.OrderLine(OrderLineId),
-    FinishedQty     INT            NOT NULL CONSTRAINT CK_QC_Qty CHECK (FinishedQty > 0),
+    FinishedQty     INT            NOT NULL,   -- dòng gắn phiếu QC_LOSS (DefectRecordId) là số âm, trừ SP hoàn thiện của tổ (DEV-ALL-212)
     InspectorId     INT            NOT NULL CONSTRAINT FK_QC_Inspector REFERENCES dbo.Employee(EmployeeId),
     EditDeadline    DATETIME2(0)   NOT NULL,     -- hết ca
     CreatedAt       DATETIME2(0)   NOT NULL CONSTRAINT DF_QC_CreatedAt DEFAULT (dbo.fn_VnNow()),
     UpdatedAt       DATETIME2(0)   NULL,
     RowVer          ROWVERSION,
-    CONSTRAINT UQ_QcBatch UNIQUE (WorkDate, ShiftCode, BatchTime, SewingTeamId, OrderLineId)
+    DefectRecordId  INT            NULL,       -- phiếu QC_LOSS sinh ra dòng âm này; NULL = đợt QC thường
+    CONSTRAINT UQ_QcBatch UNIQUE (WorkDate, ShiftCode, BatchTime, SewingTeamId, OrderLineId),
+    CONSTRAINT CK_QC_Qty CHECK (FinishedQty <> 0 AND (FinishedQty > 0 OR DefectRecordId IS NOT NULL))
 );
 CREATE INDEX IX_QC_OrderLine ON dbo.QcBatch(OrderLineId) INCLUDE (FinishedQty, WorkDate);
+CREATE UNIQUE INDEX UX_QC_Defect ON dbo.QcBatch(DefectRecordId) WHERE DefectRecordId IS NOT NULL;
+ALTER TABLE dbo.QcBatch ADD CONSTRAINT FK_QC_DefectRecord FOREIGN KEY (DefectRecordId) REFERENCES dbo.DefectRecord(DefectRecordId);
 
 -- Phiếu bàn giao thành phẩm QA/QC → kho TP (FG_HANDOVER, UC44); số còn bàn giao được = Σ QC đạt − Σ đã bàn giao, theo dòng đơn
 CREATE TABLE dbo.FgHandover (
@@ -2901,7 +2909,7 @@ OUTER APPLY (SELECT SUM(b.FinishedQty) AS FinishedQty
 OUTER APPLY (SELECT SUM(dr.Quantity) AS DefectQty
              FROM dbo.DefectRecord dr JOIN dbo.OrderLine ol ON ol.OrderLineId = dr.OrderLineId
              WHERE dr.SewingTeamId = k.SewingTeamId AND ol.OrderId = k.OrderId AND ol.ProductId = k.ProductId
-               AND dr.WorkDate = dd.WorkDate AND dr.Status <> 'CANCELLED') d;
+               AND dr.WorkDate = dd.WorkDate AND dr.Status <> 'CANCELLED' AND dr.DefectType <> 'QC_LOSS') d;
 GO
 
 -- Doanh thu tháng = SL hoàn thiện đã nhập kho TP trong tháng × đơn giá CMT (UC27, GBR-17)

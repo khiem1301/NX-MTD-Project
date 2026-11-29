@@ -63,7 +63,7 @@ public static class WarehouseMessages
     public const string LayFabricUsedInvalid = "Số mét vải đã dùng phải lớn hơn 0.";
     public const string LayFabricUsedMax = "Số mét vải đã dùng của một bàn tối đa 10.000 m.";
     public const string LayFabricUsedDecimals = "Số mét vải đã dùng tối đa 2 số lẻ.";
-    public const string LayFabricOverRemaining = "Vượt vải còn lại của tổ trên đơn: {0}.";
+    public const string LayFabricOverRemaining = "Vượt vải còn lại của lệnh: {0}.";
     public const string LayFabricOverRemainingLine = "{0} dùng {1} m, còn {2} m";
     public const string LayFabricsMismatch = "Bàn cắt phải nhập đủ đúng các vải của các dòng cắt. Thiếu: {0}. Thừa: {1}.";
     public const string LayQtyRequired = "Nhập số lượng sau cắt cho ít nhất một màu - size.";
@@ -133,8 +133,13 @@ public static class WarehouseMessages
     public const string IssuePieceQtyInvalid = "Số lượng BTP phải là số nguyên từ 1 đến {0:N0}.";
     public const string IssueMaterialNotInOrder = "NVL không có trong NVL của đơn hàng: {0}.";
     public const string IssueLineNotInRequest = "Dòng cấp không có trong đơn xin đã chọn.";
+    public const string StocktakeScopeOrderText = "Đơn {0}";
+    public const string StocktakeLineOutsideOrder = "Có hàng không thuộc đơn hàng đã chọn làm phạm vi kiểm kê.";
+    public const string StocktakeDiffReasonRequired = "Dòng đếm lệch số sổ phải ghi lý do lệch.";
+    public const string IssueExceedsRequest = "Cấp BTP vượt số lượng đơn xin: {0}.";
+    public const string IssueExceedsRequestLine = "{0} xin {1}, đã cấp {2}, lần này {3}";
     public const string WorkOrderRequiredForMaterial = "Cấp NVL cho tổ cắt phải theo lệnh cắt.";
-    public const string WorkOrderNotIssuable = "Lệnh cắt không còn mở để cấp vải.";
+    public const string WorkOrderNotIssuable = "Lệnh cắt đã hủy, không cấp vải được.";
     public const string MaterialNotInWorkOrder = "Vải (đã gồm màu) không có trong định mức chi tiết vải của các dòng đơn trên bàn cắt.";
     public const string MaterialColorInUse = "NVL đã được dùng (định mức, NVL của đơn, chứng từ hoặc tồn kho) nên không đổi màu được; hãy tạo NVL mới cho màu khác.";
     public const string IssueLineMaterialOnly = "Phiếu cấp NVL chỉ gồm dòng NVL (chọn NVL, không chọn dòng đơn / chi tiết).";
@@ -149,7 +154,7 @@ public static class WarehouseMessages
     public const string LayQtyOverPlanWarning = "Đã lưu. Lưu ý: số cắt vượt số kế hoạch (vẫn trong % dư cho phép).";
     public const string LayLocked = "Bàn cắt đã bàn giao, không thể sửa.";
     public const string LayOrderLineNotInWorkOrder = "Dòng đơn không thuộc lệnh cắt.";
-    public const string WorkOrderNotCuttable = "Lệnh cắt đã hoàn thành hoặc đã hủy.";
+    public const string WorkOrderNotCuttable = "Lệnh cắt đã hủy.";
 
     public const string HandoverExceedsCut = "Số bàn giao vượt số đã cắt chưa bàn giao";
     public const string HandoverConfirmed = "Đã nhận BTP vào kho.";
@@ -313,4 +318,16 @@ public static class WarehouseMessages
     public const string DispatchDeliveryDateTooFar = "Ngày giao không được quá 366 ngày kể từ hôm nay.";
     public const string DispatchReceivedDateFuture = "Ngày khách nhận không được sau hôm nay.";
     public const string DispatchReceivedDateInvalid = "Ngày khách nhận không được trước ngày xuất hàng.";
+
+    // DEV-ALL-203: thông báo cho người đang chờ khi phiếu được xác nhận hoặc hủy.
+    public const string ReceiptConfirmedNotifyTitle = "Phiếu nhập đã được xác nhận";
+    public const string ReceiptConfirmedNotifyBody = "Quản đốc đã xác nhận phiếu nhập {0}, NVL đã vào kho.";
+    public const string CutHandoverCancelledNotifyTitle = "Phiếu bàn giao BTP đã bị hủy";
+    public const string CutHandoverCancelledNotifyBody = "Tổ cắt đã hủy phiếu bàn giao {0}, không cần nhận hàng.";
+    public const string FgHandoverCancelledNotifyTitle = "Phiếu bàn giao thành phẩm đã bị hủy";
+    public const string FgHandoverCancelledNotifyBody = "QA/QC đã hủy phiếu bàn giao {0}, không cần nhận hàng.";
+    public const string ReturnCancelledNotifyTitle = "Phiếu trả hàng đã bị hủy";
+    public const string ReturnCancelledNotifyBody = "Tổ đã hủy phiếu trả {0}, không cần nhận hàng.";
+    public const string DispatchCancelledNotifyTitle = "Phiếu xuất hàng đã bị hủy";
+    public const string DispatchCancelledNotifyBody = "Phiếu xuất hàng {0} đã bị hủy, không cần xuất kho.";
 }

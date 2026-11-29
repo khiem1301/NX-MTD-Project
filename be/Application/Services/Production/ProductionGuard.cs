@@ -106,10 +106,28 @@ public sealed class ProductionGuard
                         && (exceptBatchId == null || b.QcBatchId != exceptBatchId))
             .SumAsync(b => (int?)b.FinishedQty, ct) ?? 0;
         var scrap = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
-            .Where(d => d.SewingTeamId == teamId && d.OrderLineId == orderLineId && d.DefectType == DefectTypes.Scrap
+            .Where(d => d.SewingTeamId == teamId && d.OrderLineId == orderLineId && DefectTypes.LostFromLine.Contains(d.DefectType)
                         && d.Status != DefectStatuses.Cancelled)
             .SumAsync(d => (int?)d.Quantity, ct) ?? 0;
         return new OnLineQtyDto(teamId, orderLineId, received, finished, scrap, Math.Max(0, received - finished - scrap));
+    }
+
+    /// <summary>
+    /// Sản phẩm hoàn thiện tổ đang giữ ở dòng đơn sau khi QA/QC kiểm = số QC của tổ (đã trừ các lần QA/QC làm mất) nhưng không quá số QC
+    /// của mọi tổ trừ phần đã bàn giao cho kho thành phẩm (cùng cách tính với "còn bàn giao được"). <paramref name="exceptDefectId"/>
+    /// bỏ dòng QC âm của chính phiếu đang sửa (DEV-ALL-212).
+    /// </summary>
+    public async Task<int> ComputeTeamFinishedHoldingAsync(int teamId, int orderLineId, int? exceptDefectId, CancellationToken ct)
+    {
+        var batches = _uow.Repository<QcBatch>().Query().AsNoTracking()
+            .Where(b => b.OrderLineId == orderLineId && (exceptDefectId == null || b.DefectRecordId != exceptDefectId));
+        var own = await batches.Where(b => b.SewingTeamId == teamId).SumAsync(b => (int?)b.FinishedQty, ct) ?? 0;
+        var all = await batches.SumAsync(b => (int?)b.FinishedQty, ct) ?? 0;
+        var handed = await _uow.Repository<FgHandoverLine>().Query().AsNoTracking()
+            .Where(l => l.OrderLineId == orderLineId
+                        && (l.FgHandover.Status == HandoverStatuses.Pending || l.FgHandover.Status == HandoverStatuses.Confirmed))
+            .SumAsync(l => (int?)(l.FgHandover.Status == HandoverStatuses.Confirmed ? l.ConfirmedQty ?? l.HandedQty : l.HandedQty), ct) ?? 0;
+        return Math.Max(0, Math.Min(own, all - handed));
     }
 
     /// <summary>true nếu ngày thuộc tháng đã khóa (chặn bằng pre-check để trả lỗi sạch, ngoài trigger DB).</summary>

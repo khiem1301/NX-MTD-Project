@@ -19,6 +19,11 @@ public sealed class DefectRecordsController : ManagerBaseController
     public async Task<IActionResult> List([FromQuery] DefectQuery query, CancellationToken ct) =>
         this.ToResponse(await _defects.ListForTeamAsync(query, ct));
 
+    /// <summary>Trần số lượng của phiếu đang sửa (Quản đốc: tổ lấy theo phiếu).</summary>
+    [HttpGet("limit")]
+    public async Task<IActionResult> Limit([FromQuery] DefectLimitQuery query, CancellationToken ct) =>
+        this.ToResponse(await _defects.GetLimitAsync(query, ct));
+
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateDefectDto dto, CancellationToken ct) =>
         this.ToResponse(await _defects.UpdateAsync(id, dto, ct));

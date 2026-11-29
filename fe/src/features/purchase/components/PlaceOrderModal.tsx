@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Alert, Form, Input, Modal, Select, Space, Typography } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -34,6 +35,7 @@ type FormValues = {
 /** UC23: Quản đốc chọn nhà cung cấp đang hợp tác, chốt số lượng + đơn giá rồi đặt hàng (sau đó khóa — GBR-18). */
 export function PlaceOrderModal({ open, order, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const place = usePlaceOrder(order.purchaseOrderId);
   const suppliers = useSupplierOptions(open);
   const text = PURCHASE_TEXT.place;
@@ -101,7 +103,7 @@ export function PlaceOrderModal({ open, order, onClose }: Props) {
       okText={PURCHASE_TEXT.actions.place}
       cancelText={MESSAGES.common.cancel}
       confirmLoading={place.isPending}
-      okButtonProps={{ disabled: options.length === 0 }}
+      okButtonProps={{ disabled: options.length === 0 || formErrors.hasError }}
       onOk={() => form.submit()}
       onCancel={onClose}
       destroyOnHidden
@@ -111,7 +113,13 @@ export function PlaceOrderModal({ open, order, onClose }: Props) {
       ) : (
         <HintTip text={text.lockedHint} />
       )}
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={place.isPending}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={place.isPending}
+      >
         <Space wrap align="start">
           <Form.Item
             name="supplierId"

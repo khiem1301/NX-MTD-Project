@@ -1,4 +1,5 @@
 import { Button, Form, Input, Modal, Radio, Select, Space, Upload, message } from 'antd';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { AttachmentGallery } from '@/components/common/attachments';
 import { OptionalNoteField } from '@/components/common/OptionalNoteField';
@@ -48,6 +49,7 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
     required,
     form,
   } = useReceiptForm({ open, receipt, preset, onClose });
+  const formErrors = useFormErrors(form);
 
   return (
     <Modal
@@ -58,10 +60,17 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={handleClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        form={form}
+        onFieldsChange={formErrors.onFieldsChange}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Space wrap align="start">
           <Form.Item name="source" label={LABELS.receiptSource} rules={required}>
             <Radio.Group

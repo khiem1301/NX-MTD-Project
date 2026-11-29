@@ -246,6 +246,18 @@
 | DEV-ALL-198 | 29/11/2026 | AI theo yêu cầu của người dùng | UC60, UC54, `WorkAllocation` | Công nhân chỉ xác nhận số tổ trưởng giao là đúng (không nhập lại số nhận); không đúng thì từ chối kèm lý do. Lỗi nhập hiện ngay dưới ô khi gõ | Mở |
 | DEV-ALL-199 | 29/11/2026 | AI theo yêu cầu của người dùng | UC36, báo cáo kế toán | Sheet CongTangCa và bảng công trên web: bỏ giờ tăng ca, thêm bậc thợ, sản lượng, số lượng lỗi (xem thêm DEV-ALL-200) | Mở |
 | DEV-ALL-200 | 29/11/2026 | AI theo yêu cầu của người dùng | UC36, báo cáo kế toán, `OutputRecord`, `PieceRate` | Báo cáo công: sản lượng chia theo công đoạn nhân đơn giá theo thời điểm; file Excel mỗi tổ một sheet | Mở |
+| DEV-ALL-201 | 29/11/2026 | AI theo yêu cầu của người dùng | Mọi danh sách phân trang | Thứ tự mặc định của các bảng là mới tạo nhất lên đầu (Id giảm dần) | Mở |
+| DEV-ALL-202 | 29/11/2026 | AI theo yêu cầu của người dùng | Thông báo, mọi màn | Cập nhật thời gian thực: máy chủ đẩy sự kiện qua Server-Sent Events sau mỗi lần lưu dữ liệu, màn của người khác tự nạp lại tại chỗ; thông báo mới tới ngay (trước đây nạp lại mỗi 30 giây) | Mở |
+| DEV-ALL-203 | 29/11/2026 | AI theo yêu cầu của người dùng | Kho, Cắt, Mua hàng, Lương | Thêm thông báo cho các bước trước đây không báo ai: Quản đốc xác nhận phiếu nhập NVL; gửi duyệt/duyệt/từ chối bảng lương; hủy phiếu bàn giao BTP, bàn giao thành phẩm, phiếu trả, phiếu xuất, đơn mua | Mở |
+| DEV-ALL-204 | 29/11/2026 | AI theo yêu cầu của người dùng | Đơn xin, Kho, Trả hàng | Đơn Xin NVL theo lệnh cắt: tự tạo dòng cho mọi vải còn xin được, đổi lệnh thì xóa lỗi số lượng cũ; các ô chọn trong danh sách dòng ẩn mục đã chọn ở dòng khác | Mở |
+| DEV-ALL-205 | 29/11/2026 | AI theo yêu cầu của người dùng | Đơn xin NVL, Cấp phát | Số vải "Đã xin / Có thể lấy" của lệnh cắt tính theo số tổ thực nhận khi đơn xin đã hoàn thành (tổ nhận ít hơn đã xin thì phần chưa nhận được xin lại) | Mở |
+| DEV-ALL-206 | 29/11/2026 | AI theo yêu cầu của người dùng | Lệnh cắt, Xin NVL, Cấp vải | Lệnh cắt đã Hoàn thành vẫn nhập thêm bàn cắt, bàn giao BTP, xin và cấp vải được; chỉ lệnh Hủy bị khóa | Mở |
+| DEV-ALL-207 | 29/11/2026 | AI theo yêu cầu của người dùng | Bàn cắt, Lệnh cắt | Trần số mét vải của bàn cắt và "vải còn lại" của lệnh tính riêng từng lệnh (đã nhận theo lệnh − đã trả theo lệnh − các bàn khác của lệnh), không gộp vải của lệnh khác cùng đơn | Mở |
+| DEV-ALL-208 | 29/11/2026 | AI theo yêu cầu của người dùng | Cấp BTP, Đơn xin | Cấp BTP theo đơn xin không được vượt số xin (cộng cả các phiếu cấp trước của đơn xin và các dòng cùng mã hàng); thay DEV-ALL-108 cho BTP | Mở |
+| DEV-ALL-209 | 29/11/2026 | AI theo yêu cầu của người dùng | Mọi form nhập | Form đang hiện lỗi không lưu được thì nút Lưu / Xác nhận mờ đi và không bấm được, hết lỗi bấm lại được | Mở |
+| DEV-ALL-210 | 29/11/2026 | AI theo yêu cầu của người dùng | Kiểm kê kho | Dòng kiểm kê đếm lệch số sổ bắt buộc ghi lý do lệch (cột Ghi chú thành Lý do lệch); bỏ ô Phạm vi khỏi form, danh sách và chi tiết phiếu | Mở |
+| DEV-ALL-211 | 29/11/2026 | AI theo yêu cầu của người dùng | Hòa vốn | Bỏ cách chia định phí theo giờ công: chỉ chia theo sản lượng; bỏ dữ liệu giờ công khỏi popup tính và kết quả; các lần tính cũ còn dòng giờ công bị ẩn | Mở |
+| DEV-ALL-212 | 29/11/2026 | AI theo yêu cầu của người dùng | Phiếu lỗi / điều chỉnh, QC | Loại phiếu mới "QA/QC làm mất" (QC_LOSS): tổ trưởng ghi lỗi cho QA/QC làm mất SP hoàn thiện của tổ, trừ SP hoàn thiện bằng dòng QcBatch âm, chặn khi vượt số tổ đang giữ, chỉ báo QA/QC | Mở |
 
 ---
 
@@ -3725,4 +3737,107 @@
 - **Lý do:** người dùng yêu cầu. Lưu ý: thành tiền sản lượng chính là lương khoán tạm tính của công nhân, trong khi chú thích cũ của báo cáo này ghi không chứa lương; báo cáo chỉ Kế toán xem.
 - **Ảnh hưởng người khác:** Minh (báo cáo kế toán, lương tạm tính); Kiều (sản lượng, đơn giá công đoạn).
 - **Cần sửa trong tài liệu:** có (UC36: nội dung báo cáo công và cấu trúc file Excel).
+- **Trạng thái:** Mở
+
+### DEV-ALL-201 · Thứ tự mặc định của bảng: mới tạo nhất lên đầu
+
+- **Ngày / Người / Task / PR:** 29/11/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** các danh sách phân trang: lay cắt, hàng hỏng, QC, đơn giá công đoạn, chuyến xe, xe, nhà cung cấp, NVL, nhân viên, khách hàng, mã hàng, đơn hàng, chấm bù, NVL chờ nhận (tab NVL khách cấp theo đơn mới nhất, tab đơn mua theo đơn mua mới nhất, trong đơn vẫn theo mã NVL), NVL của đơn (kèm sắp xếp theo cột, tính trong bộ nhớ); các danh sách khác đã sắp theo Id giảm dần từ trước. Không đổi DB.
+- **Tài liệu gốc ghi:** không nêu thứ tự mặc định; trước đây mỗi bảng một kiểu (theo ngày làm việc, tên, mã, hạn giao...).
+- **Code đang làm:** mặc định mọi bảng sắp theo thứ tự tạo giảm dần (Id giảm dần; Id tăng theo thời điểm tạo nên tương đương ngày tạo), người dùng bấm tiêu đề cột để đổi (DEV-ALL-197). Giữ nguyên thứ tự riêng ở: ô chọn / tra cứu (theo chữ cái hoặc hạn giao), lưới chia dòng đơn cho tổ (theo đơn - mã hàng - màu - size), bảng công (theo ngày chấm công), số dư tồn kho và nhập - xuất - tồn (theo mã NVL / mã đơn), bảng tổng hợp công nhân của phiếu giao việc (theo mã công nhân), bảng trạng thái xe (xe đang chạy lên đầu), danh sách tổ (dùng chung cho ô chọn, theo mã tổ), cấu hình công đoạn (theo trình tự), báo cáo doanh thu / hòa vốn (theo mã đơn).
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** mọi luồng có danh sách (Thái, Minh, Khiêm, Kiều, Thảo).
+- **Cần sửa trong tài liệu:** có (mô tả các màn danh sách: thứ tự mặc định).
+- **Trạng thái:** Mở
+
+### DEV-ALL-202 · Cập nhật thời gian thực và thông báo tới ngay
+
+- **Ngày / Người / Task / PR:** 29/11/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** BE `IRealtimeBroadcaster`, `RealtimeBroadcaster`, `RealtimeSaveChangesInterceptor` (gắn vào `NxMtdDbContext`), `RealtimeController` (`GET api/v1/common/realtime/stream`); FE `services/realtime.ts`, `useRealtimeSync` (gắn ở `MainLayout`), `useUnreadCount`, `useNewNotificationToast`. Không đổi DB. Thêm gói test `Microsoft.EntityFrameworkCore.InMemory` cho `Application.Tests`.
+- **Tài liệu gốc ghi:** thông báo chuông và toast được nạp lại mỗi 30 giây (chưa có push thời gian thực); màn hình chỉ cập nhật khi người dùng tự tải lại hoặc thao tác.
+- **Code đang làm:** sau mỗi lần lưu dữ liệu thành công, máy chủ đẩy sự kiện `changed` (kèm tên bảng đổi) tới mọi trình duyệt đang mở và sự kiện `notification` riêng cho người nhận thông báo mới. Trình duyệt giữ một kết nối Server-Sent Events (token ở header Authorization, không ở URL; kết nối đóng sau tối đa 10 phút và tự nối lại, mất kết nối thì thử lại tăng dần đến 30 giây). Nhận `changed` thì đợi 0,6 giây rồi nạp lại mọi truy vấn đang hiển thị tại chỗ (trang, bộ lọc, ô đang nhập giữ nguyên); nhận `notification` thì chuông và toast cập nhật ngay. Nối lại được sau khi mất kết nối thì nạp lại một lần để bù. Nạp lại định kỳ của thông báo giữ làm dự phòng, giãn từ 30 giây ra 2 phút. Chỉ chạy một máy chủ API (sự kiện giữ trong bộ nhớ); chạy nhiều bản cần bộ đẩy dùng chung (Redis).
+- **Lý do:** người dùng yêu cầu thông báo tới ngay và màn của người kia tự cập nhật khi có dữ liệu mới, không reset trang.
+- **Ảnh hưởng người khác:** mọi luồng (mọi màn tự nạp lại khi có thay đổi); người vận hành server (nginx giữ nguyên, đã có header `X-Accel-Buffering: no`).
+- **Cần sửa trong tài liệu:** có (mô tả thông báo: tới ngay thay vì định kỳ; các màn danh sách tự cập nhật).
+- **Trạng thái:** Mở
+
+### DEV-ALL-203 · Thêm thông báo cho các bước xác nhận / hủy
+
+- **Nội dung:** thông báo tới vai trò đang chờ: Thủ kho khi phiếu nhập NVL được xác nhận và khi phiếu bàn giao BTP / thành phẩm / phiếu trả / phiếu xuất bị hủy; Giám đốc khi bảng lương gửi duyệt; Kế toán khi bảng lương được duyệt, bị từ chối (kèm lý do) hoặc đơn mua bị hủy. Người thao tác không tự nhận thông báo.
+- **Lý do:** người dùng yêu cầu thêm thông báo cho các loại như xác nhận NVL.
+- **Ảnh hưởng người khác:** Thủ kho, Kế toán, Giám đốc (thêm thông báo, không đổi nghiệp vụ).
+- **Cần sửa trong tài liệu:** có (danh sách sự kiện có thông báo).
+- **Trạng thái:** Mở
+
+### DEV-ALL-204 · Đơn xin NVL theo lệnh cắt và ô chọn không lặp
+
+- **Nội dung:** chọn lệnh cắt thì tạo đủ dòng cho mọi vải còn xin được (vải chưa tính số cần hoặc đã xin đủ theo số cần xin hết số còn xin được); đổi lệnh thì lỗi số lượng của lệnh trước bị xóa, số còn xin đổi thì ô đang báo lỗi được kiểm lại. Sửa lỗi dòng vừa tự điền bị mất giá trị ở chế độ dev (form `preserve={false}` + StrictMode): ô NVL và số lượng của dòng đặt `preserve`; ô số lượng được kiểm lại ngay khi tự điền. Ô chọn NVL / chi tiết / mã hàng trong danh sách dòng (đơn xin NVL, xuất kho NVL và thành phẩm, trả phế phẩm, cắt bù) không hiện mục đã chọn ở dòng khác.
+- **Lý do:** người dùng báo chỉ tạo 1 dòng dù lệnh có 2 vải, lỗi cũ còn khi đổi lệnh, và phải chọn lại mục đã chọn ở trên.
+- **Ảnh hưởng người khác:** tổ cắt, thủ kho, tổ trưởng (chỉ thay đổi giao diện).
+- **Cần sửa trong tài liệu:** có (mô tả gợi ý dòng theo lệnh cắt).
+- **Trạng thái:** Mở
+
+### DEV-ALL-205 · Có thể lấy theo số thực nhận
+
+- **Nội dung:** số vải đã xin của lệnh cắt (cột Có thể lấy = trần − đã xin) trước đây luôn cộng số trên đơn xin. Nay đơn đã Hoàn thành thì cộng số tổ xác nhận nhận ở các phiếu cấp đã nhận; đơn chưa hoàn thành vẫn cộng số xin. Dùng chung cho kiểm khi lưu đơn xin. Cùng quy tắc cho số còn bàn giao được của phiếu bàn giao BTP (tổ cắt) và bàn giao thành phẩm (QA/QC): phiếu đã nhận tính theo số thực nhận, phiếu chờ nhận tính theo số giao. Phiếu trả hàng đã tính theo số thực nhận từ trước.
+- **Lý do:** người dùng báo tổ xác nhận nhận thiếu và nhập lại số thực nhận nhưng số có thể lấy không đổi.
+- **Ảnh hưởng người khác:** tổ cắt, Thủ kho (số còn xin được tăng khi nhận thiếu).
+- **Cần sửa trong tài liệu:** có (cách tính đã xin theo lệnh cắt, DEV-ALL-92).
+- **Trạng thái:** Mở
+
+### DEV-ALL-206 · Lệnh cắt đã hoàn thành vẫn làm tiếp được
+
+- **Nội dung:** trước đây lệnh Hoàn thành (tự hoàn thành khi BTP đã vào kho đủ kế hoạch, hoặc Quản đốc đóng lệnh) chỉ xem được bàn cắt, không tạo thêm. Nay lệnh Hoàn thành vẫn tạo / sửa bàn cắt, tạo phiếu bàn giao BTP, xin NVL theo lệnh và cấp vải được; chỉ lệnh Hủy bị khóa (`WorkOrderStatuses.AllowsWork`). Trạng thái lệnh giữ nguyên Hoàn thành.
+- **Lý do:** người dùng cần cắt thêm / bù phần thiếu ở lệnh cũ.
+- **Ảnh hưởng người khác:** tổ cắt, Thủ kho (cấp vải), Quản đốc.
+- **Cần sửa trong tài liệu:** có (điều kiện trạng thái lệnh cắt ở UC51 và các bước liên quan).
+- **Trạng thái:** Mở
+
+### DEV-ALL-207 · Vải còn lại tính theo lệnh
+
+- **Nội dung:** trước đây trần số mét ở bàn cắt và cột vải còn lại của lệnh tính theo tổ trên cả đơn (gộp vải đã nhận và các bàn của mọi lệnh cùng đơn). Nay tính riêng từng lệnh: tổ đang giữ = đã nhận theo lệnh − đã trả theo lệnh; đã cắt = số mét các bàn của lệnh. Nhãn đổi thành "Còn lại của lệnh". Phần kiểm vải đủ / thiếu khi lập lệnh (WorkOrderFabricChecker) giữ nguyên theo tổ trên đơn.
+- **Lý do:** người dùng muốn trần số mét vải là số vải còn lại của lệnh, không phải của cả tổ trên đơn (màn bàn cắt LC-20261129-001 hiện 780 m do cộng vải của lệnh khác).
+- **Ảnh hưởng người khác:** tổ cắt (trần nhập số mét), Quản đốc (số vải còn lại ở lệnh cắt).
+- **Cần sửa trong tài liệu:** có (DEV-ALL-90, 93: cách tính vải còn lại).
+- **Trạng thái:** Mở
+
+### DEV-ALL-208 · Cấp BTP không vượt đơn xin
+
+- **Nội dung:** DEV-ALL-108 cho Thủ kho cấp vượt số trong đơn xin (chỉ cảnh báo). Với BTP theo đơn xin nay chặn: tổng cấp của từng dòng đơn (các phiếu cấp còn hiệu lực của đơn xin, trừ phiếu bị từ chối, phiếu đã nhận tính số tổ xác nhận, cộng các dòng của phiếu đang lập) không quá số xin; màn cấp báo lỗi đỏ và không lưu. Vải / NVL giữ như DEV-ALL-108 (cảnh báo).
+- **Lý do:** người dùng yêu cầu xin bao nhiêu cấp không quá đơn xin, kể cả lập nhiều phiếu.
+- **Ảnh hưởng người khác:** Thủ kho (cấp BTP theo đơn xin).
+- **Cần sửa trong tài liệu:** có (DEV-ALL-108, luồng cấp BTP).
+- **Trạng thái:** Mở
+
+### DEV-ALL-209 · Nút Lưu mờ khi form báo lỗi
+
+- **Nội dung:** hook `useFormErrors` (fe/src/hooks) đọc lỗi đang hiện của form; ~55 form tạo / sửa phiếu và đơn, và các form xác nhận nhận hàng, đặt `disabled` cho nút Lưu / Xác nhận khi còn lỗi. Chưa bấm gì thì nút vẫn bấm được (lỗi hiện khi nhập hoặc khi bấm lưu), cảnh báo (warningOnly) không làm mờ nút.
+- **Lý do:** người dùng yêu cầu form báo lỗi không lưu được thì nút lưu / xác nhận mờ và không bấm được.
+- **Ảnh hưởng người khác:** mọi vai trò dùng form nhập.
+- **Cần sửa trong tài liệu:** có (hành vi nút lưu của form).
+- **Trạng thái:** Mở
+
+### DEV-ALL-210 · Kiểm kê: lệch phải ghi lý do, bỏ Phạm vi
+
+- **Nội dung:** dòng có số đếm khác số sổ phải có lý do ở cột Lý do lệch (trước là Ghi chú, tùy chọn); form báo lỗi ngay dưới ô và nút Lưu mờ, BE từ chối phiếu thiếu lý do (số sổ lấy lúc lưu). Dòng khớp sổ hoặc để trống không cần lý do. Phiếu Chờ duyệt cũng sửa được (trước chỉ phiếu Bị trả lại): Thủ kho sửa, số sổ chụp lại lúc lưu, Quản đốc / Admin được báo lại; phiếu Đã duyệt vẫn khóa. Bỏ ô Phạm vi khỏi form lập phiếu, danh sách và chi tiết phiếu (cột Stocktake.Scope giữ nguyên trong DB, không còn nhập).
+- **Lý do:** người dùng yêu cầu những dòng lệch bắt buộc ghi lý do; Phạm vi chỉ là ghi chú không có tác dụng lọc nên bỏ.
+- **Ảnh hưởng người khác:** Thủ kho (lập phiếu), người duyệt kiểm kê (thấy lý do ở mọi dòng lệch).
+- **Cần sửa trong tài liệu:** có (UC48: lý do lệch bắt buộc, bỏ Phạm vi).
+- **Trạng thái:** Mở
+
+### DEV-ALL-211 · Hòa vốn chỉ chia theo sản lượng
+
+- **Nội dung:** thay DEV-ALL-171 và DEV-MI-13-1. Mỗi lần tính chỉ ghi một dòng / mã hàng (AllocationBasis = OUTPUT); bỏ phần quy đổi giờ công từ chấm công và sản lượng, bỏ mục "Giờ công" ở popup tính, bỏ nhóm cột và thặng dư "Theo giờ công" ở bảng, thẻ tổng quan, chi tiết và file Excel. Dòng LABOUR_HOURS của các lần tính cũ còn trong DB, bị ẩn khi đọc (schema và ràng buộc giữ nguyên).
+- **Lý do:** người dùng yêu cầu bỏ cách tính theo giờ công.
+- **Ảnh hưởng người khác:** Admin (màn Hòa vốn & giá trị thặng dư).
+- **Cần sửa trong tài liệu:** có (UC11, DEV-MI-13-1).
+- **Trạng thái:** Mở
+
+### DEV-ALL-212 · Phiếu QA/QC làm mất SP hoàn thiện
+
+- **Nội dung:** thêm loại phiếu QC_LOSS cạnh Sửa lại / Hàng hủy / Nhập sai sản lượng. Tổ trưởng ghi: ô Công đoạn thành mục cố định "Kiểm hoàn thiện (QA/QC)" (DefectRecord.OperationId = NULL), ô Người gây lỗi chỉ liệt kê QA/QC của tổ, ghi chú lý do bắt buộc, không đơn giá, không trừ tiền, hiệu lực ngay. Phiếu sinh một dòng QcBatch số âm (DefectRecordId) trừ SP hoàn thiện của tổ nên KPI, số còn bàn giao được, tiến độ đơn tự trừ đúng; số trừ không vượt SP hoàn thiện tổ đang giữ = min(QC của tổ, QC mọi tổ − đã bàn giao kho). Hàng làm mất vẫn không quay lại "đang trên chuyền" (tính như Scrap ở các phép tính hàng trên chuyền, trả BTP) và không tính vào tỉ lệ lỗi KPI của tổ. Sửa / hủy phiếu cập nhật / xóa dòng âm; dòng QC âm không sửa / xóa trực tiếp ở màn QC. Chỉ báo cho QA/QC bị ghi lỗi.
+- **Lý do:** người dùng yêu cầu ghi lỗi cho QA/QC làm mất SP hoàn thiện và trừ SP hoàn thiện của tổ; chặn nếu vượt số tổ đang giữ sau khi QA/QC kiểm; chỉ báo QA/QC.
+- **Thay đổi DB:** SQL/patches/2026-11-29_qc_loss.sql (đã chạy trên NXMTD) và NX-MTD_Database.sql: DefectRecord.OperationId NULL, CK_DR_Type / CK_DR_Rate / CK_DR_Operation, QcBatch.DefectRecordId + UX_QC_Defect, CK_QC_Qty cho số âm khi gắn phiếu, vw_KpiDailyResult bỏ QC_LOSS khỏi số hàng lỗi.
+- **Ảnh hưởng người khác:** tổ trưởng may (ghi phiếu), QA/QC (nhận thông báo), Quản đốc (KPI, bàn giao).
+- **Cần sửa trong tài liệu:** có (UC56 loại phiếu, UC57 đợt QC âm).
 - **Trạng thái:** Mở

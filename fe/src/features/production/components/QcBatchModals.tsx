@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Modal, Select, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { OrderSelect } from '@/components/common/OrderSelect';
@@ -30,6 +31,7 @@ type CreateValues = {
  */
 export function QcCreateModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form] = Form.useForm<CreateValues>();
+  const formErrors = useFormErrors(form);
   const create = useCreateQcBatch();
   const orderId = Form.useWatch('orderId', form) ?? null;
   const lineId = Form.useWatch('orderLineId', form) ?? null;
@@ -68,10 +70,17 @@ export function QcCreateModal({ open, onClose }: { open: boolean; onClose: () =>
       cancelText={MESSAGES.common.cancel}
       confirmLoading={create.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={create.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={create.isPending}
+      >
         <Form.Item name="workDate" label={text.form.date} rules={required}>
           <AppDatePicker allowClear={false} />
         </Form.Item>

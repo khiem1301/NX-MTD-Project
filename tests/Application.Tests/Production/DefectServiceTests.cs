@@ -29,6 +29,7 @@ public class DefectServiceTests : ProductionTestBase
     private readonly List<Request> _requests = [];
     private readonly List<MaterialIssueLine> _issueLines = [];
     private readonly List<QcBatch> _batches = [];
+    private readonly List<FgHandoverLine> _fgLines = [];
     private readonly DefectService _sut;
     private int _nextId = 1;
 
@@ -46,6 +47,7 @@ public class DefectServiceTests : ProductionTestBase
         SetupQueryable(_requests);
         SetupQueryable(_issueLines);
         SetupQueryable(_batches);
+        SetupQueryable(_fgLines);
         Uow.SaveChangesAsync().Returns(Task.FromResult(1));
         AsTeamLeader(TeamId);
 
@@ -55,6 +57,8 @@ public class DefectServiceTests : ProductionTestBase
             defect.DefectRecordId = _nextId++;
             _defects.Add(defect);
         });
+
+        Repo<QcBatch>().When(r => r.AddAsync(Arg.Any<QcBatch>())).Do(c => _batches.Add(c.Arg<QcBatch>()));
 
         _lines.Add(new OrderLine
         {
@@ -854,5 +858,131 @@ public class DefectServiceTests : ProductionTestBase
     {
         (await _sut.CreateAsync(Create("Scrap"), default)).IsSuccess.Should().BeTrue();
         (await _sut.CreateAsync(Create("Rework", 2, "Torn"), default)).IsSuccess.Should().BeTrue();
+    }
+
+    // ========== QA/QC làm mất (DEV-ALL-212) ==========
+
+    private static CreateDefectDto CreateQcLoss(int qty = 10, int inspector = 8, string? note = "Làm rơi khi đóng gói") =>
+        new(Today, "MORNING", LineId, 0, inspector, "QcLoss", qty, "Other", note);
+
+    private void GivenFinished(int qty) =>
+        _batches.Add(new QcBatch { QcBatchId = 500, SewingTeamId = TeamId, OrderLineId = LineId, FinishedQty = qty, InspectorId = 8 });
+
+    [Fact]
+    public async Task Create_QcLoss_BlamesTheInspector_DeductsFinishedWithANegativeBatch_AndNotifiesOnlyHim()
+    {
+        _employees.Add(Worker(8, role: RoleCodes.QaQc));
+        GivenFinished(30);
+
+        var result = await _sut.CreateAsync(CreateQcLoss(), default);
+
+        result.IsSuccess.Should().BeTrue();
+        var defect = _defects.Single();
+        (defect.DefectType, defect.OperationId, defect.PieceRateId, defect.ResponsibleWorkerId).Should().Be((DefectTypes.QcLoss, null, null, 8));
+        defect.DefectReasonCode.Should().Be(DefectReasons.Other);
+        var loss = _batches.Single(b => b.DefectRecordId == defect.DefectRecordId);
+        (loss.FinishedQty, loss.InspectorId, loss.SewingTeamId, loss.OrderLineId).Should().Be((-10, 8, TeamId, LineId));
+        _batches.Sum(b => b.FinishedQty).Should().Be(20);
+        Notifier.Received(1).NotifyEmployees(Arg.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 8 })), Arg.Any<NotificationMessage>());
+    }
+
+    [Fact]
+    public async Task Create_QcLoss_MoreThanTheFinishedTheTeamHolds_IsRefused()
+    {
+        _employees.Add(Worker(8, role: RoleCodes.QaQc));
+        GivenFinished(30);
+
+        var result = await _sut.CreateAsync(CreateQcLoss(qty: 31), default);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Message.Should().Be(string.Format(Messages.DefectQcLossExceeds, 31, 30));
+        _defects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Create_QcLoss_CapExcludesWhatTheTeamAlreadyHandedToTheWarehouse()
+    {
+        _employees.Add(Worker(8, role: RoleCodes.QaQc));
+        GivenFinished(30);
+        _fgLines.Add(new FgHandoverLine { OrderLineId = LineId, HandedQty = 25,
+            FgHandover = new FgHandover { Status = HandoverStatuses.Pending } });   // chờ nhận: tính theo số giao
+
+        (await _sut.CreateAsync(CreateQcLoss(qty: 6), default)).Message.Should().Be(string.Format(Messages.DefectQcLossExceeds, 6, 5));
+        (await _sut.CreateAsync(CreateQcLoss(qty: 5), default)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Create_QcLoss_ForAnOrdinaryWorker_IsRefused()
+    {
+        GivenFinished(30);
+
+        var result = await _sut.CreateAsync(CreateQcLoss(inspector: 7), default);
+
+        result.Message.Should().Be(Messages.DefectQcLossInspectorInvalid);
+    }
+
+    [Fact]
+    public async Task Update_QcLoss_RecomputesTheCapWithoutItsOwnNegativeBatch()
+    {
+        _employees.Add(Worker(8, role: RoleCodes.QaQc));
+        GivenFinished(30);
+        var defect = Existing(workerId: 8, type: DefectTypes.QcLoss);
+        defect.OperationId = null; defect.Operation = null; defect.Quantity = 5; defect.DefectReasonCode = DefectReasons.Other; defect.ReasonNote = "Rơi";
+        var loss = new QcBatch { QcBatchId = 501, SewingTeamId = TeamId, OrderLineId = LineId, FinishedQty = -5, InspectorId = 8, DefectRecordId = defect.DefectRecordId };
+        _batches.Add(loss);
+        UpdateDefectDto Update(int qty) => new(null, 0, 8, "QcLoss", qty, "Other", "Rơi", null, RowVer);
+
+        (await _sut.UpdateAsync(defect.DefectRecordId, Update(31), default)).IsSuccess.Should().BeFalse();
+        (await _sut.UpdateAsync(defect.DefectRecordId, Update(8), default)).IsSuccess.Should().BeTrue();
+
+        (defect.Quantity, loss.FinishedQty).Should().Be((8, -8));
+    }
+
+    [Fact]
+    public async Task Cancel_QcLoss_RemovesTheNegativeBatchSoTheFinishedComesBack()
+    {
+        _employees.Add(Worker(8, role: RoleCodes.QaQc));
+        var defect = Existing(workerId: 8, type: DefectTypes.QcLoss);
+        defect.OperationId = null; defect.Operation = null;
+        var loss = new QcBatch { QcBatchId = 501, SewingTeamId = TeamId, OrderLineId = LineId, FinishedQty = -2, InspectorId = 8, DefectRecordId = defect.DefectRecordId };
+        _batches.Add(loss);
+
+        var result = await _sut.CancelAsync(defect.DefectRecordId, new CancelDefectDto("Ghi nhầm", RowVer), default);
+
+        result.IsSuccess.Should().BeTrue();
+        defect.Status.Should().Be(DefectStatuses.Cancelled);
+        Repo<QcBatch>().Received(1).Remove(loss);
+    }
+
+    // ========== Trần số lượng lúc nhập ==========
+
+    [Fact]
+    public async Task GetLimit_ReworkAndScrap_AreTheLineQtyOfTheTeam_QcLossIsTheFinishedItHolds()
+    {
+        GivenFinished(30);   // đã nhận 100 bộ, QA/QC đạt 30 → trên chuyền 70, tổ đang giữ 30 thành phẩm
+
+        (await _sut.GetLimitAsync(new DefectLimitQuery { OrderLineId = LineId, DefectType = "Scrap" }, default)).Data!.MaxQuantity.Should().Be(70);
+        (await _sut.GetLimitAsync(new DefectLimitQuery { OrderLineId = LineId, DefectType = "Rework" }, default)).Data!.MaxQuantity.Should().Be(70);
+        (await _sut.GetLimitAsync(new DefectLimitQuery { OrderLineId = LineId, DefectType = "QcLoss" }, default)).Data!.MaxQuantity.Should().Be(30);
+    }
+
+    [Fact]
+    public async Task GetLimit_OutputError_IsTheOutputOfTheDayMinusOtherOutputErrors_AndNeedsDateOperationWorker()
+    {
+        _outputs.Add(new OutputRecord { WorkDate = Today, WorkerId = 7, OrderLineId = LineId, OperationId = 1, Quantity = 20 });
+        var query = new DefectLimitQuery { OrderLineId = LineId, DefectType = "OutputErr", WorkDate = Today, OperationId = 1, ResponsibleWorkerId = 7 };
+
+        (await _sut.GetLimitAsync(query, default)).Data!.MaxQuantity.Should().Be(20);
+        (await _sut.GetLimitAsync(query with { OperationId = null }, default)).Data!.MaxQuantity.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetLimit_WhenEditing_GivesBackTheQuantityTheDefectAlreadyHolds()
+    {
+        var defect = Existing(type: DefectTypes.Scrap);   // 2 Scrap đã trừ khỏi hàng trên chuyền (100 − 2 = 98)
+
+        var limit = await _sut.GetLimitAsync(new DefectLimitQuery { OrderLineId = LineId, DefectType = "Scrap", ExceptDefectId = defect.DefectRecordId }, default);
+
+        limit.Data!.MaxQuantity.Should().Be(100);
     }
 }

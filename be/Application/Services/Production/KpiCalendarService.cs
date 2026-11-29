@@ -222,7 +222,7 @@ public sealed class KpiCalendarService : IKpiCalendarService
             .Where(l => l.OrderLine!.OrderId == orderId && l.OrderLine.ProductId == productId)
             .Select(l => new { TeamId = l.MaterialIssue.ReceivingTeamId, Qty = l.ConfirmedQty ?? 0 }).ToListAsync(ct);
         var scrap = await _uow.Repository<DefectRecord>().Query().AsNoTracking()
-            .Where(d => d.DefectType == DefectTypes.Scrap && d.Status != DefectStatuses.Cancelled
+            .Where(d => DefectTypes.LostFromLine.Contains(d.DefectType) && d.Status != DefectStatuses.Cancelled
                         && d.OrderLine.OrderId == orderId && d.OrderLine.ProductId == productId)
             .Select(d => new { d.SewingTeamId, d.Quantity }).ToListAsync(ct);
 

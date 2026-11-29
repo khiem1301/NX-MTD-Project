@@ -4,7 +4,6 @@ export type StocktakeListItem = {
   stocktakeId: number;
   stocktakeCode: string;
   warehouseType: string;
-  scope: string | null;
   stocktakeDate: string;
   status: string;
   createdAt: string;
@@ -44,7 +43,6 @@ export type StocktakeQuery = PageParams & { status?: string; warehouseType?: str
 
 export type SaveStocktakePayload = {
   warehouseType: string;
-  scope?: string;
   stocktakeDate: string;
   lines: {
     materialId?: number;

@@ -151,7 +151,7 @@ public sealed class MaterialRequisitionRequestHandler : RequisitionRequestHandle
         CancellationToken ct)
     {
         var wo = await _needs.LoadAsync(workOrderId, ct);
-        if (wo is null || wo.CuttingTeamId != _user.TeamId || wo.Status is not (WorkOrderStatuses.Open or WorkOrderStatuses.Cutting)
+        if (wo is null || wo.CuttingTeamId != _user.TeamId || !WorkOrderStatuses.AllowsWork(wo.Status)
             || (draft.OrderId is int orderId && orderId != wo.OrderId))
             return Invalid(Messages.RequisitionWorkOrderInvalid);
 

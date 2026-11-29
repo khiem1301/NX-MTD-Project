@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
 import { Form, Input, Modal } from 'antd';
 import { MESSAGES } from '@/constants/messages';
@@ -23,6 +24,7 @@ export function QcEditModal({
   onClose: () => void;
 }) {
   const [form] = Form.useForm<EditValues>();
+  const formErrors = useFormErrors(form);
   const update = useUpdateQcBatch(role);
   const needReason = role === 'manager' || (batch !== null && !batch.canEdit);
 
@@ -38,10 +40,12 @@ export function QcEditModal({
       cancelText={MESSAGES.common.cancel}
       confirmLoading={update.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         preserve={false}

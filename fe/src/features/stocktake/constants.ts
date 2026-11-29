@@ -16,10 +16,9 @@ export const ST_LABELS = {
   title: 'Kiểm kê kho',
   create: 'Lập phiếu kiểm kê',
   edit: 'Sửa và gửi lại',
+  editPending: 'Sửa phiếu',
   code: 'Mã phiếu',
   warehouse: 'Kho',
-  scope: 'Phạm vi',
-  scopeHint: 'VD: kệ A, vải đơn DH-01',
   date: 'Ngày kiểm kê',
   status: 'Trạng thái',
   createdAt: 'Ngày lập',
@@ -39,7 +38,9 @@ export const ST_LABELS = {
   returnTitle: 'Trả lại phiếu kiểm kê',
   returnReason: 'Lý do trả lại',
   orderFilter: 'Lọc theo đơn hàng',
-  blankHint: 'Để trống số đếm nếu khớp sổ.',
+  blankHint: 'Để trống số đếm nếu khớp sổ. Dòng đếm lệch số sổ bắt buộc ghi lý do lệch.',
+  diffReason: 'Lý do lệch',
+  diffReasonRequired: 'Đếm lệch số sổ, vui lòng ghi lý do.',
   noRows: 'Kho này chưa có hàng để kiểm kê.',
 } as const;
 

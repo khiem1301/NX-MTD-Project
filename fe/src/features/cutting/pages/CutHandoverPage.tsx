@@ -28,7 +28,11 @@ const STATUS_OPTIONS = Object.entries(HANDOVER_STATUS_LABEL).map(([value, l]) =>
   value,
   label: l.text,
 }));
-const CUTTABLE: readonly string[] = [WORK_ORDER_STATUS.OPEN, WORK_ORDER_STATUS.CUTTING];
+const CUTTABLE: readonly string[] = [
+  WORK_ORDER_STATUS.OPEN,
+  WORK_ORDER_STATUS.CUTTING,
+  WORK_ORDER_STATUS.COMPLETED,
+];
 
 /** UC43: tổ cắt lập phiếu bàn giao BTP; Thủ kho xác nhận nhận vào kho BTP. */
 export function CutHandoverPage() {

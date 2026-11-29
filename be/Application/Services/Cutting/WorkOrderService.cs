@@ -431,7 +431,7 @@ public sealed class WorkOrderService : IWorkOrderService
         var infos = (await _planner.GetFabricsAsync(lines, ct)).ToDictionary(f => f.MaterialId);
         var issued = await _planner.GetIssuedAsync(wo.WorkOrderId, ct);
         var (received, returned) = await _planner.GetUsageAsync(wo.WorkOrderId, ct);
-        var cut = await _planner.GetCutAsync(wo.CuttingTeamId, wo.OrderId, ct);
+        var cut = await _planner.GetCutAsync(wo.WorkOrderId, ct);
 
         // Vải đã cấp / trả cho lệnh nhưng không (còn) nằm trong định mức vẫn phải hiện.
         var extra = issued.Keys.Concat(received.Keys).Concat(returned.Keys).Where(id => !infos.ContainsKey(id)).Distinct().ToList();
@@ -448,7 +448,7 @@ public sealed class WorkOrderService : IWorkOrderService
             var got = received.GetValueOrDefault(n.MaterialId);
             var back = returned.GetValueOrDefault(n.MaterialId);
             var available = await _stock.GetAvailableAsync(StockKey.Material(n.MaterialId), ct);
-            var held = Math.Max(0, await _planner.GetTeamHoldingAsync(wo.CuttingTeamId, wo.OrderId, n.MaterialId, ct));
+            var held = Math.Max(0, got - back);
             var (cutQty, unmeasured) = cut.GetValueOrDefault(n.MaterialId);
             result.Add(new FabricRequirementDto(n.MaterialId, n.MaterialCode, n.MaterialName, n.Unit, n.MaterialColor,
                 issued.GetValueOrDefault(n.MaterialId), available, got, back, Math.Max(0, got - back),

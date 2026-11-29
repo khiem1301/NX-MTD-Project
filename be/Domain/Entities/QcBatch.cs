@@ -32,6 +32,11 @@ public partial class QcBatch
 
     public byte[] RowVer { get; set; } = null!;
 
+    /// <summary>Phiếu QC_LOSS sinh ra dòng âm này (DEV-ALL-212); NULL = đợt QC thường.</summary>
+    public int? DefectRecordId { get; set; }
+
+    public virtual DefectRecord? DefectRecord { get; set; }
+
     public virtual Employee Inspector { get; set; } = null!;
 
     public virtual OrderLine OrderLine { get; set; } = null!;

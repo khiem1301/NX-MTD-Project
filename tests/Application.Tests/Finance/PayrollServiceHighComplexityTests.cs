@@ -25,6 +25,7 @@ public class PayrollServiceHighComplexityTests
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IUnitOfWork _uow = Substitute.For<IUnitOfWork>();
     private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly INotificationService _notifier = Substitute.For<INotificationService>();
     private readonly PayrollService _sut;
 
     public PayrollServiceHighComplexityTests()
@@ -36,7 +37,7 @@ public class PayrollServiceHighComplexityTests
         _repo.GetReopenReasonsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string>());
         _repo.RemoveImportFilesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<string>());
-        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, NullLogger<PayrollService>.Instance);
+        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, _notifier, NullLogger<PayrollService>.Instance);
     }
 
     private static AccountingPeriod Period(int id = 1, string month = Month, string status = RecordStatus.Open) =>

@@ -1,4 +1,5 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal, Select, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -23,6 +24,7 @@ type FormValues = { targetTeamId: number; effectiveDate: Dayjs; reason?: string 
  */
 export function TransferModal({ open, fromTeamId, employeeIds, onClose }: TransferModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const teams = useTeamLookup();
   const transfer = useTransferIn();
 
@@ -47,10 +49,12 @@ export function TransferModal({ open, fromTeamId, employeeIds, onClose }: Transf
       cancelText={MESSAGES.common.cancel}
       confirmLoading={transfer.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         preserve={false}

@@ -76,9 +76,17 @@ public class WorkOrderRequisitionTests : ProductionTestBase
     public async Task ValidateAsync_PartOfTheWorkOrderFabrics_Succeeds() =>
         (await Check(7, (FabricId, 10m))).IsSuccess.Should().BeTrue();
 
+    [Fact]
+    public void WorkOrderStatuses_CompletedStillAllowsWork_OnlyCancelledIsLocked()
+    {
+        WorkOrderStatuses.AllowsWork(WorkOrderStatuses.Open).Should().BeTrue();
+        WorkOrderStatuses.AllowsWork(WorkOrderStatuses.Cutting).Should().BeTrue();
+        WorkOrderStatuses.AllowsWork(WorkOrderStatuses.Completed).Should().BeTrue();
+        WorkOrderStatuses.AllowsWork(WorkOrderStatuses.Cancelled).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(99, WorkOrderStatuses.Open)]          // lệnh của tổ khác
-    [InlineData(CutTeam, WorkOrderStatuses.Completed)]
     [InlineData(CutTeam, WorkOrderStatuses.Cancelled)]
     public async Task ValidateAsync_WorkOrderNotOfTeamOrClosed_ReturnsFailure(int team, string status)
     {
@@ -113,11 +121,40 @@ public class WorkOrderRequisitionTests : ProductionTestBase
             Line(Req(5, RequestStatuses.PendingProcessing, wo: 8), 500m),
             Line(Req(6, RequestStatuses.PendingProcessing), 15m),   // đơn đang sửa
         });
+        SetupQueryable(new List<MaterialIssueLine>());
         _wo.FabricTolerancePercent = 10m;
         var needs = new[] { new WorkOrderFabricCheckDto(FabricId, "V1", "Vải kate", "", FabricCheckStatuses.Enough, 100m, null, null) };
 
         var row = (await new WorkOrderFabricNeeds(Uow, null!).AllowanceFromNeedsAsync(_wo, needs, 6, default)).Single();
 
         (row.NeedQty, row.CapQty, row.RequestedQty, row.RemainingQty).Should().Be((100m, 110m, 50m, 60m));
+    }
+
+    [Fact]
+    public async Task AllowanceFromNeeds_CompletedRequest_CountsWhatTheTeamActuallyReceived()
+    {
+        Request Req(int id, string status) =>
+            new() { RequestId = id, Status = status, WorkOrderId = 7, RequestTypeCode = RequestTypes.MaterialRequisition };
+        var done = Req(1, RequestStatuses.Completed);
+        var open = Req(2, RequestStatuses.Approved);
+        SetupQueryable(new List<RequestLine>
+        {
+            new() { RequestId = 1, Request = done, MaterialId = FabricId, Quantity = 50m },
+            new() { RequestId = 2, Request = open, MaterialId = FabricId, Quantity = 20m },
+        });
+        // Tổ chỉ nhận 30 / 50 đã xin; phiếu của đơn chưa hoàn thành (đang chờ) không làm đổi số đã xin.
+        SetupQueryable(new List<MaterialIssueLine>
+        {
+            new() { MaterialId = FabricId, IssuedQty = 40m, ConfirmedQty = 30m,
+                    MaterialIssue = new MaterialIssue { RequestId = 1, Status = IssueStatuses.Received } },
+            new() { MaterialId = FabricId, IssuedQty = 20m, ConfirmedQty = null,
+                    MaterialIssue = new MaterialIssue { RequestId = 2, Status = IssueStatuses.PendingReceipt } },
+        });
+        _wo.FabricTolerancePercent = 10m;
+        var needs = new[] { new WorkOrderFabricCheckDto(FabricId, "V1", "Vải kate", "", FabricCheckStatuses.Enough, 100m, null, null) };
+
+        var row = (await new WorkOrderFabricNeeds(Uow, null!).AllowanceFromNeedsAsync(_wo, needs, null, default)).Single();
+
+        (row.RequestedQty, row.RemainingQty).Should().Be((50m, 60m));   // 30 đã nhận + 20 đang chờ
     }
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Col, Form, Modal, Row, Select, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { OrderSelect } from '@/components/common/OrderSelect';
@@ -35,6 +36,7 @@ const FIELD_STYLE = { marginBottom: 12 };
 /** UC19 (tổ cắt): Quản đốc lập lệnh cắt theo dòng đơn của một mã hàng. */
 export function WorkOrderFormModal({ open, workOrder, onClose }: WorkOrderFormModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveWorkOrder();
   const orderId = Form.useWatch('orderId', form);
   const productId = Form.useWatch('productId', form);
@@ -99,10 +101,17 @@ export function WorkOrderFormModal({ open, workOrder, onClose }: WorkOrderFormMo
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Row gutter={12}>
           <Col xs={24} sm={12} lg={8}>
             <Form.Item name="orderId" label={LABELS.order} rules={required} style={FIELD_STYLE}>

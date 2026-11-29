@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Modal, Space } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import type { Dayjs } from 'dayjs';
@@ -26,6 +27,7 @@ type CustomerDeliveryPlanModalProps = {
 /** Khai / sửa lịch khách giao NVL của cả đơn: số lần và mỗi lần một ngày — DEV-ALL-95. */
 export function CustomerDeliveryPlanModal({ open, plan, onClose }: CustomerDeliveryPlanModalProps) {
   const [form] = Form.useForm<FormValues>();
+  const formErrors = useFormErrors(form);
   const save = useSaveCustomerDelivery(plan.orderId);
   const count = Form.useWatch('deliveryCount', form);
 
@@ -60,11 +62,18 @@ export function CustomerDeliveryPlanModal({ open, plan, onClose }: CustomerDeliv
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <HintTip text={LABELS.customerDeliveryHint} />
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={save.isPending}>
+      <Form
+        onFieldsChange={formErrors.onFieldsChange}
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        disabled={save.isPending}
+      >
         <Space wrap align="start">
           <Form.Item
             name="deliveryCount"

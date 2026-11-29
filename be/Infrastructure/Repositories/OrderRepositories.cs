@@ -21,7 +21,7 @@ public sealed class CustomerRepository : GenericRepository<Customer>, ICustomerR
             var k = query.Keyword.Trim();
             q = q.Where(c => c.CustomerName.Contains(k) || (c.Phone != null && c.Phone.Contains(k)));
         }
-        var page = await q.OrderBy(c => c.CustomerName).ThenBy(c => c.CustomerId)
+        var page = await q.OrderByDescending(c => c.CustomerId)
             .ToPagedAsync(c => new CustomerDto(c.CustomerId, c.CustomerName, c.Phone, c.Email, c.DefaultAddress, c.Status, c.DiscontinueReason), query, ct);
         return page with { Items = page.Items.Select(c => c with { Status = CodeText.ToPascal(c.Status) }).ToList() };
     }
@@ -50,7 +50,7 @@ public sealed class ProductRepository : GenericRepository<Product>, IProductRepo
             var k = q.Keyword.Trim();
             query = query.Where(p => p.ProductCode.Contains(k));
         }
-        var page = await query.OrderBy(p => p.ProductCode)
+        var page = await query.OrderByDescending(p => p.ProductId)
             .ToPagedAsync(p => new { p.ProductId, p.ProductCode, p.SampleImageUrl, p.Status, IsUsed = p.ProductVariants.Any(v => v.OrderLines.Any()), p.CreatedAt,
                 ExtraImages = p.ProductImages.OrderBy(i => i.SortOrder).Select(i => i.ImageKey).ToList() }, q, ct);
         var items = page.Items.Select(p => new ProductListItemDto(p.ProductId, p.ProductCode,
@@ -148,7 +148,7 @@ public sealed class CustomerOrderRepository : GenericRepository<CustomerOrder>, 
         {
             "ordercode" => q.Desc ? query.OrderByDescending(o => o.OrderCode) : query.OrderBy(o => o.OrderCode),
             "receiveddate" => q.Desc ? query.OrderByDescending(o => o.ReceivedDate) : query.OrderBy(o => o.ReceivedDate),
-            _ => q.Desc ? query.OrderByDescending(o => o.DueDate).ThenByDescending(o => o.OrderId) : query.OrderBy(o => o.DueDate).ThenBy(o => o.OrderId),
+            _ => query.OrderByDescending(o => o.OrderId),
         };
 
         var page = await query.ToPagedAsync(o => new

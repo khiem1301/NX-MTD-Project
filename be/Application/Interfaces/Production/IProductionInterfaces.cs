@@ -119,4 +119,7 @@ public interface IDefectService
     Task<Result<int>> CreateAsync(CreateDefectDto dto, CancellationToken ct);
     Task<Result> UpdateAsync(int defectRecordId, UpdateDefectDto dto, CancellationToken ct);
     Task<Result> CancelAsync(int defectRecordId, CancelDefectDto dto, CancellationToken ct);
+
+    /// <summary>Trần số lượng của phiếu đang nhập, để form báo lỗi ngay lúc nhập.</summary>
+    Task<Result<DefectLimitDto>> GetLimitAsync(DefectLimitQuery query, CancellationToken ct);
 }

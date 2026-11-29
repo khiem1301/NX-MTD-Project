@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFormErrors } from '@/hooks/useFormErrors';
 import { Form, Input, Modal } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MESSAGES } from '@/constants/messages';
@@ -11,6 +12,7 @@ type VehicleFormModalProps = { open: boolean; vehicle: Vehicle | null; onClose: 
 /** UC35: Kế toán thêm / sửa xe (biển số duy nhất, định mức xăng lít / 100 km). */
 export function VehicleFormModal({ open, vehicle, onClose }: VehicleFormModalProps) {
   const [form] = Form.useForm<SaveVehiclePayload>();
+  const formErrors = useFormErrors(form);
   const save = useSaveVehicle();
   const required = [{ required: true, whitespace: true, message: MESSAGES.common.required }];
 
@@ -33,10 +35,12 @@ export function VehicleFormModal({ open, vehicle, onClose }: VehicleFormModalPro
       cancelText={MESSAGES.common.cancel}
       confirmLoading={save.isPending}
       onOk={() => form.submit()}
+      okButtonProps={{ disabled: formErrors.hasError }}
       onCancel={onClose}
       destroyOnHidden
     >
       <Form
+        onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
         disabled={save.isPending}

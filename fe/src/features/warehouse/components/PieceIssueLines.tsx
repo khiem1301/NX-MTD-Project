@@ -1,4 +1,5 @@
 import { Form, Select } from 'antd';
+import { withoutPicked } from '@/utils/pickedOptions';
 import { DataTable } from '@/components/common/DataTable';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MESSAGES } from '@/constants/messages';
@@ -105,6 +106,7 @@ export function PieceIssueLines({ orderId, requested }: PieceIssueLinesProps) {
                   rule: PIECE_ISSUE_RULE,
                   available: key ? (balanceByKey.get(key) ?? 0) : undefined,
                   requested: key ? requested.get(parsePieceKey(key).orderLineId) : undefined,
+                  strictRequested: true,
                 };
               },
               renderItem: (field) => (
@@ -113,7 +115,7 @@ export function PieceIssueLines({ orderId, requested }: PieceIssueLinesProps) {
                     showSearch
                     optionFilterProp="label"
                     placeholder={LABELS.orderLine}
-                    options={options}
+                    options={withoutPicked(options, [...taken], current?.[field.name]?.pieceKey)}
                     style={{ width: '100%' }}
                   />
                 </Form.Item>

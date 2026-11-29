@@ -126,7 +126,7 @@ public sealed class StockRepository : IStockRepository
             .GroupBy(b => new { b.SewingTeamId, b.OrderLineId })
             .Select(g => new { g.Key.SewingTeamId, g.Key.OrderLineId, Qty = g.Sum(b => b.FinishedQty) }).ToListAsync(ct);
         var scrap = await _context.DefectRecords.AsNoTracking()
-            .Where(d => lineIds.Contains(d.OrderLineId) && d.DefectType == DefectTypes.Scrap && d.Status != DefectStatuses.Cancelled)
+            .Where(d => lineIds.Contains(d.OrderLineId) && DefectTypes.LostFromLine.Contains(d.DefectType) && d.Status != DefectStatuses.Cancelled)
             .GroupBy(d => new { d.SewingTeamId, d.OrderLineId })
             .Select(g => new { g.Key.SewingTeamId, g.Key.OrderLineId, Qty = g.Sum(d => d.Quantity) }).ToListAsync(ct);
         var teamIds = received.Select(r => r.TeamId).Distinct().ToList();
