@@ -186,8 +186,15 @@ public sealed class VehicleService : IVehicleService
         if (await Trips.AnyAsync(t => t.VehicleId == dto.VehicleId && t.TripDate == dto.TripDate && t.OdometerStart == dto.OdometerStart, ct))
             return Result<PreparedTrip>.Failure(ErrorCodes.VehicleTripInvalid, WarehouseMessages.TripDuplicate);
 
-        // Km đầu phải liền với km cuối chuyến hoàn thành gần nhất của xe (MSG30); lệch vẫn lưu nhưng cảnh báo.
+        // Km đầu không được nhỏ hơn km cuối chuyến hoàn thành gần nhất của xe (đồng hồ km không chạy lùi): báo lỗi dưới ô Km đầu, không lưu.
         var lastEnd = await LastOdometerAsync(dto.VehicleId, ct);
+        if (lastEnd is { } previousEnd && dto.OdometerStart < previousEnd)
+        {
+            var message = string.Format(WarehouseMessages.OdometerStartBelowPrevious, previousEnd);
+            return Result<PreparedTrip>.Failure(ErrorCodes.VehicleTripInvalid, message, ResultKind.Validation,
+                new Dictionary<string, string[]> { ["odometerStart"] = [message] });
+        }
+        // Km đầu lớn hơn km cuối chuyến trước (không liền nhau): vẫn lưu nhưng cảnh báo (MSG30).
         var trip = new VehicleTrip
         {
             VehicleId = dto.VehicleId,

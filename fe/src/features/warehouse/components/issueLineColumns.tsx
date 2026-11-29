@@ -47,6 +47,8 @@ const limitRule = (line: IssueLineInfo): Rule => ({
   warningOnly: true,
   validator: async (_rule, value?: number | null) => {
     if (value === undefined || value === null) return;
+    // BTP theo đơn xin: vượt số xin đã có lỗi chặn lưu (strictRequestRule), không báo thêm cảnh báo khả dụng để khỏi hiện 2 dòng.
+    if (line.strictRequested && line.requested !== undefined && value > line.requested) return;
     if (line.available !== undefined && value > line.available)
       throw new Error(fill(LABELS.overAvailableQty, formatQty(line.available)));
     if (!line.strictRequested && line.requested !== undefined && value > line.requested)

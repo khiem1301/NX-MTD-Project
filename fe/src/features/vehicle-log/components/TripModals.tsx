@@ -91,7 +91,15 @@ export function TripStartModal({ open, onClose }: { open: boolean; onClose: () =
         <Form.Item
           name="odometerStart"
           label={VL_LABELS.odometerStart}
-          rules={required}
+          rules={[
+            ...required,
+            {
+              validator: async (_rule, value?: number | null) => {
+                if (lastOdometer != null && value != null && value < lastOdometer)
+                  throw new Error(fill(VL_LABELS.odometerStartBelowPrevious, formatQty(lastOdometer)));
+              },
+            },
+          ]}
           className={FORM_HINT_BELOW_CLASS}
           extra={
             lastOdometer === null || lastOdometer === undefined
