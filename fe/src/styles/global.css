@@ -20,6 +20,26 @@ body {
   cursor: help;
 }
 
+/* Biểu tượng hướng dẫn nằm cùng hàng với chữ (tiêu đề, dòng tóm tắt) thì không đệm dưới để thẳng hàng. */
+.ant-flex > .hint-tip {
+  margin-bottom: 0;
+}
+
+/* Khung có mô tả: antd mặc định tiêu đề chữ lớn, cách mô tả xa và icon cách chữ rộng; thu lại bằng khung một dòng. */
+.ant-alert.ant-alert-with-description {
+  align-items: flex-start;
+}
+
+.ant-alert.ant-alert-with-description .ant-alert-icon {
+  margin-top: 3px;
+  margin-inline-end: 8px;
+}
+
+.ant-alert.ant-alert-with-description .ant-alert-message {
+  margin-bottom: 2px;
+  font-size: inherit;
+}
+
 /*
  * Hướng dẫn dưới ô nhập (Form.Item extra): ẩn, chỉ hiện khi di chuột vào ô nhập; di chuột ra là ẩn, kể cả khi đang nhập.
  * Nổi lên trên (không đẩy các ô bên dưới) nên không làm nhảy bố cục.
