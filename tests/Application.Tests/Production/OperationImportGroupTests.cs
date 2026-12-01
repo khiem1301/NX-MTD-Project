@@ -57,11 +57,10 @@ public class OperationImportGroupTests : ProductionTestBase
     {
         var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Công đoạn");
-        string[] headers = ["STT", "BƯỚC CÔNG VIỆC", "BẬC", "TGCT", "NHÓM CÔNG ĐOẠN", "CHI TIẾT", "CUỐI", "TIỀN"];
+        string[] headers = ["STT", "BƯỚC CÔNG VIỆC", "BẬC", "TGCT", "NHÓM CÔNG ĐOẠN", "CHI TIẾT", "CUỐI"];
         for (var c = 0; c < headers.Length; c++) ws.Cell(3, c + 1).Value = headers[c];
         for (var r = 0; r < rows.Length; r++)
         {
-            ws.Cell(4 + r, 8).Value = 1000;   // đơn giá bắt buộc (DEV-ALL-190)
             for (var c = 0; c < rows[r].Length; c++)
             {
                 var cell = ws.Cell(4 + r, c + 1);
@@ -160,7 +159,7 @@ public class OperationImportGroupTests : ProductionTestBase
             [2, "Lộn tay", 1, 15, "May tay", "Tay", null],
             [3, "Tra tay", 3, 40, "May tay", "Tay; Thân", null]);
 
-        var result = await _sut.ImportAsync(1, stream, null, null, null, false, default);
+        var result = await _sut.ImportAsync(1, stream, null, null, null, false, default, totalPrice: 1000m);
 
         result.IsSuccess.Should().BeTrue(result.Message);
         _addedGroups.Should().ContainSingle().Which.GroupName.Should().Be("May tay");

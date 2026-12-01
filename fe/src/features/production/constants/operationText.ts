@@ -1,12 +1,17 @@
 import type { StatusLabel } from '@/components/common/StatusTag';
 import type { PieceRateStatus } from '../types';
 
+/** DEV-ALL-213: bậc cao nhất cấu hình được hệ số TGQĐ, khớp OperationLimits ở BE. */
+export const MAX_SKILL_LEVEL = 9;
+export const MAX_SKILL_FACTOR = 10;
+export const SKILL_FACTOR_DECIMALS = 4;
+
 export const OPERATIONS_TEXT = {
   title: 'Công đoạn và đơn giá',
   subtitle:
-    'Nhập công đoạn của mã hàng từ Excel rồi đặt đơn giá từng công đoạn (có ngày hiệu lực), gửi Admin duyệt. Mỗi mã hàng có đúng một công đoạn cuối đang dùng.',
+    'Nhập công đoạn của mã hàng từ Excel rồi đặt giá tổng của mã hàng (có ngày hiệu lực), gửi Admin duyệt. Mỗi mã hàng có đúng một công đoạn cuối đang dùng.',
   adminSubtitle:
-    'Xem công đoạn, nhóm công đoạn và đơn giá của mã hàng. Kế toán nhập, sửa công đoạn và đặt đơn giá; Admin duyệt ở màn Duyệt đơn giá công đoạn.',
+    'Xem công đoạn, nhóm công đoạn và đơn giá của mã hàng. Kế toán nhập, sửa công đoạn và đặt đơn giá; Admin duyệt ở màn Duyệt đơn giá mã hàng.',
   summary: '{0} công đoạn đang dùng, {1} chưa có nhóm, {2} chưa có đơn giá được duyệt.',
   noRate: 'Chưa có',
   selectProductHint:
@@ -44,76 +49,77 @@ export const OPERATIONS_TEXT = {
     tooMany: 'Mỗi lần đổi tối đa {0} công đoạn, hãy bỏ bớt.',
     done: 'Đã đổi nhóm {0} công đoạn.',
     none: 'Các công đoạn đã chọn đã đúng nhóm này, không có gì thay đổi.',
-    submitRates: 'Gửi duyệt {0} đơn giá Nháp',
-    submitConfirm: 'Gửi {0} đơn giá Nháp cho Admin duyệt?',
-    submitDone: 'Đã gửi duyệt {0} đơn giá.',
+  },
+  skillFactors: {
+    menu: 'Hệ số TGQĐ',
+    title: 'Hệ số quy đổi TGQĐ theo bậc',
+    hint: 'TGQĐ = TGCT × hệ số của bậc, dùng để chia giá tổng khi Kế toán nhập công đoạn từ Excel. Bậc đánh số liên tiếp từ 1; đổi hệ số không làm đổi đơn giá đã nhập.',
+    level: 'Bậc {0}',
+    add: 'Thêm bậc',
+    remove: 'Xóa bậc {0}',
+    factorPlaceholder: 'Nhập hệ số',
+    renumbered:
+      'Các bậc phía sau đã được đánh số lại. Công đoạn đang ghi số bậc cũ giữ nguyên số bậc, nên lần chia giá sau sẽ tính theo hệ số mới của số bậc đó.',
+    reset: 'Bỏ các chỗ đã sửa',
+    save: 'Lưu hệ số',
   },
   edit: 'Sửa công đoạn',
   add: 'Thêm công đoạn',
   addTitle: 'Thêm công đoạn',
-  addHint: 'Thêm công đoạn cho mã hàng đang chọn, nhập đơn giá và gửi Admin duyệt.',
+  addHint:
+    'Thêm công đoạn cho mã hàng đang chọn, sau đó đặt lại giá mã hàng để chia cho công đoạn mới.',
   importExcel: 'Nhập từ Excel',
   noFinalStep:
     'Mã hàng này chưa có công đoạn cuối. Bấm "Sửa" ở công đoạn cuối của quy trình và tick "Là công đoạn cuối".',
   import: {
     title: 'Nhập công đoạn từ file Excel quy trình công nghệ',
-    hint: 'Cột: STT, BƯỚC CÔNG VIỆC, BẬC, TGCT. Mã công đoạn sinh từ STT (7 thành OP07); nhập lại file thì cập nhật, không tạo trùng.',
+    hint: 'Cột: STT, BƯỚC CÔNG VIỆC, BẬC, TGCT. Mã công đoạn sinh từ STT (7 thành OP07); nhập lại file thì cập nhật, không tạo trùng. Nhập giá tổng của toàn bộ công đoạn: TGQĐ = TGCT × hệ số bậc, đơn giá = giá tổng / tổng TGQĐ × TGQĐ.',
     chooseFile: 'Chọn file Excel (.xlsx)',
     chooseFileHint:
-      'Đọc cột STT, BƯỚC CÔNG VIỆC, BẬC, TGCT, THIẾT BỊ, TIỀN; thêm tùy chọn NHÓM CÔNG ĐOẠN, CHI TIẾT (cách nhau dấu ;), CUỐI (đánh x). Dòng tiêu đề nhóm, chỗ trống và "Dự phòng" được bỏ qua.',
-    editHint: 'Sửa trực tiếp trong bảng; máy chủ kiểm lại sau mỗi lần sửa. Chưa lưu gì.',
+      'Cột STT, BƯỚC CÔNG VIỆC, BẬC, TGCT; tùy chọn NHÓM CÔNG ĐOẠN, CHI TIẾT (cách nhau dấu ;), CUỐI (đánh x).',
     checking: 'Đang kiểm tra...',
     resetEdits: 'Bỏ các chỗ đã sửa',
     addRow: 'Thêm dòng',
     productInFile: 'Mã hàng ghi trong file',
-    productCheck: 'Đối chiếu với mã hàng bạn đang chọn trước khi nhập.',
     componentWarning:
       '{0} dòng có chi tiết không gắn được vào công đoạn (chưa có ở mã hàng hoặc là phụ liệu): các chi tiết đó bị bỏ qua, vẫn nhập các phần còn lại. Chi tiết từng dòng ở cột Kết quả.',
     sheet: 'Sheet',
-    finalStep: 'Công đoạn cuối (không bắt buộc)',
-    finalStepPlaceholder: 'Chọn công đoạn cuối',
-    finalStepHasOne: 'Mã hàng đã có công đoạn cuối, không chọn thêm.',
-    preview: 'Xem trước',
+    finalStep: 'Công đoạn cuối',
+    finalStepPlaceholder: 'Không bắt buộc',
     confirm: 'Nhập công đoạn',
     confirmTitle: 'Nhập công đoạn vào mã hàng?',
     confirmContent:
       'Công đoạn mới được thêm, công đoạn trùng mã được cập nhật. Không công đoạn nào bị xóa.',
-    summary: { created: 'Thêm mới', updated: 'Cập nhật', unchanged: 'Không đổi', error: 'Lỗi' },
-    resultTemplate:
-      'Đã nhập công đoạn: thêm {0}, cập nhật {1}, không đổi {2}, bỏ qua {3} dòng lỗi.',
+    resultTemplate: 'Đã nhập công đoạn: thêm {0}, cập nhật {1}, không đổi {2}.',
     rateResultTemplate: ' Đơn giá: thêm {0}, cập nhật {1}, không đổi {2}, bỏ qua {3}.',
+    removedResultTemplate: 'Đã ngừng dùng {0} công đoạn không có trong file.',
     pickComponents: 'Chọn chi tiết của mã hàng',
     noComponentOptions: 'Mã hàng chưa có chi tiết vải (PANEL). Khai ở màn Mã hàng trước.',
-    noRateColumn:
-      'File không có cột TIỀN: mọi dòng báo thiếu đơn giá. Nhập tay ở cột Đơn giá của bảng, hoặc thêm cột TIỀN vào file rồi chọn lại.',
+    totalPrice: 'Giá tổng của toàn bộ công đoạn (đ)',
+    totalPricePlaceholder: 'Vd 32727',
+    totalPriceRequired: 'Bắt buộc nhập giá tổng lớn hơn 0.',
+    outsideFile:
+      '{0} công đoạn đang dùng không có trong file cũng được chia giá tổng: {1}. Muốn chỉ chia cho công đoạn trong file thì chọn thay thế dữ liệu cũ.',
+    hasErrors: '{0} dòng lỗi: sửa hoặc xóa hết thì mới tính đơn giá và nhập được.',
+    errorLine: 'STT {0}: {1}',
+    skillFactors: 'TGQĐ = TGCT × hệ số bậc (Admin cấu hình): {0}',
+    skillFactorItem: 'bậc {0} × {1}',
+    totalConvertedTime: 'Tổng TGQĐ: {0}',
+    rateSum: 'Tổng đơn giá sau làm tròn: {0}',
     effectiveDate: 'Đơn giá hiệu lực từ',
     submitRates: 'Gửi Admin duyệt luôn (bỏ chọn thì lưu Nháp)',
-    rateHint:
-      'Đơn giá cùng ngày đã chờ duyệt/đã duyệt với giá khác bị bỏ qua; bằng giá hiện hành thì không tạo thêm.',
-    rateSummary: {
-      created: 'Đơn giá mới',
-      updated: 'Đơn giá cập nhật',
-      unchanged: 'Đơn giá không đổi',
-      skipped: 'Đơn giá bỏ qua',
-    },
+    rateUnchanged: 'Giá không đổi so với giá đang có.',
     columns: {
       stt: 'STT',
-      code: 'Mã',
       name: 'Bước công việc',
       skill: 'Bậc',
       time: 'TG chuẩn (giây)',
-      equipment: 'Thiết bị',
       group: 'Nhóm công đoạn',
       components: 'Chi tiết',
+      convertedTime: 'TGQĐ',
       rate: 'Đơn giá (đ)',
       action: 'Kết quả',
     },
-    rateAction: {
-      New: { text: 'Đơn giá mới', color: 'green' },
-      Update: { text: 'Cập nhật giá', color: 'blue' },
-      Unchanged: { text: 'Giá không đổi', color: 'default' },
-      Skipped: { text: 'Bỏ qua giá', color: 'orange' },
-    } as Record<string, StatusLabel>,
     action: {
       New: { text: 'Thêm mới', color: 'green' },
       Update: { text: 'Cập nhật', color: 'blue' },
@@ -145,11 +151,7 @@ export const OPERATIONS_TEXT = {
     sequence: 'Thứ tự',
     skill: 'Bậc (1-9)',
     standardTime: 'TG chuẩn (giây)',
-    rate: 'Đơn giá (₫ / lần làm)',
-    rateRequired: 'Nhập đơn giá lớn hơn 0.',
-    rateHint:
-      'Bắt buộc khi thêm công đoạn. Lưu ở trạng thái Nháp, gửi Admin duyệt ở danh sách công đoạn.',
-    rateEffective: 'Đơn giá hiệu lực từ',
+    lockedHint: 'Mã, thứ tự, bậc và thời gian chuẩn chỉ đổi được bằng nhập Excel.',
     isFinal: 'Là công đoạn cuối (tính hàng hoàn thiện)',
     isFinalMoves: 'Công đoạn cuối hiện tại sẽ chuyển sang công đoạn này.',
     codeFormat: 'Mã chỉ gồm chữ không dấu, số và các ký tự . _ -',
@@ -169,48 +171,20 @@ export const OPERATIONS_TEXT = {
 } as const;
 
 export const PIECE_RATES_TEXT = {
-  adminTitle: 'Duyệt đơn giá công đoạn',
-  adminSubtitle: 'Đơn giá chờ duyệt. Sản lượng chỉ nhập được khi công đoạn có đơn giá đã duyệt.',
-  add: 'Đặt đơn giá',
+  adminTitle: 'Duyệt đơn giá mã hàng',
+  adminSubtitle:
+    'Bảng giá chờ duyệt theo mã hàng. Sản lượng chỉ nhập được khi công đoạn có đơn giá đã duyệt.',
   history: 'Lịch sử đơn giá',
   noHistory: 'Công đoạn này chưa có đơn giá nào.',
-  setRate: 'Đặt đơn giá',
-  editRate: 'Sửa đơn giá',
-  edit: 'Sửa đơn giá',
   submit: 'Gửi duyệt',
-  submitConfirm: 'Gửi đơn giá này cho Admin duyệt?',
   approve: 'Duyệt',
-  approveTitle: 'Duyệt đơn giá',
   reject: 'Từ chối',
-  rejectTitle: 'Từ chối đơn giá',
-  approveSelected: 'Duyệt các dòng đã chọn',
-  approveSelectedTitle: 'Duyệt các đơn giá đã chọn',
-  selectAllPending: 'Chọn tất cả đơn giá chờ duyệt trong trang',
   note: 'Ghi chú (không bắt buộc)',
-  allStatus: 'Mọi trạng thái',
-  allTab: 'Tất cả',
   columns: {
-    product: 'Mã hàng',
-    operation: 'Công đoạn',
-    rate: 'Đơn giá',
     effectiveDate: 'Hiệu lực từ',
+    rate: 'Đơn giá',
     status: 'Trạng thái',
     note: 'Ghi chú / lý do từ chối',
-  },
-  form: {
-    operation: 'Công đoạn',
-    rate: 'Đơn giá (đồng/sản phẩm)',
-    effectiveDate: 'Ngày hiệu lực',
-    rateMin: 'Đơn giá phải lớn hơn 0.',
-    rateMax: 'Đơn giá không được vượt quá 100.000.000 đồng.',
-    pastDateHint:
-      'Ngày hiệu lực đã qua: sau khi duyệt, đơn giá áp dụng cho sản lượng nhập mới từ ngày đó; sản lượng cũ giữ đơn giá cũ.',
-    currentRate: 'Đơn giá hiện hành',
-  },
-  done: {
-    submitted: 'Đã gửi duyệt.',
-    approved: 'Đã duyệt đơn giá.',
-    rejected: 'Đã từ chối đơn giá.',
   },
   status: {
     Draft: { text: 'Nháp', color: 'default' },
@@ -218,4 +192,39 @@ export const PIECE_RATES_TEXT = {
     Approved: { text: 'Đã duyệt', color: 'green' },
     Rejected: { text: 'Bị từ chối', color: 'red' },
   } as Record<PieceRateStatus, StatusLabel>,
+} as const;
+
+/** DEV-ALL-215: đơn giá đặt và duyệt theo cả mã hàng. */
+export const PRODUCT_RATES_TEXT = {
+  panelTitle: 'Đơn giá mã hàng',
+  set: 'Đặt giá mã hàng',
+  setTitle: 'Đặt giá mã hàng {0}',
+  setHint:
+    'Giá tổng được chia cho mọi công đoạn đang dùng của mã hàng theo TGQĐ (TGCT × hệ số bậc). Admin duyệt cả bảng giá.',
+  totalPrice: 'Giá tổng của toàn bộ công đoạn (đ)',
+  totalPriceRequired: 'Nhập giá tổng lớn hơn 0.',
+  totalPriceMax: 'Giá tổng không được vượt quá 100.000.000 đồng.',
+  effectiveDate: 'Đơn giá hiệu lực từ',
+  submitNow: 'Gửi Admin duyệt luôn (bỏ chọn thì lưu Nháp)',
+  empty: 'Mã hàng chưa có bảng giá nào.',
+  view: 'Xem đơn giá từng công đoạn',
+  detailTitle: 'Bảng giá {0} hiệu lực {1}',
+  submitConfirm: 'Gửi bảng giá này cho Admin duyệt?',
+  approveTitle: 'Duyệt giá cả mã hàng',
+  rejectTitle: 'Từ chối giá cả mã hàng',
+  columns: {
+    product: 'Mã hàng',
+    effectiveDate: 'Hiệu lực từ',
+    operationCount: 'Số công đoạn',
+    totalRate: 'Tổng đơn giá',
+    status: 'Trạng thái',
+    note: 'Ghi chú / lý do từ chối',
+    operation: 'Công đoạn',
+    rate: 'Đơn giá',
+  },
+  done: {
+    submitted: 'Đã gửi duyệt bảng giá.',
+    approved: 'Đã duyệt giá mã hàng.',
+    rejected: 'Đã từ chối giá mã hàng.',
+  },
 } as const;

@@ -1,57 +1,52 @@
 import { useState } from 'react';
-import { Button, message } from 'antd';
-import { NoteModal } from '@/components/common/NoteModal';
-import { QueryError } from '@/components/common/QueryError';
-import { ReasonModal } from '@/components/common/ReasonModal';
-import { ProductSelect } from '../components/ProductSelect';
-import { PRODUCTION_TEXT } from '../constants';
-import {
-  useApproveManyPieceRates,
-  useApprovePieceRate,
-  usePieceRates,
-  useRejectPieceRate,
-} from '../hooks/usePieceRates';
-import type { PieceRate, PieceRateQuery, PieceRateStatus } from '../types';
-import { PageCard } from '@/components/common/PageCard';
 import { DataTable } from '@/components/common/DataTable';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { DEFAULT_PAGE_SIZE } from '@/constants/pagination';
+import { NoteModal } from '@/components/common/NoteModal';
+import { PageCard } from '@/components/common/PageCard';
+import { QueryError } from '@/components/common/QueryError';
+import { ReasonModal } from '@/components/common/ReasonModal';
 import { TableToolbar } from '@/components/common/TableToolbar';
-import { pieceRateColumns } from '../components/pieceRateColumns';
+import { DEFAULT_PAGE_SIZE } from '@/constants/pagination';
+import { ProductSelect } from '../components/ProductSelect';
+import { productRateColumns } from '../components/productRateColumns';
+import { ProductRateDetailModal } from '../components/ProductRateDetailModal';
+import { PRODUCTION_TEXT } from '../constants';
+import {
+  useApproveProductRate,
+  useProductRates,
+  useRejectProductRate,
+} from '../hooks/useProductRates';
+import type { PieceRateStatus, ProductRate, ProductRateQuery } from '../types';
 
-const text = PRODUCTION_TEXT.pieceRates;
+const text = PRODUCTION_TEXT.productRates;
+const rateText = PRODUCTION_TEXT.pieceRates;
 
-/** Admin không thấy đơn giá Nháp (chưa gửi duyệt): tab "Tất cả" gồm các trạng thái còn lại. */
+/** Admin không thấy bảng Nháp (chưa gửi duyệt): tab "Tất cả" gồm các trạng thái còn lại. */
 const STATUS_OPTIONS = (['PendingApproval', 'Approved', 'Rejected'] as PieceRateStatus[]).map(
-  (value) => ({
-    value,
-    label: text.status[value].text,
-  }),
+  (value) => ({ value, label: rateText.status[value].text }),
 );
 
 /**
- * UC26 (KI-01) — Admin duyệt hoặc từ chối đơn giá công đoạn do Kế toán gửi (từ chối bắt buộc lý do). Mặc định xem các
- * đơn giá đang chờ duyệt. Kế toán đặt và gửi duyệt đơn giá ngay trên màn "Công đoạn và đơn giá".
+ * UC26, DEV-ALL-215 — Admin duyệt hoặc từ chối đơn giá theo cả mã hàng (từ chối bắt buộc lý do); mở từng dòng để xem đơn giá
+ * của mỗi công đoạn. Kế toán đặt và gửi duyệt giá ở màn "Công đoạn và đơn giá".
  */
 export function AdminPieceRatesPage() {
-  const [query, setQuery] = useState<PieceRateQuery>({
-    page: 1,
-    pageSize: DEFAULT_PAGE_SIZE,
-    status: undefined,
-  });
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [approvingMany, setApprovingMany] = useState(false);
-  const [approving, setApproving] = useState<PieceRate | null>(null);
-  const [rejecting, setRejecting] = useState<PieceRate | null>(null);
-  const rates = usePieceRates('admin', query);
-  const approve = useApprovePieceRate();
-  const reject = useRejectPieceRate();
-  const approveMany = useApproveManyPieceRates();
+  const [query, setQuery] = useState<ProductRateQuery>({ page: 1, pageSize: DEFAULT_PAGE_SIZE });
+  const [viewing, setViewing] = useState<ProductRate | null>(null);
+  const [approving, setApproving] = useState<ProductRate | null>(null);
+  const [rejecting, setRejecting] = useState<ProductRate | null>(null);
+  const rates = useProductRates('admin', query);
+  const approve = useApproveProductRate();
+  const reject = useRejectProductRate();
 
-  const columns = pieceRateColumns({ onApprove: setApproving, onReject: setRejecting });
+  const columns = productRateColumns({
+    onView: setViewing,
+    onApprove: setApproving,
+    onReject: setRejecting,
+  });
 
   return (
-    <PageCard title={text.adminTitle}>
+    <PageCard title={rateText.adminTitle}>
       <TableToolbar
         filters={
           <>
@@ -66,33 +61,16 @@ export function AdminPieceRatesPage() {
               placeholder={text.columns.status}
               style={{ width: 200 }}
               options={STATUS_OPTIONS}
-              onChange={(status) => {
-                setSelectedIds([]);
-                setQuery({ ...query, page: 1, status });
-              }}
+              onChange={(status) => setQuery({ ...query, page: 1, status })}
             />
           </>
-        }
-        actions={
-          <Button
-            type="primary"
-            disabled={selectedIds.length === 0}
-            onClick={() => setApprovingMany(true)}
-          >
-            {`${text.approveSelected} (${selectedIds.length})`}
-          </Button>
         }
       />
 
       <QueryError error={rates.error} onRetry={() => void rates.refetch()} />
 
-      <DataTable<PieceRate>
-        rowKey="pieceRateId"
-        rowSelection={{
-          selectedRowKeys: selectedIds,
-          onChange: (keys) => setSelectedIds(keys as number[]),
-          getCheckboxProps: (row) => ({ disabled: row.status !== 'PendingApproval' }),
-        }}
+      <DataTable<ProductRate>
+        rowKey={(r) => `${r.productId}-${r.effectiveDate}-${r.status}`}
         size="small"
         columns={columns}
         dataSource={rates.data?.items}
@@ -103,45 +81,27 @@ export function AdminPieceRatesPage() {
           pageSize: rates.data?.pageSize ?? query.pageSize,
           total: rates.data?.totalItems ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => {
-            setSelectedIds([]);
-            setQuery({ ...query, page, pageSize });
-          },
+          onChange: (page, pageSize) => setQuery({ ...query, page, pageSize }),
         }}
       />
 
+      <ProductRateDetailModal role="admin" batch={viewing} onClose={() => setViewing(null)} />
       <NoteModal
         open={approving !== null}
         title={text.approveTitle}
-        label={text.note}
+        label={rateText.note}
         required={false}
         loading={approve.isPending}
         onCancel={() => setApproving(null)}
         onSubmit={(note) =>
           approving &&
           approve.mutate(
-            { id: approving.pieceRateId, note: note ?? undefined },
-            { onSuccess: () => setApproving(null) },
-          )
-        }
-      />
-      <NoteModal
-        open={approvingMany}
-        title={text.approveSelectedTitle}
-        label={text.note}
-        required={false}
-        loading={approveMany.isPending}
-        onCancel={() => setApprovingMany(false)}
-        onSubmit={(note) =>
-          approveMany.mutate(
-            { ids: selectedIds, note: note ?? undefined },
             {
-              onSuccess: (count) => {
-                void message.success(`Đã duyệt ${count} đơn giá.`);
-                setSelectedIds([]);
-                setApprovingMany(false);
-              },
+              productId: approving.productId,
+              effectiveDate: approving.effectiveDate,
+              note: note ?? undefined,
             },
+            { onSuccess: () => setApproving(null) },
           )
         }
       />
@@ -153,7 +113,11 @@ export function AdminPieceRatesPage() {
         onSubmit={(reason) =>
           rejecting &&
           reject.mutate(
-            { id: rejecting.pieceRateId, reason },
+            {
+              productId: rejecting.productId,
+              effectiveDate: rejecting.effectiveDate,
+              reason,
+            },
             { onSuccess: () => setRejecting(null) },
           )
         }

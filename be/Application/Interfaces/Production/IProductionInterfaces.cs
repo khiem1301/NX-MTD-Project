@@ -14,16 +14,37 @@ public interface IOperationService
 
     /// <summary>Xem trước file Excel quy trình công nghệ (chưa ghi DB): dòng nào thêm mới, cập nhật, không đổi, lỗi.</summary>
     /// <param name="replace">Thay thế: công đoạn may đang dùng không có trong file bị ngừng dùng (đang có việc mở thì giữ nguyên).</param>
-    Task<Result<OperationImportPreviewDto>> PreviewImportAsync(int productId, Stream stream, string? sheetName, DateOnly? effectiveDate, CancellationToken ct, bool replace = false);
+    Task<Result<OperationImportPreviewDto>> PreviewImportAsync(int productId, Stream stream, string? sheetName, DateOnly? effectiveDate, CancellationToken ct, bool replace = false, decimal? totalPrice = null);
 
     /// <summary>Nhập công đoạn từ Excel theo mã công đoạn (OP + STT): thêm mới hoặc cập nhật, không xóa công đoạn nào. <paramref name="finalStt"/> đánh dấu công đoạn cuối.</summary>
-    Task<Result<OperationImportResultDto>> ImportAsync(int productId, Stream stream, string? sheetName, int? finalStt, DateOnly? effectiveDate, bool submitRates, CancellationToken ct, bool replace = false);
+    Task<Result<OperationImportResultDto>> ImportAsync(int productId, Stream stream, string? sheetName, int? finalStt, DateOnly? effectiveDate, bool submitRates, CancellationToken ct, bool replace = false, decimal? totalPrice = null);
 
     /// <summary>DEV-ALL-179: như xem trước ở trên nhưng từ bảng đã đọc file và sửa trên màn hình (popup kiểm tra Excel); không đọc lại file.</summary>
-    Task<Result<OperationImportPreviewDto>> PreviewImportAsync(int productId, OperationExcelSheetDto sheet, DateOnly? effectiveDate, CancellationToken ct, bool replace = false);
+    Task<Result<OperationImportPreviewDto>> PreviewImportAsync(int productId, OperationExcelSheetDto sheet, DateOnly? effectiveDate, CancellationToken ct, bool replace = false, decimal? totalPrice = null);
 
     /// <summary>DEV-ALL-179: nhập từ bảng đã sửa trên màn hình, một giao dịch như nhập từ file.</summary>
-    Task<Result<OperationImportResultDto>> ImportAsync(int productId, OperationExcelSheetDto sheet, int? finalStt, DateOnly? effectiveDate, bool submitRates, CancellationToken ct, bool replace = false);
+    Task<Result<OperationImportResultDto>> ImportAsync(int productId, OperationExcelSheetDto sheet, int? finalStt, DateOnly? effectiveDate, bool submitRates, CancellationToken ct, bool replace = false, decimal? totalPrice = null);
+}
+
+/// <summary>DEV-ALL-213: hệ số quy đổi TGQĐ theo bậc (SystemSetting TGQD_SKILL_FACTORS).</summary>
+public interface ISkillFactorService
+{
+    Task<Result<SkillFactorsDto>> GetAsync(CancellationToken ct);
+    Task<Result<SkillFactorsDto>> UpdateAsync(SkillFactorsDto dto, CancellationToken ct);
+}
+
+/// <summary>DEV-ALL-215: bảng giá của mã hàng (mọi đơn giá cùng ngày hiệu lực): đặt giá tổng, gửi, duyệt, từ chối.</summary>
+public interface IProductRateService
+{
+    /// <param name="includeDraft">false = bỏ bảng Nháp (Admin chỉ thấy bảng đã gửi duyệt trở đi).</param>
+    Task<Result<PagedResult<ProductRateDto>>> ListAsync(ProductRateQuery query, CancellationToken ct, bool includeDraft = true);
+    Task<Result<IReadOnlyList<PieceRateDto>>> ListItemsAsync(ProductRateItemsQuery query, CancellationToken ct);
+
+    /// <summary>Chia giá tổng cho mọi công đoạn may đang dùng theo TGQĐ; Nháp, hoặc gửi duyệt luôn.</summary>
+    Task<Result> SetAsync(SetProductRateDto dto, CancellationToken ct);
+    Task<Result> SubmitAsync(ProductRateKeyDto dto, CancellationToken ct);
+    Task<Result> ApproveAsync(ApproveProductRateDto dto, CancellationToken ct);
+    Task<Result> RejectAsync(RejectProductRateDto dto, CancellationToken ct);
 }
 
 /// <summary>KI-01 (UC25, UC26): đơn giá công đoạn DRAFT → PENDING_APPROVAL → APPROVED / REJECTED (Admin duyệt).</summary>
@@ -31,19 +52,6 @@ public interface IPieceRateService
 {
     /// <param name="includeDraft">false = bỏ đơn giá Nháp (Admin chỉ thấy đơn giá đã gửi duyệt trở đi).</param>
     Task<Result<PagedResult<PieceRateDto>>> ListAsync(PieceRateQuery query, CancellationToken ct, bool includeDraft = true);
-    Task<Result<int>> CreateAsync(SavePieceRateDto dto, CancellationToken ct);
-
-    /// <summary>Chỉ sửa khi DRAFT hoặc REJECTED; sau khi sửa quay về DRAFT.</summary>
-    Task<Result> UpdateAsync(int pieceRateId, SavePieceRateDto dto, CancellationToken ct);
-
-    Task<Result> SubmitAsync(int pieceRateId, CancellationToken ct);
-    Task<Result<int>> SubmitManyAsync(SubmitPieceRatesDto dto, CancellationToken ct);
-    Task<Result> ApproveAsync(int pieceRateId, ApprovePieceRateDto dto, CancellationToken ct);
-    Task<Result> RejectAsync(int pieceRateId, RejectPieceRateDto dto, CancellationToken ct);
-
-    /// <summary>Admin duyệt nhiều đơn giá đang chờ duyệt một lần; dòng không ở trạng thái chờ duyệt bị bỏ qua. Trả số đơn giá đã duyệt.</summary>
-    Task<Result<int>> ApproveManyAsync(ApproveManyPieceRatesDto dto, CancellationToken ct);
-
     /// <summary>Đơn giá APPROVED có EffectiveDate lớn nhất ≤ ngày; null nếu chưa có (MSG18, GBR-11).</summary>
     Task<EffectivePieceRate?> FindEffectiveAsync(int operationId, DateOnly date, CancellationToken ct);
 

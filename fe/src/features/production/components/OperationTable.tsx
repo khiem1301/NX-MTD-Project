@@ -22,7 +22,6 @@ type OperationTableProps = {
   selected: number[];
   onSelect: (ids: number[]) => void;
   groups: OperationGroup[];
-  draftRateIds: number[];
   /** Admin chỉ xem (DEV-ALL-117): không tích dòng, không có thanh xếp nhóm hàng loạt. */
   readOnly?: boolean;
 };
@@ -37,7 +36,6 @@ export function OperationTable({
   selected,
   onSelect,
   groups,
-  draftRateIds,
   readOnly = false,
 }: OperationTableProps) {
   return (
@@ -67,7 +65,6 @@ export function OperationTable({
           productId={productId}
           operationIds={selected}
           groups={groups}
-          draftRateIds={draftRateIds}
           onDone={() => onSelect([])}
         />
       )}

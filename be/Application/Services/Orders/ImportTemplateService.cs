@@ -25,11 +25,10 @@ public sealed class ImportTemplateService : IImportTemplateService
 
     private readonly IUnitOfWork _uow;
     private readonly IImportTemplateWriter _writer;
-    private readonly IClock _clock;
 
-    public ImportTemplateService(IUnitOfWork uow, IImportTemplateWriter writer, IClock clock)
+    public ImportTemplateService(IUnitOfWork uow, IImportTemplateWriter writer)
     {
-        _uow = uow; _writer = writer; _clock = clock;
+        _uow = uow; _writer = writer;
     }
 
     public async Task<Result<ExcelFileDto>> BuildAsync(string kind, int? productId, int? orderId, CancellationToken ct)
@@ -113,8 +112,8 @@ public sealed class ImportTemplateService : IImportTemplateService
         new("Mau_Cong_Doan" + XlsxName, "MẪU NHẬP CÔNG ĐOẠN CỦA MÃ HÀNG",
         [
             new("Dùng ở đâu", "Màn Công đoạn và đơn giá → nút 'Nhập từ Excel' (Kế toán)."),
-            new("Cách nhập", "Chọn file là xem trước ngay (thêm mới / cập nhật / không đổi / lỗi), chọn sheet nếu file có nhiều bảng, chọn công đoạn cuối (chọn sẵn theo cột CUỐI). Cột TIỀN được đọc thành đơn giá công đoạn hiệu lực từ ngày chọn (Nháp, hoặc gửi Admin duyệt luôn)."),
-            new("Sheet cần có", "Công đoạn: các cột của file quy trình công nghệ (STT, BƯỚC CÔNG VIỆC, BẬC, TGCT, TIỀN) và 3 cột tùy chọn NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI."),
+            new("Cách nhập", "Chọn file là xem trước ngay (thêm mới / cập nhật / không đổi / lỗi), chọn sheet nếu file có nhiều bảng, chọn công đoạn cuối (chọn sẵn theo cột CUỐI). Nhập giá tổng của toàn bộ công đoạn: hệ thống tính TGQĐ = TGCT × hệ số bậc (Admin cấu hình), đơn giá = giá tổng / tổng TGQĐ × TGQĐ, hiệu lực từ ngày chọn (Nháp, hoặc gửi Admin duyệt luôn)."),
+            new("Sheet cần có", "Công đoạn: các cột của file quy trình công nghệ (STT, BƯỚC CÔNG VIỆC, BẬC, TGCT) và 3 cột tùy chọn NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI."),
             new("Dữ liệu trong file", DemoNote),
         ],
         [await OperationsTableAsync(productId, "", ct)]);
@@ -330,7 +329,6 @@ public sealed class ImportTemplateService : IImportTemplateService
         IReadOnlyList<IReadOnlyList<object?>> rows = [];
         if (productId is { } pid)
         {
-            var today = _clock.Today;
             var ops = await _uow.Repository<Operation>().Query().AsNoTracking()
                 .Where(o => o.ProductId == pid && o.Status == OperationStatuses.Active && o.TeamType == TeamTypes.Sewing)
                 .OrderBy(o => o.StationSequence)
@@ -339,21 +337,19 @@ public sealed class ImportTemplateService : IImportTemplateService
                     o.StationSequence, o.OperationName, o.SkillLevel, o.StandardTimeSec, o.IsFinalStep,
                     Group = o.OperationGroup == null ? null : o.OperationGroup.GroupName,
                     Comps = o.OperationComponents.OrderBy(c => c.ProductComponentId).Select(c => c.ProductComponent.ComponentName).ToList(),
-                    Rate = o.PieceRates.Where(r => r.Status == PieceRateStatuses.Approved && r.EffectiveDate <= today)
-                        .OrderByDescending(r => r.EffectiveDate).Select(r => (decimal?)r.Rate).FirstOrDefault(),
                 }).ToListAsync(ct);
             rows = ops.Select(o => (IReadOnlyList<object?>)[(int)o.StationSequence, o.OperationName, o.SkillLevel is { } s ? (int)s : null,
-                o.StandardTimeSec is { } t ? (double)t : null, o.Rate is { } r ? (double)r : null, o.Group,
+                o.StandardTimeSec is { } t ? (double)t : null, o.Group,
                 o.Comps.Count > 0 ? string.Join("; ", o.Comps) : null, o.IsFinalStep ? "x" : null]).ToList();
         }
         return Pick("Công đoạn", no + "CÔNG ĐOẠN CỦA MÃ HÀNG",
-            "STT, BƯỚC CÔNG VIỆC, BẬC (1–9), TGCT (giây), TIỀN (đồng / sản phẩm) giữ đúng như file quy trình công nghệ đang nhập. Cột mới, tùy chọn: NHÓM CÔNG ĐOẠN (công đoạn to, vd 'May tay'); CHI TIẾT (chi tiết PANEL công đoạn làm trên, cách nhau dấu ;, để trống nếu là là / kiểm hàng / gắn mác); CUỐI (đánh x ở đúng một công đoạn may cuối).",
-            [new("STT", 'R', 8), new("BƯỚC CÔNG VIỆC", 'R', 30), new("BẬC", 'R', 8), new("TGCT", 'R', 10), new("TIỀN", 'R', 12),
+            "STT, BƯỚC CÔNG VIỆC, BẬC (1–9), TGCT (giây) giữ đúng như file quy trình công nghệ đang nhập. Không cần cột đơn giá: nhập giá tổng trên màn hình. Cột mới, tùy chọn: NHÓM CÔNG ĐOẠN (công đoạn to, vd 'May tay'); CHI TIẾT (chi tiết PANEL công đoạn làm trên, cách nhau dấu ;, để trống nếu là là / kiểm hàng / gắn mác); CUỐI (đánh x ở đúng một công đoạn may cuối).",
+            [new("STT", 'R', 8), new("BƯỚC CÔNG VIỆC", 'R', 30), new("BẬC", 'R', 8), new("TGCT", 'R', 10),
              new("NHÓM CÔNG ĐOẠN", 'G', 20), new("CHI TIẾT", 'G', 34), new("CUỐI", 'G', 8)], rows,
-            [[1, "Ráp vai", 2, 18, 450, "May thân", "Thân trước; Thân sau", null], [2, "Ráp sườn", 2, 22, 520, "May thân", "Thân trước; Thân sau", null],
-             [3, "Lộn tay", 1, 15, 300, "May tay", "Tay áo", null], [4, "Tra tay", 3, 40, 900, "May tay", "Tay áo; Thân trước; Thân sau", null],
-             [5, "Tra khóa", 3, 55, 1200, "Hoàn thiện", null, null], [6, "Gắn nhãn", 1, 8, 150, "Hoàn thiện", null, null],
-             [7, "Vắt sổ", 1, 60, 600, "Hoàn thiện", null, null], [8, "Kiểm hàng", 2, 20, 250, "Hoàn thiện", null, "x"]]);
+            [[1, "Ráp vai", 2, 18, "May thân", "Thân trước; Thân sau", null], [2, "Ráp sườn", 2, 22, "May thân", "Thân trước; Thân sau", null],
+             [3, "Lộn tay", 1, 15, "May tay", "Tay áo", null], [4, "Tra tay", 3, 40, "May tay", "Tay áo; Thân trước; Thân sau", null],
+             [5, "Tra khóa", 3, 55, "Hoàn thiện", null, null], [6, "Gắn nhãn", 1, 8, "Hoàn thiện", null, null],
+             [7, "Vắt sổ", 1, 60, "Hoàn thiện", null, null], [8, "Kiểm hàng", 2, 20, "Hoàn thiện", null, "x"]]);
     }
 
     // ---------------------------------------------------------------- Tiện ích

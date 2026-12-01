@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -7,15 +7,11 @@ import {
   useImportOperations,
   useImportOperationsData,
   usePreviewOperationImport,
-  usePreviewOperationImportData,
 } from './useOperations';
+import { useOperationImportCheck } from './useOperationImportCheck';
 import { confirmDialog } from '@/utils/confirmDialog';
 import { PRODUCTION_TEXT } from '../constants';
-import type {
-  OperationImportParams,
-  OperationImportPreview,
-  OperationImportResult,
-} from '../types';
+import type { OperationImportParams, OperationImportResult } from '../types';
 import {
   blankDraftRow,
   draftFromPreview,
@@ -25,21 +21,34 @@ import {
 
 const text = PRODUCTION_TEXT.operations.import;
 
-/** Chờ người dùng ngừng gõ rồi mới kiểm lại (ms). */
-const RECHECK_DELAY_MS = 500;
+const showResult = (result: OperationImportResult) => {
+  const rates = fill(
+    text.rateResultTemplate,
+    result.rateCreated,
+    result.rateUpdated,
+    result.rateUnchanged,
+    result.rateSkipped,
+  );
+  const removed = result.removed > 0 ? ` ${fill(text.removedResultTemplate, result.removed)}` : '';
+  void message.success(
+    fill(text.resultTemplate, result.created, result.updated, result.unchanged) + rates + removed,
+  );
+};
 
 /**
- * Trạng thái và thao tác của màn nhập công đoạn từ Excel: chọn file, xem trước, sửa từng ô (DEV-ALL-179), tùy chọn đơn giá,
- * xác nhận nhập. Chưa sửa gì thì nhập thẳng từ file như trước; đã sửa thì kiểm lại và nhập từ bảng đã sửa.
+ * Trạng thái và thao tác của màn nhập công đoạn từ Excel: chọn file, xem trước, sửa từng ô (DEV-ALL-179), nhập giá tổng
+ * (DEV-ALL-213), tùy chọn đơn giá, xác nhận nhập. Chưa sửa bảng thì nhập thẳng từ file; đã sửa thì nhập từ bảng đã sửa.
  */
 export function useOperationImport(productId: number, onClose: () => void) {
   const [file, setFile] = useState<File | null>(null);
   const [finalStt, setFinalStt] = useState<number | undefined>(undefined);
   const [effectiveDate, setEffectiveDate] = useState<Dayjs>(dayjs());
+  const [totalPrice, setTotalPrice] = useState<number | null>(null);
+  // Giá tổng bắt buộc và phải lớn hơn 0; chưa hợp lệ thì coi như chưa nhập (không gửi lên máy chủ).
+  const price = totalPrice !== null && totalPrice > 0 ? totalPrice : null;
   const [submitRates, setSubmitRates] = useState(true);
-  const [replace, setReplaceState] = useState(false);
+  const [replace, setReplace] = useState(false);
   const preview = usePreviewOperationImport();
-  const previewData = usePreviewOperationImportData();
   const importOps = useImportOperations();
   const importData = useImportOperationsData();
   const base = preview.data;
@@ -47,71 +56,33 @@ export function useOperationImport(productId: number, onClose: () => void) {
   // Bản nháp sửa được: bắt đầu từ kết quả xem trước file (đọc file / đổi sheet mới thì bắt đầu lại).
   const [rows, setRows] = useState<OperationDraftRow[]>([]);
   const [edited, setEdited] = useState(false);
-  const [checked, setChecked] = useState<OperationImportPreview>();
-  // Đã sửa mà chưa kiểm lại xong: chưa cho nhập (kết quả đang hiện là của bản sửa trước).
-  const [stale, setStale] = useState(false);
   const [seenBase, setSeenBase] = useState(base);
   if (base !== seenBase) {
-    // Kết quả xem trước mới (file mới, đổi sheet): bản nháp bắt đầu lại từ đó.
     setSeenBase(base);
     setRows(base ? draftFromPreview(base.rows) : []);
     setEdited(false);
-    setChecked(undefined);
-    setStale(false);
   }
 
-  const data: OperationImportPreview | undefined = edited ? (checked ?? base) : base;
-  const ratesOn = data?.hasRateColumn === true;
-
-  const runCheck = (options: { date?: Dayjs; replace?: boolean } = {}) => {
-    if (!base) return;
-    const date = options.date ?? effectiveDate;
-    previewData.mutate(
-      {
-        body: sheetBodyOf(base, rows),
-        productId,
-        effectiveDate: toApiDate(date),
-        replace: (options.replace ?? replace) || undefined,
-      },
-      {
-        onSuccess: (result) => {
-          setChecked(result);
-          setStale(false);
-        },
-      },
-    );
-  };
-
-  // Sửa bản nháp thì máy chủ kiểm lại sau khi người dùng ngừng gõ.
-  useEffect(() => {
-    if (!edited) return;
-    const timer = setTimeout(() => runCheck(), RECHECK_DELAY_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, edited]);
+  const { data, stale, checking, checkError, clearChecked } = useOperationImportCheck({
+    productId,
+    base,
+    rows,
+    edited,
+    effectiveDate: toApiDate(effectiveDate),
+    replace,
+    totalPrice: price,
+  });
 
   const change = (next: OperationDraftRow[]) => {
     setEdited(true);
-    setStale(true);
     setRows(next);
   };
 
-  const runPreview = (
-    nextFile: File,
-    options: { sheetName?: string; date?: Dayjs; replace?: boolean } = {},
-  ) => {
+  const runPreview = (nextFile: File, sheetName?: string) => {
     setFinalStt(undefined);
-    const date = options.date ?? effectiveDate;
-    // Chọn file mới truyền sheetName: undefined (đọc sheet đầu); đổi ngày / tùy chọn thì giữ sheet đang xem.
-    const sheetName = 'sheetName' in options ? options.sheetName : base?.sheetName;
+    clearChecked();
     preview.mutate(
-      {
-        file: nextFile,
-        productId,
-        sheetName,
-        effectiveDate: toApiDate(date),
-        replace: (options.replace ?? replace) || undefined,
-      },
+      { file: nextFile, productId, sheetName },
       {
         // DEV-ALL-116: chọn sẵn công đoạn cuối theo cột CUỐI (khi mã hàng chưa có công đoạn cuối).
         onSuccess: (result) =>
@@ -122,46 +93,16 @@ export function useOperationImport(productId: number, onClose: () => void) {
     );
   };
 
-  /** Đổi tùy chọn (đơn giá, ngày, thay thế): đã sửa bảng thì kiểm lại bản sửa, chưa sửa thì đọc lại file. */
-  const reapply = (options: { date?: Dayjs; replace?: boolean }) => {
-    if (edited) runCheck(options);
-    else if (file) runPreview(file, options);
-  };
-
-  const setReplace = (next: boolean) => {
-    setReplaceState(next);
-    reapply({ replace: next });
-  };
-
-  const showResult = (result: OperationImportResult) => {
-    const rates = ratesOn
-      ? fill(
-          text.rateResultTemplate,
-          result.rateCreated,
-          result.rateUpdated,
-          result.rateUnchanged,
-          result.rateSkipped,
-        )
-      : '';
-    void message.success(
-      fill(text.resultTemplate, result.created, result.updated, result.unchanged, result.skipped) +
-        rates +
-        (result.removed > 0
-          ? ` Đã ngừng dùng ${result.removed} công đoạn không có trong file.`
-          : ''),
-    );
-    onClose();
-  };
-
   const handleConfirm = () => {
-    if (!file || !data || !base) return;
-    const removed = replace ? (data.removeCount ?? 0) : 0;
+    if (!file || !data || !base || price === null) return;
+    const removed = replace ? data.removeCount : 0;
     const params: OperationImportParams = {
       productId,
       sheetName: data.sheetName,
       finalStt,
-      effectiveDate: ratesOn ? toApiDate(effectiveDate) : undefined,
-      submitRates: ratesOn ? submitRates : undefined,
+      effectiveDate: toApiDate(effectiveDate),
+      totalPrice: price,
+      submitRates,
       replace: replace || undefined,
     };
     confirmDialog({
@@ -176,17 +117,28 @@ export function useOperationImport(productId: number, onClose: () => void) {
         (edited
           ? importData.mutateAsync({ body: sheetBodyOf(base, rows), params })
           : importOps.mutateAsync({ file, params })
-        ).then(showResult),
+        ).then((result) => {
+          showResult(result);
+          onClose();
+        }),
     });
   };
 
-  const rateChanges = ratesOn ? (data?.rateNewCount ?? 0) + (data?.rateUpdateCount ?? 0) : 0;
-  const importable =
+  const changes =
     (data?.newCount ?? 0) +
     (data?.updateCount ?? 0) +
+    (data?.rateNewCount ?? 0) +
+    (data?.rateUpdateCount ?? 0) +
     (replace ? (data?.removeCount ?? 0) : 0) +
-    rateChanges +
     (finalStt !== undefined ? 1 : 0);
+  // Còn dòng lỗi thì không nhập: giá tổng được chia cho tất cả công đoạn.
+  const canImport =
+    data !== undefined &&
+    price !== null &&
+    !stale &&
+    data.errorCount === 0 &&
+    !data.rateProblem &&
+    changes > 0;
   const finalOptions = (data?.rows ?? [])
     .filter((r) => r.action !== 'Error')
     .map((r) => ({ value: r.stt, label: `${r.stt}. ${r.operationName ?? ''}` }));
@@ -198,23 +150,23 @@ export function useOperationImport(productId: number, onClose: () => void) {
     setFinalStt,
     effectiveDate,
     setEffectiveDate,
+    totalPrice,
+    setTotalPrice,
     submitRates,
     setSubmitRates,
     replace,
     setReplace,
     preview,
-    importOps: { isPending: importOps.isPending || importData.isPending },
+    isImporting: importOps.isPending || importData.isPending,
     data,
-    ratesOn,
     runPreview,
-    reapply,
     handleConfirm,
-    importable,
+    canImport,
     finalOptions,
     // Sửa bảng (DEV-ALL-179)
     rows,
-    checking: edited && (previewData.isPending || stale),
-    checkError: previewData.error?.message,
+    checking,
+    checkError,
     update: (rowNumber: number, patch: Partial<OperationDraftRow>) =>
       change(
         rows.map((r) => (r.rowNumber === rowNumber ? { ...r, ...patch, parseError: null } : r)),
@@ -225,8 +177,6 @@ export function useOperationImport(productId: number, onClose: () => void) {
       if (base) {
         setRows(draftFromPreview(base.rows));
         setEdited(false);
-        setChecked(undefined);
-        setStale(false);
       }
     },
     edited,

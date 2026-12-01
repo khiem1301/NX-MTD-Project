@@ -32,14 +32,12 @@ public sealed record OperationRateDto(int PieceRateId, decimal Rate, DateOnly Ef
 public sealed record SaveOperationDto(
     int ProductId, string OperationCode, string OperationName, short StationSequence, byte? SkillLevel,
     decimal? StandardTimeSec, string? TeamType, bool IsFinalStep, string? GroupName = null,
-    IReadOnlyList<int>? ComponentIds = null, decimal? Rate = null, DateOnly? RateEffectiveDate = null);
+    IReadOnlyList<int>? ComponentIds = null);
 
 public sealed record PieceRateDto(
     int PieceRateId, int OperationId, string OperationCode, string OperationName, int ProductId, string ProductCode,
     decimal Rate, DateOnly EffectiveDate, string Status, DateTime? SubmittedAt, DateTime? ApprovedAt,
     string? ApprovalNote, string? RejectReason);
-
-public sealed record SavePieceRateDto(int OperationId, decimal Rate, DateOnly EffectiveDate);
 
 public sealed record PieceRateQuery : PageQuery
 {
@@ -50,14 +48,35 @@ public sealed record PieceRateQuery : PageQuery
     public string? Status { get; init; }
 }
 
-public sealed record ApprovePieceRateDto(string? Note);
+// ---------- DEV-ALL-215: bảng giá của mã hàng (mọi đơn giá cùng ngày hiệu lực) ----------
 
-/// <summary>Duyệt nhiều đơn giá chờ duyệt một lần (vd. sau khi nhập công đoạn từ Excel).</summary>
-public sealed record SubmitPieceRatesDto(IReadOnlyList<int> Ids);
+public sealed record ProductRateDto(
+    int ProductId, string ProductCode, DateOnly EffectiveDate, string Status, int OperationCount, decimal TotalRate,
+    DateTime? SubmittedAt, DateTime? ApprovedAt, string? ApprovalNote, string? RejectReason);
 
-public sealed record ApproveManyPieceRatesDto(IReadOnlyList<int> Ids, string? Note);
+public sealed record ProductRateQuery : PageQuery
+{
+    public int? ProductId { get; init; }
 
-public sealed record RejectPieceRateDto(string Reason);
+    /// <summary>PascalCase, vd. "PendingApproval".</summary>
+    public string? Status { get; init; }
+}
+
+/// <summary>Đơn giá từng công đoạn của một bảng giá.</summary>
+public sealed record ProductRateItemsQuery
+{
+    public int ProductId { get; init; }
+    public DateOnly EffectiveDate { get; init; }
+    public string Status { get; init; } = string.Empty;
+}
+
+public sealed record SetProductRateDto(int ProductId, decimal TotalPrice, DateOnly EffectiveDate, bool Submit);
+
+public sealed record ProductRateKeyDto(int ProductId, DateOnly EffectiveDate);
+
+public sealed record ApproveProductRateDto(int ProductId, DateOnly EffectiveDate, string? Note);
+
+public sealed record RejectProductRateDto(int ProductId, DateOnly EffectiveDate, string Reason);
 
 /// <summary>Đơn giá hiệu lực đã duyệt tại một ngày: dùng để khóa vào sản lượng / Scrap.</summary>
 public sealed record EffectivePieceRate(int PieceRateId, decimal Rate);
@@ -231,29 +250,44 @@ public sealed record AddOrderLineTeamsDto(IReadOnlyList<int> OrderLineIds, IRead
 /// <param name="ComponentNames">Cột CHI TIẾT tách theo dấu ";"; null = file không có cột (giữ nguyên chi tiết đang gắn).</param>
 /// <param name="IsFinal">Cột CUỐI có đánh x.</param>
 public sealed record OperationExcelRowDto(
-    int RowNumber, int Stt, string? Name, byte? SkillLevel, decimal? StandardTimeSec, string? Equipment, decimal? Rate,
+    int RowNumber, int Stt, string? Name, byte? SkillLevel, decimal? StandardTimeSec, string? Equipment,
     string? ParseError, string? GroupName = null, IReadOnlyList<string>? ComponentNames = null, bool IsFinal = false);
 
 /// <summary>Một sheet quy trình công nghệ trong file (có cột "BƯỚC CÔNG VIỆC" và "TGCT"). Has…Column: có cột tùy chọn (DEV-ALL-116).</summary>
 public sealed record OperationExcelSheetDto(
-    string SheetName, string? ProductText, bool HasRateColumn, IReadOnlyList<OperationExcelRowDto> Rows,
+    string SheetName, string? ProductText, IReadOnlyList<OperationExcelRowDto> Rows,
     bool HasGroupColumn = false, bool HasComponentColumn = false);
 
-/// <summary>Action nhận "New" | "Update" | "Unchanged" | "Error". ChangeNote: nhóm / chi tiết đổi thế nào (DEV-ALL-116).</summary>
+/// <summary>
+/// Action nhận "New" | "Update" | "Unchanged" | "Error". ChangeNote: nhóm / chi tiết đổi thế nào (DEV-ALL-116). DEV-ALL-213:
+/// ConvertedTime = TGQĐ (TGCT × hệ số bậc); Rate = phần của giá tổng, null khi chưa nhập giá tổng hoặc còn dòng lỗi.
+/// </summary>
 public sealed record OperationImportRowDto(
     int RowNumber, int Stt, string OperationCode, string? OperationName, byte? SkillLevel, decimal? StandardTimeSec,
-    string? Equipment, decimal? Rate, string Action, string? Error, string RateAction = "None", string? RateNote = null,
+    string? Equipment, decimal? ConvertedTime, decimal? Rate, string Action, string? Error, string RateAction = "None", string? RateNote = null,
     string? GroupName = null, IReadOnlyList<string>? ComponentNames = null, string? ChangeNote = null,
     string? Warning = null);
 
+/// <param name="SkillFactors">Hệ số TGQĐ đang áp dụng, để Kế toán đối chiếu.</param>
+/// <param name="RateSum">Tổng đơn giá đã chia (sau làm tròn từng dòng); null khi chưa chia.</param>
+/// <param name="OutsideFile">DEV-ALL-215: công đoạn đang dùng không có trong file, cũng được chia giá tổng.</param>
+/// <param name="RateProblem">Lý do chưa đặt được bảng giá mới (không nhập được).</param>
 /// <param name="FinalSttInFile">STT của dòng đánh x ở cột CUỐI (DEV-ALL-116), để màn hình chọn sẵn công đoạn cuối.</param>
 public sealed record OperationImportPreviewDto(
     string SheetName, IReadOnlyList<string> SheetNames, string? ProductText, int NewCount, int UpdateCount,
-    int UnchangedCount, int ErrorCount, bool ProductHasFinalStep, bool HasRateColumn, int RateNewCount,
+    int UnchangedCount, int ErrorCount, bool ProductHasFinalStep, int RateNewCount,
     int RateUpdateCount, int RateUnchangedCount, int RateSkippedCount, IReadOnlyList<OperationImportRowDto> Rows,
+    IReadOnlyList<SkillFactorDto> SkillFactors, decimal TotalConvertedTime, decimal? RateSum,
     bool HasGroupColumn = false, bool HasComponentColumn = false, int? FinalSttInFile = null,
-    int RemoveCount = 0, IReadOnlyList<string>? Removed = null, IReadOnlyList<string>? Blocked = null, int WarningCount = 0);
+    int RemoveCount = 0, IReadOnlyList<string>? Removed = null, IReadOnlyList<string>? Blocked = null, int WarningCount = 0,
+    IReadOnlyList<string>? OutsideFile = null, string? RateProblem = null);
 
 public sealed record OperationImportResultDto(
-    int Created, int Updated, int Unchanged, int Skipped, int RateCreated, int RateUpdated, int RateUnchanged, int RateSkipped,
+    int Created, int Updated, int Unchanged, int RateCreated, int RateUpdated, int RateUnchanged, int RateSkipped,
     int Removed = 0);
+
+// ================= DEV-ALL-213: hệ số quy đổi TGQĐ theo bậc (Admin cấu hình) =================
+
+public sealed record SkillFactorDto(byte SkillLevel, decimal Factor);
+
+public sealed record SkillFactorsDto(IReadOnlyList<SkillFactorDto> Factors);

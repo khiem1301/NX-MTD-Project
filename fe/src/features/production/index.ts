@@ -4,6 +4,7 @@ export { MyDefectsPage } from './pages/MyDefectsPage';
 export { OperationAssignmentsPage } from './pages/OperationAssignmentsPage';
 export { OrderLineTeamsPage } from './pages/OrderLineTeamsPage';
 export { OperationsPage } from './pages/OperationsPage';
+export { SkillFactorsPage } from './pages/SkillFactorsPage';
 export { ManagerOutputPage } from './pages/ManagerOutputPage';
 export { OutputEntryPage } from './pages/OutputEntryPage';
 export { AdminPieceRatesPage } from './pages/AdminPieceRatesPage';

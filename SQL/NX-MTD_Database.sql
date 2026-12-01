@@ -3040,6 +3040,7 @@ INSERT dbo.SystemSetting (SettingKey, SettingValue, Description) VALUES
  ('LUNCH_START_TIME',          N'11:30', N'Bắt đầu nghỉ trưa'),
  ('LUNCH_END_TIME',            N'12:30', N'Kết thúc nghỉ trưa'),
  ('DUPLICATE_PUNCH_MINUTES',   N'10',    N'Lượt quẹt cách lượt trước dưới số phút này là máy đọc lặp, bỏ qua'),
+ ('TGQD_SKILL_FACTORS',        N'1=1;2=1.07;3=1.14;4=1.21', N'Hệ số quy đổi TGQĐ theo bậc thợ khi nhập công đoạn từ Excel'),
  ('SUNDAY_PAY_MULTIPLIER',     N'2',     N'Đi làm Chủ nhật được x2 lương (xưởng xác nhận 16/10)'),
  ('WORKDAY_STANDARD_HOURS',    N'8',     N'Số giờ tối thiểu để ghi 1 công nguyên ngày (TongGioTrongCaLamViec ca Hành Chính)'),
  ('LEADER_ABSENT_CHECK_TIME',   N'08:00', N'Sau giờ này tổ trưởng chưa có giờ vào thì tổ phó thay thao tác (vw_TeamActingLeader)'),

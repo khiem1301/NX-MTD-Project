@@ -847,6 +847,8 @@ Dùng thống nhất ở tên bảng, entity, API, type FE, scope commit.
 | Màu áo dùng nhóm bìa (kèm vải, lấy từ định mức); dạng bìa = các màu dùng chung một bộ nhóm bìa | `ProductMarkerFabric` | nằm trong định mức mã hàng (`products/{id}/spec`) |
 | Chia dòng đơn (mã hàng × màu × size) cho tổ may | `OrderLineTeam` | `order-line-teams` |
 | Nhóm công đoạn (công đoạn to) của mã hàng | `OperationGroup` | `operation-groups` |
+| Hệ số quy đổi TGQĐ theo bậc (TGQĐ = TGCT × hệ số) | `SkillFactor` (`ConvertedTime` = TGQĐ) | `skill-factors` |
+| Bảng giá công đoạn của mã hàng (mọi đơn giá cùng ngày hiệu lực), đặt và duyệt cả mã hàng | `ProductRate` (lưu ở `PieceRate`) | `product-rates` |
 
 > Bổ sung thuật ngữ mới vào bảng này trước khi code.
 

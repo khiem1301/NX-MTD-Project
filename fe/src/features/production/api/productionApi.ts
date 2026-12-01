@@ -24,6 +24,7 @@ import type {
   OperationImportParams,
   OperationImportPreview,
   OperationImportResult,
+  SkillFactors,
   OperationAssignment,
   OrderLineTeamParams,
   OrderLineTeamRow,
@@ -41,7 +42,13 @@ import type {
   QcRole,
   SaveOperationPayload,
   SaveOutputPayload,
-  SavePieceRatePayload,
+  ApproveProductRatePayload,
+  ProductRate,
+  ProductRateItemsQuery,
+  ProductRateKey,
+  ProductRateQuery,
+  RejectProductRatePayload,
+  SetProductRatePayload,
   UpdateQcBatchPayload,
 } from '../types';
 
@@ -70,7 +77,7 @@ export const productionApi = {
   previewOperationImport: (
     role: OperationRole,
     file: File,
-    params: Pick<OperationImportParams, 'productId' | 'sheetName' | 'effectiveDate' | 'replace'>,
+    params: Pick<OperationImportParams, 'productId' | 'sheetName'>,
   ) => post<OperationImportPreview>(P.operationImportPreview(role), asFormData(file), params),
   importOperations: (role: OperationRole, file: File, params: OperationImportParams) =>
     post<OperationImportResult>(P.operationImport(role), asFormData(file), params),
@@ -78,13 +85,15 @@ export const productionApi = {
   previewOperationImportData: (
     role: OperationRole,
     body: OperationExcelSheetBody,
-    params: Pick<OperationImportParams, 'productId' | 'effectiveDate' | 'replace'>,
+    params: Pick<OperationImportParams, 'productId' | 'effectiveDate' | 'replace' | 'totalPrice'>,
   ) => post<OperationImportPreview>(P.operationImportPreviewData(role), body, params),
   importOperationsData: (
     role: OperationRole,
     body: OperationExcelSheetBody,
     params: OperationImportParams,
   ) => post<OperationImportResult>(P.operationImportData(role), body, params),
+  getSkillFactors: () => get<SkillFactors>(P.skillFactors),
+  saveSkillFactors: (body: SkillFactors) => put<SkillFactors>(P.skillFactors, body),
   createOperation: (role: OperationRole, body: SaveOperationPayload) =>
     post<number>(P.operations(role), body),
   updateOperation: (role: OperationRole, id: number, body: SaveOperationPayload) =>
@@ -106,14 +115,15 @@ export const productionApi = {
   // ---------- KI-01: đơn giá ----------
   listPieceRates: (role: PieceRateRole, query: PieceRateQuery) =>
     get<Paginated<PieceRate>>(P.pieceRates(role), query),
-  createPieceRate: (body: SavePieceRatePayload) => post<number>(P.pieceRates('accountant'), body),
-  updatePieceRate: (id: number, body: SavePieceRatePayload) => put<void>(P.pieceRate(id), body),
-  submitPieceRates: (ids: number[]) => post<number>(P.pieceRateSubmitMany, { ids }),
-  submitPieceRate: (id: number) => post<void>(P.pieceRateSubmit(id)),
-  approvePieceRate: (id: number, note?: string) => post<void>(P.pieceRateApprove(id), { note }),
-  approveManyPieceRates: (ids: number[], note?: string) =>
-    post<number>(P.pieceRateApproveMany, { ids, note }),
-  rejectPieceRate: (id: number, reason: string) => post<void>(P.pieceRateReject(id), { reason }),
+  // ---------- DEV-ALL-215: bảng giá theo mã hàng ----------
+  listProductRates: (role: PieceRateRole, query: ProductRateQuery) =>
+    get<Paginated<ProductRate>>(P.productRates(role), query),
+  listProductRateItems: (role: PieceRateRole, query: ProductRateItemsQuery) =>
+    get<PieceRate[]>(P.productRateItems(role), query),
+  setProductRate: (body: SetProductRatePayload) => put<void>(P.productRates('accountant'), body),
+  submitProductRate: (body: ProductRateKey) => post<void>(P.productRateSubmit, body),
+  approveProductRate: (body: ApproveProductRatePayload) => post<void>(P.productRateApprove, body),
+  rejectProductRate: (body: RejectProductRatePayload) => post<void>(P.productRateReject, body),
 
   // ---------- KI-03: phân công (tổ trưởng / tổ phó) ----------
   listOrderLineTeams: (params: OrderLineTeamParams) =>

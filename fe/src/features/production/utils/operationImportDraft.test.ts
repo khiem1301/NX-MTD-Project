@@ -9,6 +9,7 @@ const row = (patch: Partial<OperationImportRow>): OperationImportRow => ({
   skillLevel: 2,
   standardTimeSec: 18,
   equipment: null,
+  convertedTime: null,
   rate: null,
   action: 'New',
   error: null,
@@ -42,7 +43,6 @@ describe('sheetBodyOf / blankDraftRow', () => {
   const base = {
     sheetName: 'Công đoạn',
     productText: 'AO01',
-    hasRateColumn: true,
     hasGroupColumn: false,
     hasComponentColumn: true,
   } as OperationImportPreview;
@@ -51,7 +51,6 @@ describe('sheetBodyOf / blankDraftRow', () => {
     const body = sheetBodyOf(base, draftFromPreview([row({})]));
     expect(body).toMatchObject({
       sheetName: 'Công đoạn',
-      hasRateColumn: true,
       hasComponentColumn: true,
     });
     expect(body.rows[0]?.isFinal).toBe(false);

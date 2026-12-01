@@ -1,6 +1,6 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
 import type { DefectReason, ShiftCode, ShiftFilter } from '../types';
-import { OPERATIONS_TEXT, PIECE_RATES_TEXT } from './operationText';
+import { OPERATIONS_TEXT, PIECE_RATES_TEXT, PRODUCT_RATES_TEXT } from './operationText';
 import { ORDER_LINE_TEAMS_TEXT, ASSIGNMENTS_TEXT } from './assignmentText';
 import { OUTPUT_TEXT, QC_TEXT } from './outputText';
 import { DEFECTS_TEXT, REPLACEMENT_TEXT, MY_DEFECTS_TEXT } from './defectText';
@@ -51,6 +51,7 @@ export const PRODUCTION_TEXT = {
   selectFirst: 'Chọn đơn hàng trước.',
   operations: OPERATIONS_TEXT,
   pieceRates: PIECE_RATES_TEXT,
+  productRates: PRODUCT_RATES_TEXT,
   orderLineTeams: ORDER_LINE_TEAMS_TEXT,
   assignments: ASSIGNMENTS_TEXT,
   output: OUTPUT_TEXT,

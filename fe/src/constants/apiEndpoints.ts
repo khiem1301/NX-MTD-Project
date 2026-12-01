@@ -292,6 +292,8 @@ export const API = {
     operationImportPreview: (role: 'accountant' | 'admin') =>
       v1(`${role}/operations/import/preview`),
     operationImport: (role: 'accountant' | 'admin') => v1(`${role}/operations/import`),
+    /** DEV-ALL-213: hệ số quy đổi TGQĐ theo bậc, chỉ Admin. */
+    skillFactors: v1('admin/skill-factors'),
     /** Xem trước / nhập từ bảng công đoạn đã sửa trên popup (body JSON). */
     operationImportPreviewData: (role: 'accountant' | 'admin') =>
       v1(`${role}/operations/import/preview-data`),
@@ -307,12 +309,12 @@ export const API = {
     operationGroupMembers: (role: 'accountant' | 'admin') =>
       v1(`${role}/operation-groups/operations`),
     pieceRates: (role: 'accountant' | 'admin') => v1(`${role}/piece-rates`),
-    pieceRate: (id: number) => v1(`accountant/piece-rates/${id}`),
-    pieceRateSubmit: (id: number) => v1(`accountant/piece-rates/${id}/submit`),
-    pieceRateSubmitMany: v1('accountant/piece-rates/submit-many'),
-    pieceRateApprove: (id: number) => v1(`admin/piece-rates/${id}/approve`),
-    pieceRateApproveMany: v1('admin/piece-rates/approve-many'),
-    pieceRateReject: (id: number) => v1(`admin/piece-rates/${id}/reject`),
+    /** DEV-ALL-215: bảng giá theo mã hàng. */
+    productRates: (role: 'accountant' | 'admin') => v1(`${role}/product-rates`),
+    productRateItems: (role: 'accountant' | 'admin') => v1(`${role}/product-rates/items`),
+    productRateSubmit: v1('accountant/product-rates/submit'),
+    productRateApprove: v1('admin/product-rates/approve'),
+    productRateReject: v1('admin/product-rates/reject'),
     assignments: v1('team-leader/operation-assignments'),
     assignmentsBulk: v1('team-leader/operation-assignments/bulk'),
     assignmentOperations: v1('team-leader/operation-assignments/operations'),

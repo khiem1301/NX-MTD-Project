@@ -4,7 +4,6 @@ import type { Operation, OperationGroup } from '../types';
 import { OperationsPage } from './OperationsPage';
 
 const mockSetGroup = jest.fn();
-const mockSubmitRates = jest.fn();
 const mockCreateGroup = jest.fn();
 const mockRename = jest.fn();
 const mockDelete = jest.fn();
@@ -33,10 +32,6 @@ let mockOperations: Operation[] = [];
 let mockGroups: OperationGroup[] = [];
 
 jest.mock('../hooks/useOperationRole', () => ({ useOperationRole: () => mockRole }));
-jest.mock('../hooks/usePieceRates', () => ({
-  useSubmitPieceRate: () => ({ mutate: jest.fn() }),
-  useSubmitPieceRates: () => ({ mutate: mockSubmitRates, isPending: false }),
-}));
 jest.mock('../hooks/useOperations', () => ({
   useOperations: () => ({ data: mockOperations, isSuccess: true, isFetching: false, error: null }),
   useOperationGroups: () => ({ data: mockGroups, isLoading: false, error: null }),
@@ -58,7 +53,9 @@ jest.mock('../components/ProductSelect', () => ({
     <button onClick={() => onChange(1)}>chọn mã</button>
   ),
 }));
-jest.mock('../components/PieceRateFormModal', () => ({ PieceRateFormModal: () => null }));
+jest.mock('../components/ProductRatePanel', () => ({
+  ProductRatePanel: () => <div>khung đơn giá mã hàng</div>,
+}));
 jest.mock('../components/PieceRateHistory', () => ({ PieceRateHistoryModal: () => null }));
 jest.mock('../components/OperationImportModal', () => ({
   OperationImportModal: () => <div>hộp thoại nhập excel</div>,
@@ -88,9 +85,7 @@ describe('OperationsPage', () => {
   });
 
   beforeEach(() => {
-    [mockSetGroup, mockSubmitRates, mockCreateGroup, mockRename, mockDelete].forEach((m) =>
-      m.mockReset(),
-    );
+    [mockSetGroup, mockCreateGroup, mockRename, mockDelete].forEach((m) => m.mockReset());
     mockRole = 'accountant';
     mockOperations = [
       op(1, { operationGroupId: 10, groupName: 'May tay' }),
@@ -180,46 +175,6 @@ describe('OperationsPage', () => {
     });
   });
 
-  describe('gửi duyệt đơn giá Nháp', () => {
-    const draft = (pieceRateId: number) =>
-      ({
-        pieceRateId,
-        rate: 200,
-        effectiveDate: '2026-11-10',
-        status: 'Draft',
-        rejectReason: null,
-      }) as Operation['nextRate'];
-
-    it('Kế toán: chỉ gửi đơn giá Nháp của các dòng đã tích', async () => {
-      mockOperations = [op(1, { nextRate: draft(11) }), op(2, { nextRate: draft(12) }), op(3)];
-      open();
-      tick('Công đoạn 1');
-      tick('Công đoạn 3');
-
-      fireEvent.click(screen.getByRole('button', { name: 'Gửi duyệt 1 đơn giá Nháp' }));
-      fireEvent.click(await screen.findByRole('button', { name: /Xác nhận|Đồng ý|OK/ }));
-
-      // Nút xác nhận gọi onOk không đồng bộ: máy chậm thì kiểm ngay sau khi bấm sẽ thấy 0 lần gọi.
-      await waitFor(() => expect(mockSubmitRates).toHaveBeenCalledWith([11], expect.anything()));
-    });
-
-    it('dòng đã tích không có Nháp thì không hiện nút', () => {
-      open();
-      tick('Công đoạn 2');
-
-      expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).not.toBeInTheDocument();
-    });
-
-    it('Admin không tích được dòng nên không có nút gửi duyệt hàng loạt (DEV-ALL-117)', () => {
-      mockRole = 'admin';
-      mockOperations = [op(1, { nextRate: draft(11) })];
-      open();
-
-      expect(within(rowOf('Công đoạn 1')).queryByRole('checkbox')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).not.toBeInTheDocument();
-    });
-  });
-
   it('chưa chọn mã hàng thì khóa các nút thao tác', () => {
     render(<OperationsPage />);
 
@@ -229,12 +184,20 @@ describe('OperationsPage', () => {
   });
 
   describe('quyền đơn giá', () => {
-    it('Kế toán có nút đặt đơn giá', () => {
+    it('Kế toán đặt giá ở khung đơn giá mã hàng, không đặt trên từng công đoạn (DEV-ALL-215)', () => {
       open();
 
+      expect(screen.getByText('khung đơn giá mã hàng')).toBeInTheDocument();
       expect(
-        within(rowOf('Công đoạn 2')).getByRole('button', { name: 'Đặt đơn giá' }),
-      ).toBeInTheDocument();
+        within(rowOf('Công đoạn 2')).queryByRole('button', { name: /đơn giá|Gửi duyệt/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('Admin không thấy khung đặt giá mã hàng', () => {
+      mockRole = 'admin';
+      open();
+
+      expect(screen.queryByText('khung đơn giá mã hàng')).not.toBeInTheDocument();
     });
 
     it('Admin chỉ xem: không có nút đặt / gửi duyệt đơn giá, sửa, ngừng dùng, nhưng vẫn xem được (DEV-ALL-117)', () => {
