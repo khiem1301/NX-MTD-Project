@@ -66,7 +66,7 @@ public class OperationAssignmentServiceTests : ProductionTestBase
         _sut = new OperationAssignmentService(Uow, Guard(), Clock, Rates());
     }
 
-    private IPieceRateService Rates() => new PieceRateService(Uow, Audit, Notifier, Clock);
+    private IPieceRateService Rates() => new PieceRateService(Uow);
 
     private Operation Op(int id, string code = "OP10", int productId = 1, string status = OperationStatuses.Active, bool hasRate = true)
     {

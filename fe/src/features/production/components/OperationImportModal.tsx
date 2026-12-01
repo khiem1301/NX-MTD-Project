@@ -1,19 +1,19 @@
-import { Alert, Button, Modal, Select, Space, Table, Typography } from 'antd';
+import { Alert, Button, Flex, Modal, Table, Typography } from 'antd';
 import { PlusOutlined, UndoOutlined } from '@ant-design/icons';
+import { HintTip } from '@/components/common/HintTip';
 import { ImportFileBar } from '@/components/common/ImportFileBar';
 import { ImportTemplateLink } from '@/components/common/ImportTemplateLink';
+import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { ReplaceImportOption } from '@/components/common/ReplaceImportOption';
 import { MESSAGES } from '@/constants/messages';
-import { fill } from '@/utils/format';
 import { PRODUCTION_TEXT } from '../constants';
-import type { OperationDraftRow } from '../utils/operationImportDraft';
-import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { useOperationImport } from '../hooks/useOperationImport';
-import { useProductComponents } from '@/hooks/useOrderLookups';
+import { usePanelComponentOptions } from '../hooks/usePanelComponentOptions';
+import type { OperationDraftRow } from '../utils/operationImportDraft';
 import { operationImportEditColumns } from './operationImportEditColumns';
-import { OperationImportRateOptions } from './OperationImportRateOptions';
+import { OperationImportIssues } from './OperationImportIssues';
+import { OperationImportOptions } from './OperationImportOptions';
 import { OperationImportSummary } from './OperationImportSummary';
-import { HintTip } from '@/components/common/HintTip';
 
 type Props = {
   open: boolean;
@@ -24,87 +24,57 @@ type Props = {
 
 const text = PRODUCTION_TEXT.operations.import;
 
+/** Chiều cao vùng cuộn của bảng xem trước. */
+const TABLE_SCROLL_Y = 360;
+
 /**
  * KI-01 (UC25) — Kế toán nhập công đoạn của một mã hàng từ file Excel quy trình công nghệ (DEV-ALL-117: Admin không nhập): chọn
- * file là xem trước ngay (thêm mới / cập nhật / không đổi / lỗi), chọn sheet nếu file có nhiều bảng, chọn công đoạn cuối (chọn
- * sẵn theo cột CUỐI). Cột TIỀN được đọc thành đơn giá công đoạn hiệu lực từ ngày chọn (Nháp, hoặc gửi Admin duyệt luôn).
- * DEV-ALL-116: cột NHÓM CÔNG ĐOẠN, CHI TIẾT (tùy chọn) được nhập kèm.
- * DEV-ALL-179: bảng xem trước sửa được từng ô (STT, tên, bậc, TGCT, thiết bị, nhóm, chi tiết, TIỀN), thêm / xóa dòng; máy chủ kiểm lại
- * sau mỗi lần sửa. Chưa sửa gì thì nhập thẳng từ file.
- * Trang chỉ gắn hộp thoại khi đang mở nên state tự reset mỗi lần mở.
+ * file là xem trước ngay. DEV-ALL-116: cột NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI (tùy chọn) được nhập kèm. DEV-ALL-213: không đọc cột
+ * TIỀN; Kế toán nhập giá tổng, máy chủ chia thành đơn giá từng công đoạn. DEV-ALL-179: bảng sửa được, thêm / xóa dòng; máy chủ
+ * kiểm lại sau mỗi lần sửa. Trang chỉ gắn hộp thoại khi đang mở nên state tự reset mỗi lần mở.
  */
 export function OperationImportModal({ open, productId, productLabel, onClose }: Props) {
-  const {
-    file,
-    setFile,
-    finalStt,
-    setFinalStt,
-    effectiveDate,
-    setEffectiveDate,
-    submitRates,
-    setSubmitRates,
-    replace,
-    setReplace,
-    preview,
-    importOps,
-    data,
-    ratesOn,
-    runPreview,
-    reapply,
-    handleConfirm,
-    importable,
-    finalOptions,
-    rows,
-    checking,
-    checkError,
-    update,
-    remove,
-    add,
-    reset,
-    edited,
-  } = useOperationImport(productId, onClose);
-  // Chi tiết vải (PANEL) của mã hàng trong DB để chọn ở cột Chi tiết; chi tiết phụ liệu (TRIM) không gắn được vào công đoạn.
-  const productComponents = useProductComponents(open ? productId : undefined);
-  const componentOptions = (productComponents.data ?? [])
-    .filter((c) => c.componentType === 'Panel')
-    .map((c) => ({ value: c.componentName, label: c.componentName }));
+  const state = useOperationImport(productId, onClose);
+  const componentOptions = usePanelComponentOptions(open ? productId : undefined);
+  const { data, file, preview, isImporting } = state;
 
   return (
     <Modal
       open={open}
-      width={MODAL_WIDTH.lg}
-      title={`${text.title} — ${productLabel}`}
+      width={MODAL_WIDTH.xl}
+      style={{ top: 24 }}
+      title={
+        <Flex gap={8} align="center">
+          {`${text.title} — ${productLabel}`}
+          <HintTip text={text.hint} />
+        </Flex>
+      }
       okText={text.confirm}
       cancelText={MESSAGES.common.cancel}
-      okButtonProps={{
-        disabled: !data || importable === 0 || checking,
-        loading: importOps.isPending,
-      }}
-      onOk={handleConfirm}
+      okButtonProps={{ disabled: !state.canImport, loading: isImporting }}
+      onOk={state.handleConfirm}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <HintTip text={text.hint} />
-        <ReplaceImportOption
-          checked={replace}
-          onChange={setReplace}
-          disabled={preview.isPending || importOps.isPending}
-          removed={data?.removed}
-          blocked={data?.blocked}
-          unit="công đoạn"
-        />
-
+      <Flex vertical gap={8}>
         <ImportFileBar
           fileName={file?.name}
           emptyText={text.chooseFile}
           hint={text.chooseFileHint}
           loading={preview.isPending}
           onPick={(nextFile) => {
-            setFile(nextFile);
-            runPreview(nextFile, { sheetName: undefined });
+            state.setFile(nextFile);
+            state.runPreview(nextFile);
           }}
           extra={<ImportTemplateLink kind="operations" productId={productId} />}
+        />
+        <ReplaceImportOption
+          checked={state.replace}
+          onChange={state.setReplace}
+          disabled={preview.isPending || isImporting}
+          removed={data?.removed}
+          blocked={data?.blocked}
+          unit="công đoạn"
         />
 
         {preview.error && <Alert type="error" showIcon message={preview.error.message} />}
@@ -112,95 +82,59 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
         {data && file && (
           <>
             {data.productText && (
-              <Alert
-                type="info"
-                showIcon
-                message={`${text.productInFile}: ${data.productText}`}
-                description={text.productCheck}
-              />
-            )}
-
-            <Space wrap size={24}>
-              {data.sheetNames.length > 1 && (
-                <Space>
-                  <span>{text.sheet}</span>
-                  <Select
-                    style={{ width: 220 }}
-                    value={data.sheetName}
-                    options={data.sheetNames.map((s) => ({ value: s, label: s }))}
-                    onChange={(sheetName) => runPreview(file, { sheetName })}
-                  />
-                </Space>
-              )}
-              <Space>
-                <span>{text.finalStep}</span>
-                <Select
-                  allowClear
-                  showSearch
-                  optionFilterProp="label"
-                  style={{ width: 340 }}
-                  placeholder={
-                    data.productHasFinalStep ? text.finalStepHasOne : text.finalStepPlaceholder
-                  }
-                  disabled={data.productHasFinalStep}
-                  value={finalStt}
-                  options={finalOptions}
-                  onChange={(v) => setFinalStt(v)}
-                />
-              </Space>
-            </Space>
-
-            <OperationImportRateOptions
-              data={data}
-              effectiveDate={effectiveDate}
-              submitRates={submitRates}
-              onEffectiveDateChange={(date) => {
-                setEffectiveDate(date);
-                reapply({ date });
-              }}
-              onSubmitRatesChange={setSubmitRates}
-            />
-
-            <OperationImportSummary data={data} ratesOn={ratesOn} />
-
-            {data.warningCount > 0 && (
-              <Alert
-                type="warning"
-                showIcon
-                message={fill(text.componentWarning, data.warningCount)}
-              />
-            )}
-
-            {checkError && <Alert type="error" showIcon message={checkError} />}
-            <Space wrap>
               <Typography.Text type="secondary">
-                {checking ? text.checking : text.editHint}
+                {`${text.productInFile}: ${data.productText}`}
               </Typography.Text>
-              {edited && (
-                <Button size="small" icon={<UndoOutlined />} onClick={reset}>
-                  {text.resetEdits}
-                </Button>
-              )}
-            </Space>
+            )}
+            <OperationImportOptions
+              data={data}
+              totalPrice={state.totalPrice}
+              effectiveDate={state.effectiveDate}
+              submitRates={state.submitRates}
+              finalStt={state.finalStt}
+              finalOptions={state.finalOptions}
+              onSheetChange={(sheetName) => state.runPreview(file, sheetName)}
+              onFinalSttChange={state.setFinalStt}
+              onTotalPriceChange={state.setTotalPrice}
+              onEffectiveDateChange={state.setEffectiveDate}
+              onSubmitRatesChange={state.setSubmitRates}
+            />
+            <OperationImportSummary data={data} />
+            <OperationImportIssues data={data} checkError={state.checkError} />
             <Table<OperationDraftRow>
               rowKey="rowNumber"
               size="small"
               pagination={false}
-              columns={operationImportEditColumns({ data, update, remove, componentOptions })}
-              dataSource={rows}
-              scroll={{ x: 'max-content', y: 360 }}
+              columns={operationImportEditColumns({
+                data,
+                update: state.update,
+                remove: state.remove,
+                componentOptions,
+              })}
+              dataSource={state.rows}
+              scroll={{ x: 'max-content', y: TABLE_SCROLL_Y }}
               onRow={(r) => {
                 const failed =
                   data.rows.find((x) => x.rowNumber === r.rowNumber)?.action === 'Error';
                 return { style: failed ? { background: 'var(--ant-color-error-bg)' } : undefined };
               }}
             />
-            <Button icon={<PlusOutlined />} size="small" onClick={add}>
-              {text.addRow}
-            </Button>
+            <Flex gap={12} align="center" wrap>
+              <Button icon={<PlusOutlined />} size="small" onClick={state.add}>
+                {text.addRow}
+              </Button>
+              {state.edited && (
+                <Button size="small" icon={<UndoOutlined />} onClick={state.reset}>
+                  {text.resetEdits}
+                </Button>
+              )}
+              {state.checking && (
+                <Typography.Text type="secondary">{text.checking}</Typography.Text>
+              )}
+            </Flex>
           </>
         )}
-      </Space>
+      </Flex>
     </Modal>
   );
 }

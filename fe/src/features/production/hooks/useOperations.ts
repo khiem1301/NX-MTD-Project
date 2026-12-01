@@ -40,16 +40,8 @@ export const useSaveOperation = (id: number | null) => {
 export const usePreviewOperationImport = () => {
   const role = useOperationRole();
   return useApiMutation(
-    ({
-      file,
-      ...params
-    }: {
-      file: File;
-      productId: number;
-      sheetName?: string;
-      effectiveDate?: string;
-      replace?: boolean;
-    }) => productionApi.previewOperationImport(role, file, params),
+    ({ file, ...params }: { file: File; productId: number; sheetName?: string }) =>
+      productionApi.previewOperationImport(role, file, params),
     { invalidate: [] },
   );
 };
@@ -66,6 +58,7 @@ export const usePreviewOperationImportData = () => {
       productId: number;
       effectiveDate?: string;
       replace?: boolean;
+      totalPrice?: number;
     }) => productionApi.previewOperationImportData(role, body, params),
     { invalidate: [] },
   );

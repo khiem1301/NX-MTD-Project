@@ -99,14 +99,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: 'attendance-meals',
     label: 'Chấm công & suất ăn',
     icon: <ClockCircleOutlined />,
-    entries: [
-      'attendance',
-      'team-attendance',
-      'team-meal',
-      'my-meal',
-      'meal-summary',
-      'meal-settings',
-    ],
+    entries: ['attendance', 'team-attendance', 'team-meal', 'my-meal', 'meal-summary'],
   },
   {
     key: 'finance',
@@ -147,7 +140,15 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: 'system',
     label: 'Hệ thống',
     icon: <SettingOutlined />,
-    entries: ['audit-logs', 'notifications', 'profile'],
+    // DEV-ALL-214: mọi màn cấu hình hệ số, thông số nằm ở nhóm này.
+    entries: [
+      'skill-factors',
+      'grade-levels',
+      'meal-settings',
+      'audit-logs',
+      'notifications',
+      'profile',
+    ],
   },
 ];
 

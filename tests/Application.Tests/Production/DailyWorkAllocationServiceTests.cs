@@ -75,7 +75,7 @@ public class DailyWorkAllocationServiceTests
     }
 
     private DailyWorkAllocationService Service() =>
-        new(_uow, _notifier, _locks, _clock, new PieceRateService(_uow, _audit, _notifier, _clock));
+        new(_uow, _notifier, _locks, _clock, new PieceRateService(_uow));
 
     private List<WorkAllocation> CaptureAdds()
     {

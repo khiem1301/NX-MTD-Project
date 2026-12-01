@@ -11,7 +11,7 @@ type OperationPageActionsProps = {
   onAdd: () => void;
 };
 
-/** Các nút đầu màn công đoạn, chỉ dùng được khi đã chọn mã hàng. */
+/** Các nút đầu màn công đoạn của Kế toán, chỉ dùng được khi đã chọn mã hàng. */
 export function OperationPageActions({
   disabled,
   onManageGroups,

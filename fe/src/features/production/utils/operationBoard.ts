@@ -80,11 +80,3 @@ export const nextOperationDefaults = (operations: readonly Operation[]) => {
   const stationSequence = Math.max(0, ...operations.map((o) => o.stationSequence)) + 1;
   return { stationSequence, operationCode: `OP${String(stationSequence).padStart(2, '0')}` };
 };
-
-/** Đơn giá Nháp của các công đoạn đang dùng đã tích, để gửi duyệt một lần. */
-export const draftRateIdsOf = (operations: readonly Operation[], selected: readonly number[]) =>
-  operations.flatMap((o) =>
-    selected.includes(o.operationId) && o.status === 'Active' && o.nextRate?.status === 'Draft'
-      ? [o.nextRate.pieceRateId]
-      : [],
-  );

@@ -22,7 +22,7 @@ import { LevelHistoryModal } from './LevelHistoryModal';
 import { HintTip } from '@/components/common/HintTip';
 
 /** Admin: bậc thợ và mức tiền bậc trong một bảng (mỗi dòng một bậc). Thêm bậc kèm luôn mức tiền đầu tiên. */
-export function GradeSetupTab() {
+export function GradeLevelTable() {
   const codes = useGradeCodes();
   const levels = useGradeLevels();
   const update = useUpdateGradeCode();

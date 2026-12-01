@@ -11,7 +11,7 @@ namespace NX_MTD.Infrastructure.Excel;
 /// Đọc file Excel quy trình công nghệ của mã hàng (KI-01). Mỗi sheet đang hiển thị có dòng tiêu đề chứa
 /// "BƯỚC CÔNG VIỆC" và "TGCT" (trong 25 dòng đầu) là một bảng công đoạn:
 /// <list type="bullet">
-/// <item>Cột nhận theo TÊN: STT, BƯỚC CÔNG VIỆC, BẬC, TGCT (thời gian chuẩn, giây), THIẾT BỊ. Cột TIỀN / TGQĐ không đọc.</item>
+/// <item>Cột nhận theo TÊN: STT, BƯỚC CÔNG VIỆC, BẬC, TGCT (thời gian chuẩn, giây), THIẾT BỊ. Cột TIỀN / TGQĐ không đọc (DEV-ALL-213: đơn giá chia từ giá tổng).</item>
 /// <item>Dòng công đoạn: có STT là số nguyên dương và có tên. Dòng chỉ có STT (chỗ trống) bị bỏ qua; dòng không có STT
 /// (tiêu đề nhóm "LÀ", "CHUYÊN DÙNG", dòng tổng...) cũng bỏ qua, và dòng tên "Dự phòng" cũng vậy.</item>
 /// <item>Đọc giá trị đã tính sẵn trong ô (bỏ công thức khi mở file, xem <see cref="XlsxWorkbookLoader"/>).</item>
@@ -24,7 +24,7 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
 
     /// <param name="GroupCol">DEV-ALL-116: cột tùy chọn NHÓM CÔNG ĐOẠN; CHI TIẾT (các chi tiết cách nhau dấu ;); CUỐI (đánh x). 0 = không có.</param>
     private sealed record Layout(
-        int HeaderRow, int SttCol, int NameCol, int SkillCol, int TimeCol, int EquipmentCol, int RateCol,
+        int HeaderRow, int SttCol, int NameCol, int SkillCol, int TimeCol, int EquipmentCol,
         int GroupCol, int ComponentCol, int FinalCol);
 
     public IReadOnlyList<OperationExcelSheetDto> Parse(Stream stream)
@@ -41,7 +41,7 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
             var layout = FindLayout(sheet);
             if (layout is null) continue;
             sheets.Add(new OperationExcelSheetDto(
-                sheet.Name, FindProductText(sheet, layout.HeaderRow), layout.RateCol != 0, ReadRows(sheet, layout),
+                sheet.Name, FindProductText(sheet, layout.HeaderRow), ReadRows(sheet, layout),
                 layout.GroupCol != 0, layout.ComponentCol != 0));
         }
 
@@ -57,7 +57,7 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
         var lastCol = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
         for (var r = 1; r <= Math.Min(MaxHeaderSearchRows, lastRow); r++)
         {
-            int stt = 0, name = 0, skill = 0, time = 0, equipment = 0, rate = 0, group = 0, component = 0, final = 0;
+            int stt = 0, name = 0, skill = 0, time = 0, equipment = 0, group = 0, component = 0, final = 0;
             for (var c = 1; c <= lastCol; c++)
             {
                 switch (PayslipLayout.NormalizeKey(CellText(sheet.Cell(r, c))))
@@ -67,14 +67,13 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
                     case "bac": skill = skill == 0 ? c : skill; break;
                     case "tgct": time = time == 0 ? c : time; break;
                     case "thietbi": equipment = equipment == 0 ? c : equipment; break;
-                    case "tien": rate = rate == 0 ? c : rate; break;
                     case "nhomcongdoan" or "nhom": group = group == 0 ? c : group; break;
                     case "chitiet": component = component == 0 ? c : component; break;
                     case "cuoi" or "congdoancuoi": final = final == 0 ? c : final; break;
                 }
             }
             if (name != 0 && time != 0)
-                return new Layout(r, stt == 0 ? 1 : stt, name, skill, time, equipment, rate, group, component, final);
+                return new Layout(r, stt == 0 ? 1 : stt, name, skill, time, equipment, group, component, final);
         }
         return null;
     }
@@ -113,13 +112,12 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
             var skill = ReadSkill(sheet, r, layout, ref error);
             var time = ReadTime(sheet, r, layout, ref error);
             var equipment = layout.EquipmentCol == 0 ? null : NullIfEmpty(CellText(sheet.Cell(r, layout.EquipmentCol)));
-            var rate = ReadRate(sheet, r, layout, ref error);
             var group = layout.GroupCol == 0 ? null : NullIfEmpty(ExcelCells.CompactText(sheet.Cell(r, layout.GroupCol)));
             if (group is { Length: > OperationLimits.MaxGroupNameLength })
                 error ??= $"Nhóm công đoạn dài quá {OperationLimits.MaxGroupNameLength} ký tự.";
             var components = layout.ComponentCol == 0 ? null : ExcelCells.SplitList(CellText(sheet.Cell(r, layout.ComponentCol)));
             var isFinal = layout.FinalCol != 0 && IsFinalMark(CellText(sheet.Cell(r, layout.FinalCol)));
-            rows.Add(new OperationExcelRowDto(r, stt, name, skill, time, equipment, rate, error, group, components, isFinal));
+            rows.Add(new OperationExcelRowDto(r, stt, name, skill, time, equipment, error, group, components, isFinal));
         }
         return rows;
     }
@@ -160,29 +158,6 @@ public sealed class ClosedXmlOperationParser : IExcelOperationParser
         if (rounded > OperationLimits.MaxStandardTimeSec)
         {
             error ??= $"TGCT không được vượt quá {OperationLimits.MaxStandardTimeSec}.";
-            return null;
-        }
-        return rounded == 0 ? null : rounded;
-    }
-
-    /// <summary>Cột TIỀN: đơn giá công đoạn (đồng/sản phẩm). Trống hoặc 0 là chưa có đơn giá. Làm tròn 2 số như cột DB.</summary>
-    private static decimal? ReadRate(IXLWorksheet sheet, int row, Layout layout, ref string? error)
-    {
-        if (layout.RateCol == 0) return null;
-        if (!TryReadNumber(sheet.Cell(row, layout.RateCol), out var value, out var problem))
-        {
-            error ??= $"Cột TIỀN {problem}.";
-            return null;
-        }
-        if (value < 0)
-        {
-            error ??= "TIỀN không được âm.";
-            return null;
-        }
-        var rounded = Math.Round(value, 2);
-        if (rounded > PieceRateLimits.MaxRate)
-        {
-            error ??= string.Format(Messages.PieceRateTooHigh, PieceRateLimits.MaxRate);
             return null;
         }
         return rounded == 0 ? null : rounded;

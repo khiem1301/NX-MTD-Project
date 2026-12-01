@@ -18,8 +18,10 @@ public static class ProductionModule
         services.AddScoped<IOutputQueryService, OutputQueryService>();   // KI-10
         services.AddScoped<ProductionGuard>();
         services.AddScoped<IPieceRateService, PieceRateService>();
+        services.AddScoped<IProductRateService, ProductRateService>();
         services.AddSingleton<IExcelOperationParser, ClosedXmlOperationParser>();
         services.AddScoped<IOperationService, OperationService>();
+        services.AddScoped<ISkillFactorService, SkillFactorService>();
         services.AddScoped<IOperationGroupService, OperationGroupService>();
         services.AddScoped<IOperationAssignmentService, OperationAssignmentService>();
         services.AddScoped<IOrderLineTeamService, OrderLineTeamService>();

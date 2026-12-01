@@ -9,21 +9,15 @@ import { OperationGroupModal } from '../components/OperationGroupModal';
 import { OperationImportModal } from '../components/OperationImportModal';
 import { OperationPageActions } from '../components/OperationPageActions';
 import { OperationTable } from '../components/OperationTable';
-import { PieceRateFormModal } from '../components/PieceRateFormModal';
+import { ProductRatePanel } from '../components/ProductRatePanel';
 import { operationColumns } from '../components/operationColumns';
 import { PieceRateHistoryModal } from '../components/PieceRateHistory';
 import { PRODUCTION_TEXT } from '../constants';
 import { useOperationBoard } from '../hooks/useOperationBoard';
 import { useOperationRole } from '../hooks/useOperationRole';
 import { useOperationGroups, useOperations, useToggleOperation } from '../hooks/useOperations';
-import { useSubmitPieceRate } from '../hooks/usePieceRates';
 import type { Operation } from '../types';
-import {
-  countOperations,
-  draftRateIdsOf,
-  filterOperations,
-  nextOperationDefaults,
-} from '../utils/operationBoard';
+import { countOperations, filterOperations, nextOperationDefaults } from '../utils/operationBoard';
 import { PageCard } from '@/components/common/PageCard';
 
 const text = PRODUCTION_TEXT.operations;
@@ -38,7 +32,6 @@ export function OperationsPage() {
   const { productId, selected, setSelected, filters, pagination, changeProduct, changeFilter } =
     useOperationBoard();
   const [editing, setEditing] = useState<Operation | null>(null);
-  const [rating, setRating] = useState<Operation | null>(null);
   const [viewing, setViewing] = useState<Operation | null>(null);
   const [creating, setCreating] = useState(false);
   /** Công đoạn vừa thêm: mở luôn ô nhập đơn giá khi danh sách đã tải lại có nó. */
@@ -48,11 +41,9 @@ export function OperationsPage() {
   const groups = useOperationGroups(productId);
   const products = useProductLookup();
   const toggle = useToggleOperation();
-  const submit = useSubmitPieceRate();
 
   const all = operations.data ?? [];
   const groupList = groups.data ?? [];
-  const ratingTarget = rating;
   /** Dòng tóm tắt chỉ tính công đoạn đang dùng; số trên bộ lọc theo trạng thái đang chọn để khớp số dòng hiện ra. */
   const activeCounts = countOperations(filterOperations(all, { status: 'Active' }));
   const counts = countOperations(filterOperations(all, { status: filters.status }));
@@ -67,8 +58,6 @@ export function OperationsPage() {
   const columns = operationColumns({
     onView: setViewing,
     onEdit: setEditing,
-    onSetRate: setRating,
-    onSubmitRate: (pieceRateId) => submit.mutate(pieceRateId),
     onToggle: (row, discontinue) => toggle.mutate({ id: row.operationId, discontinue }),
     canManageRates,
   });
@@ -110,6 +99,7 @@ export function OperationsPage() {
         <Empty description={text.selectProductHint} style={{ margin: '48px 0' }} />
       ) : (
         <>
+          {canManageRates && <ProductRatePanel productId={productId} productLabel={productLabel} />}
           <OperationTable
             productId={productId}
             columns={columns}
@@ -119,7 +109,6 @@ export function OperationsPage() {
             selected={selected}
             onSelect={setSelected}
             groups={groupList}
-            draftRateIds={canManageRates ? draftRateIdsOf(all, selected) : []}
             readOnly={!canManageRates}
           />
         </>
@@ -142,12 +131,6 @@ export function OperationsPage() {
             onClose={() => {
               setEditing(null);
               setCreating(false);
-            }}
-          />
-          <PieceRateFormModal
-            operation={ratingTarget}
-            onClose={() => {
-              setRating(null);
             }}
           />
           {importOpen && (

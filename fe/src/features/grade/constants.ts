@@ -15,8 +15,7 @@ export const EVAL_STATUS_LABEL: Record<string, StatusLabel> = {
 
 export const GR_LABELS = {
   title: 'Bậc thợ',
-  evaluationsTab: 'Đề xuất bậc',
-  levelsTab: 'Bậc & mức tiền',
+  levelsTitle: 'Bậc & mức tiền',
   addCode: 'Thêm bậc',
   searchGrade: 'Tìm theo mã, tên bậc...',
   codeHint:

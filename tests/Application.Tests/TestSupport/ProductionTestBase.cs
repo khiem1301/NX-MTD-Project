@@ -28,6 +28,7 @@ public abstract class ProductionTestBase
         Settings.GetTimeAsync(SettingKeys.WorkEndTime, Arg.Any<TimeOnly>(), Arg.Any<CancellationToken>())
             .Returns(new TimeOnly(16, 30));
         User.EmployeeId.Returns(900);
+        SetupQueryable(new List<SystemSetting>());   // chưa cấu hình hệ số TGQĐ: dùng hệ số mặc định
         AsTeamLeader();
     }
 
