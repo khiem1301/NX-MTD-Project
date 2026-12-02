@@ -142,7 +142,7 @@ public sealed class ProductRateService : IProductRateService
                 _audit.Add(new AuditEntry(nameof(PieceRate), rate.PieceRateId, AuditActions.Update,
                     new { Status = PieceRateStatuses.Draft }, new { rate.Status }));
             }
-            await NotifySubmittedAsync(batch[0].Operation.Product.ProductCode, batch.Count, dto.EffectiveDate, ct);
+            await NotifySubmittedAsync(await ProductCodeAsync(dto.ProductId, ct), batch.Count, dto.EffectiveDate, ct);
             await _uow.SaveChangesAsync();
             return Result.Success(Messages.ProductRateSubmitted);
         });
@@ -174,7 +174,7 @@ public sealed class ProductRateService : IProductRateService
                     approved ? null : note));
             }
             var body = string.Format(approved ? Messages.NotifyProductRateApprovedBody : Messages.NotifyProductRateRejectedBody,
-                batch[0].Operation.Product.ProductCode, date, note);
+                await ProductCodeAsync(productId, ct), date, note);
             await _notifier.NotifyRoleAsync(RoleCodes.Accountant, new NotificationMessage(NotificationSources.Production,
                 Messages.NotifyPieceRateDecidedTitle, body, null, null, null), ct);
             await _uow.SaveChangesAsync();
@@ -182,11 +182,19 @@ public sealed class ProductRateService : IProductRateService
         });
     }
 
+    /// <summary>
+    /// Các dòng giá của bảng giá (theo dõi để cập nhật). Không Include công đoạn / mã hàng: nạp kèm sẽ làm EF fix-up quan hệ
+    /// Operation – PieceRate báo lỗi "association has been severed"; mã hàng lấy riêng bằng <see cref="ProductCodeAsync"/>.
+    /// </summary>
     private Task<List<PieceRate>> LoadBatchAsync(int productId, DateOnly date, string status, CancellationToken ct) =>
-        Rates.Include(r => r.Operation).ThenInclude(o => o.Product)
+        Rates
             .Where(r => r.Operation.ProductId == productId && r.EffectiveDate == date && r.Status == status
                         && r.Operation.Status == OperationStatuses.Active)
             .ToListAsync(ct);
+
+    private async Task<string> ProductCodeAsync(int productId, CancellationToken ct) =>
+        await _uow.Repository<Product>().Query().AsNoTracking()
+            .Where(p => p.ProductId == productId).Select(p => p.ProductCode).FirstOrDefaultAsync(ct) ?? string.Empty;
 
     private Task NotifySubmittedAsync(string productCode, int count, DateOnly date, CancellationToken ct) =>
         _notifier.NotifyRoleAsync(RoleCodes.Admin, new NotificationMessage(NotificationSources.Production,
