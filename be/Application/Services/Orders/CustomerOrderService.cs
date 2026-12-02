@@ -60,13 +60,13 @@ public sealed class CustomerOrderService : ICustomerOrderService
     private async Task<IReadOnlyList<OrderProductOperationDto>> ProductOperationsAsync(IReadOnlyCollection<int> productIds, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(_clock.Now);
+        var rates = _uow.Repository<PieceRate>().Query();
         var operations = await _uow.Repository<Operation>().Query().AsNoTracking()
             .Where(o => productIds.Contains(o.ProductId) && o.Status == OperationStatuses.Active)
             .Select(o => new
             {
                 o.ProductId,
-                HasApprovedRate = _uow.Repository<PieceRate>().Query()
-                    .Any(r => r.OperationId == o.OperationId && r.Status == PieceRateStatuses.Approved && r.EffectiveDate <= today),
+                HasApprovedRate = rates.Any(r => r.OperationId == o.OperationId && r.Status == PieceRateStatuses.Approved && r.EffectiveDate <= today),
             })
             .ToListAsync(ct);
         var byProduct = operations.GroupBy(o => o.ProductId).ToDictionary(g => g.Key, g => g.All(o => o.HasApprovedRate));
