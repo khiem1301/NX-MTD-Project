@@ -91,7 +91,6 @@ export const KPI_ROUTES = {
 export const PRODUCTION_ROUTES = {
   operations: '/operations',
   skillFactors: '/admin/skill-factors',
-  adminPieceRates: '/admin/piece-rates',
   assignments: '/operation-assignments',
   orderLineTeams: '/order-line-teams',
   output: '/output-records',

@@ -11,11 +11,12 @@ export const OPERATIONS_TEXT = {
   subtitle:
     'Nhập công đoạn của mã hàng từ Excel rồi đặt giá tổng của mã hàng (có ngày hiệu lực), gửi Admin duyệt. Mỗi mã hàng có đúng một công đoạn cuối đang dùng.',
   adminSubtitle:
-    'Xem công đoạn, nhóm công đoạn và đơn giá của mã hàng. Kế toán nhập, sửa công đoạn và đặt đơn giá; Admin duyệt ở màn Duyệt đơn giá mã hàng.',
+    'Xem công đoạn, nhóm công đoạn và đơn giá của mã hàng. Kế toán nhập, sửa công đoạn và đặt đơn giá; Admin duyệt bảng giá ngay trên màn này.',
   summary: '{0} công đoạn đang dùng, {1} chưa có nhóm, {2} chưa có đơn giá được duyệt.',
   noRate: 'Chưa có',
-  selectProductHint:
-    'Chọn mã hàng để xem, nhập công đoạn và đơn giá. Chưa có công đoạn thì Nhập từ Excel hoặc Thêm công đoạn.',
+  listHint:
+    'Bảng giá của các mã hàng. Bấm vào biểu tượng con mắt hoặc chọn mã hàng để xem công đoạn và đơn giá chi tiết. Mã hàng chưa có công đoạn thì Nhập từ Excel hoặc Thêm công đoạn.',
+  backToList: 'Quay lại danh sách mã hàng',
   rateFilter: {
     label: 'Đơn giá',
     missing: 'Chưa có giá duyệt ({0})',
@@ -171,9 +172,6 @@ export const OPERATIONS_TEXT = {
 } as const;
 
 export const PIECE_RATES_TEXT = {
-  adminTitle: 'Duyệt đơn giá mã hàng',
-  adminSubtitle:
-    'Bảng giá chờ duyệt theo mã hàng. Sản lượng chỉ nhập được khi công đoạn có đơn giá đã duyệt.',
   history: 'Lịch sử đơn giá',
   noHistory: 'Công đoạn này chưa có đơn giá nào.',
   submit: 'Gửi duyệt',
