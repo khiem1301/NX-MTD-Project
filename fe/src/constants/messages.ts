@@ -211,7 +211,9 @@ export const MESSAGES = {
     team: 'Tổ',
     payType: 'Kiểu lương',
     grade: 'Bậc thợ',
-    gradeHint: 'Đổi bậc ở màn đánh giá bậc (KH-14).',
+    gradeHint: 'Chọn bậc khác để đổi ngay (Admin / Quản đốc), có hiệu lực từ hôm nay và ghi vào lịch sử đánh giá bậc.',
+    gradeReason: 'Lý do đổi bậc',
+    gradeReasonRequired: 'Nhập lý do khi đổi bậc.',
     attendanceCode: 'Mã chấm công',
     /** NV trên máy Ronald Jack Pro: dùng ở màn chấm công và form nhân viên. */
     rj: {

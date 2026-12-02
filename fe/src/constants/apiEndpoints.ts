@@ -40,6 +40,8 @@ export const API = {
     base: (role: RolePath) => v1(`${role}/employees`),
     byId: (role: RolePath, id: number) => v1(`${role}/employees/${id}`),
     fromRj: (role: RolePath) => v1(`${role}/employees/from-rj`),
+    /** Admin / Quản đốc đặt bậc trực tiếp cho công nhân (DEV-ALL-222). */
+    setGrade: (role: RolePath) => v1(`${role}/grade-evaluations/set`),
     resign: (role: RolePath, id: number) => v1(`${role}/employees/${id}/resign`),
     lock: (role: RolePath, id: number) => v1(`${role}/employees/${id}/account/lock`),
     unlock: (role: RolePath, id: number) => v1(`${role}/employees/${id}/account/unlock`),
@@ -67,6 +69,8 @@ export const API = {
   hrLookups: {
     teams: v1('common/hr-lookups/teams'),
     teamMembers: v1('common/hr-lookups/team-members'),
+    /** Bậc thợ đang dùng (DEV-ALL-222: chọn bậc khi tạo / sửa công nhân). */
+    gradeCodes: v1('common/grade-code-options'),
   },
   customers: {
     base: v1('admin/customers'),
