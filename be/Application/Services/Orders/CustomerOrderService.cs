@@ -50,7 +50,28 @@ public sealed class CustomerOrderService : ICustomerOrderService
         var detail = await _orders.GetDetailAsync(orderId, ct);
         if (detail is null) return Fail.NotFound<OrderDetailDto>();
         var history = await _audit.GetHistoryAsync(nameof(CustomerOrder), orderId, ct);
-        return Result<OrderDetailDto>.Success(detail with { History = history });
+        var operations = await ProductOperationsAsync(detail.Lines.Select(l => l.ProductId).Distinct().ToList(), ct);
+        return Result<OrderDetailDto>.Success(detail with { History = history, ProductOperations = operations });
+    }
+
+    /// <summary>
+    /// DEV-ALL-220: mã hàng đã có công đoạn đang dùng chưa, và mọi công đoạn đó đã có đơn giá được duyệt đang hiệu lực chưa.
+    /// </summary>
+    private async Task<IReadOnlyList<OrderProductOperationDto>> ProductOperationsAsync(IReadOnlyCollection<int> productIds, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(_clock.Now);
+        var operations = await _uow.Repository<Operation>().Query().AsNoTracking()
+            .Where(o => productIds.Contains(o.ProductId) && o.Status == OperationStatuses.Active)
+            .Select(o => new
+            {
+                o.ProductId,
+                HasApprovedRate = _uow.Repository<PieceRate>().Query()
+                    .Any(r => r.OperationId == o.OperationId && r.Status == PieceRateStatuses.Approved && r.EffectiveDate <= today),
+            })
+            .ToListAsync(ct);
+        var byProduct = operations.GroupBy(o => o.ProductId).ToDictionary(g => g.Key, g => g.All(o => o.HasApprovedRate));
+        return productIds.Select(id => new OrderProductOperationDto(id,
+            !byProduct.TryGetValue(id, out var approved) ? "None" : approved ? "Approved" : "Unapproved")).ToList();
     }
 
     public async Task<Result<PagedResult<OrderOverviewListItemDto>>> ListOverviewAsync(OrderQuery query, CancellationToken ct)
@@ -70,8 +91,9 @@ public sealed class CustomerOrderService : ICustomerOrderService
         if (o is null) return Fail.NotFound<OrderOverviewDto>();
         var lines = o.Lines.Select(l => new OrderOverviewLineDto(l.OrderLineId, l.ProductId, l.ProductCode,
             l.Color, l.SizeCode, l.OrderedQty, l.DeliveredQty)).ToList();
+        var operations = await ProductOperationsAsync(lines.Select(l => l.ProductId).Distinct().ToList(), ct);
         return Result<OrderOverviewDto>.Success(new OrderOverviewDto(o.OrderId, o.OrderCode, o.CustomerName, o.ReceivedDate, o.DueDate,
-            o.Status, o.MaterialStatus, o.IsDelayRisk, o.StopReason, o.DeliveryAddress, o.Note, o.CreatedAt, lines));
+            o.Status, o.MaterialStatus, o.IsDelayRisk, o.StopReason, o.DeliveryAddress, o.Note, o.CreatedAt, lines, operations));
     }
 
     public async Task<Result<OrderSaveResultDto>> CreateAsync(CreateOrderDto dto, CancellationToken ct)
