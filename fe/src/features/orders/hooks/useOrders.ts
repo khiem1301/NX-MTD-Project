@@ -22,6 +22,13 @@ const CUSTOMERS_KEY = [...ORDERS_KEY, 'customers'] as const;
 /** Mã hàng / khách / đơn đổi thì dropdown tra cứu của luồng khác cũng phải tải lại. */
 const LOOKUPS_KEY = ['order-lookups'] as const;
 
+/** DEV-ALL-220: tiến độ của đơn; nằm dưới khóa đơn nên làm mới cùng lúc với đơn. */
+export const useOrderProgress = (orderId: number) =>
+  useQuery({
+    queryKey: [...ORDERS_KEY, 'progress', orderId],
+    queryFn: () => orderApi.progress(orderId),
+  });
+
 export const useCustomers = (query: CustomerQuery = {}) =>
   useQuery({
     queryKey: [...CUSTOMERS_KEY, 'list', query],

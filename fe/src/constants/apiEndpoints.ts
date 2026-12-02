@@ -109,6 +109,8 @@ export const API = {
     /** Quản đốc chỉ xem, không có đơn giá (GBR-02). */
     overviews: v1('manager/customer-orders'),
     overviewById: (id: number) => v1(`manager/customer-orders/${id}`),
+    /** DEV-ALL-220: tiến độ cắt – may – QC – giao của một đơn (Admin dùng chung API Quản đốc). */
+    progressById: (id: number) => v1(`manager/order-progress/${id}`),
   },
   /** Bìa cắt của đơn (DEV-ALL-85): Admin và Quản đốc dùng chung API manager. */
   orderMarkers: {

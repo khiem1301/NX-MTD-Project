@@ -51,6 +51,8 @@ export type OrderMaterial = {
   customerReceivedQty: number;
   purchasedReceivedQty: number;
   shortQty: number;
+  /** DEV-ALL-220: đã sử dụng — vải: số mét các bàn cắt của đơn; NVL khác: số kho đã xuất cho sản xuất. */
+  usedQty: number;
 };
 
 // ---- DEV-ALL-119: nhập Excel NVL của đơn ----

@@ -265,6 +265,7 @@
 | DEV-ALL-217 | 01/12/2026 | AI theo yêu cầu của người dùng | DEV-ALL-213, màn Hệ số TGQĐ, `SkillFactorsDtoValidator` | Hệ số TGQĐ thêm / xóa được bậc; bậc luôn đánh số liên tiếp từ 1, xóa thì các bậc sau lùi số | Mở |
 | DEV-ALL-218 | 02/12/2026 | AI theo yêu cầu của người dùng | UC51, hộp thoại nhập bàn cắt | Cảnh báo (không chặn lưu) khi mét vải / sản phẩm đã cắt vượt định mức của lệnh | Mở |
 | DEV-ALL-219 | 02/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, màn Công đoạn và đơn giá, Duyệt đơn giá mã hàng | Gộp màn Duyệt đơn giá mã hàng (Admin) vào màn Công đoạn và đơn giá; màn đầu là bảng giá các mã hàng, chọn mã hàng mới vào chi tiết | Mở |
+| DEV-ALL-220 | 02/12/2026 | AI theo yêu cầu của người dùng | UC09, màn chi tiết đơn hàng | Thêm cột NVL đã sử dụng, trạng thái công đoạn / đơn giá cạnh mã hàng, thanh tiến độ đơn (mua NVL, cắt, vào may, hoàn thiện, giao) | Mở |
 
 ---
 
@@ -3967,4 +3968,23 @@
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3 UC25 / UC26: luồng và mockup màn Công đoạn và đơn giá, duyệt đơn giá
   - [ ] Report 5.3: test case màn duyệt đơn giá
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-220 · Chi tiết đơn: NVL đã sử dụng, trạng thái công đoạn mã hàng, thanh tiến độ đơn
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC09, UC21; API `GET manager|admin/order-progress/{orderId}` (mới), `OrderMaterialDto.UsedQty`, `OrderDetailDto` / `OrderOverviewDto.ProductOperations`. Không đổi schema.
+- **Tài liệu gốc ghi:** màn chi tiết đơn không có các thông tin này; tiến độ chỉ có ở trang chủ (UC21).
+- **Code đang làm:**
+  - Tab "NVL của đơn": thêm cột **Đã sử dụng**. Vải đã có bàn cắt: tổng số mét các bàn cắt của đơn (bàn cũ chưa có số mét không cộng được). NVL khác: tổng số kho đã xuất cho sản xuất (phiếu cấp tổ đã nhận, số xác nhận).
+  - Tab "Màu × size": cạnh mã hàng hiện nhãn Chưa có công đoạn (không có công đoạn đang dùng) / Chưa duyệt đơn giá (có công đoạn nhưng chưa đủ đơn giá được duyệt đang hiệu lực) / Đã duyệt đơn giá (mọi công đoạn đang dùng đã có đơn giá được duyệt).
+  - Cột Đã sử dụng hiện dạng đã sử dụng / tổng số cần của NVL.
+  - Thanh tiến độ đơn: Mua NVL (số NVL phải mua đã mua về đủ / tổng, % = trung bình đã mua về ÷ cần mua của các NVL đó vì mỗi NVL một đơn vị), Cắt, Vào may (đã cấp tổ may), Hoàn thiện (QC), Giao; các chặng sau là số lượng so với số đặt, dùng cùng nguồn `vw_OrderLineProgress` với trang chủ.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Thủ kho (xem số NVL đã dùng).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC09: mockup chi tiết đơn
+  - [ ] Report 5.2: hợp đồng API order-progress và order-materials
 - **Trạng thái:** Mở

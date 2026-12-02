@@ -405,6 +405,19 @@ export const MESSAGES = {
     cancelReason: 'Lý do hủy (không bắt buộc)',
     stopReason: 'Lý do dừng',
     gridTab: 'Màu × size',
+    operationState: {
+      None: 'Chưa có công đoạn',
+      Unapproved: 'Chưa duyệt đơn giá',
+      Approved: 'Đã duyệt đơn giá',
+    },
+    progressTitle: 'Tiến độ đơn hàng',
+    progressPurchase: 'Mua NVL: {0} / {1} loại đủ',
+    progressStages: {
+      cut: 'Cắt',
+      sew: 'Vào may',
+      qc: 'Hoàn thiện (QC)',
+      ship: 'Giao',
+    },
     materialsTab: 'NVL của đơn',
     markersTab: 'Bìa cắt',
     markers: {
