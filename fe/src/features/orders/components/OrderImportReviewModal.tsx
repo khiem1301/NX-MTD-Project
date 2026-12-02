@@ -208,6 +208,7 @@ export function OrderImportReviewModal({
         </Space>
         <ExcelReviewTable<OrderImportRow>
           rows={draft.rows}
+          original={initial.rows}
           columns={columns}
           stateOf={(r) => (statusOf(r.rowNumber)?.error ? 'error' : 'valid')}
           onlyErrors={false}

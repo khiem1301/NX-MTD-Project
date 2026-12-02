@@ -266,6 +266,7 @@
 | DEV-ALL-218 | 02/12/2026 | AI theo yêu cầu của người dùng | UC51, hộp thoại nhập bàn cắt | Cảnh báo (không chặn lưu) khi mét vải / sản phẩm đã cắt vượt định mức của lệnh | Mở |
 | DEV-ALL-219 | 02/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, màn Công đoạn và đơn giá, Duyệt đơn giá mã hàng | Gộp màn Duyệt đơn giá mã hàng (Admin) vào màn Công đoạn và đơn giá; màn đầu là bảng giá các mã hàng, chọn mã hàng mới vào chi tiết | Mở |
 | DEV-ALL-220 | 02/12/2026 | AI theo yêu cầu của người dùng | UC09, màn chi tiết đơn hàng | Thêm cột NVL đã sử dụng, trạng thái công đoạn / đơn giá cạnh mã hàng, thanh tiến độ đơn (mua NVL, cắt, vào may, hoàn thiện, giao) | Mở |
+| DEV-ALL-221 | 02/12/2026 | AI theo yêu cầu của người dùng | Các popup nhập Excel (đơn hàng, định mức mã hàng, công đoạn) | Ô đã sửa khác với file Excel được đánh dấu màu tím kèm giá trị gốc | Mở |
 
 ---
 
@@ -3987,4 +3988,18 @@
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3 UC09: mockup chi tiết đơn
   - [ ] Report 5.2: hợp đồng API order-progress và order-materials
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-221 · Đánh dấu ô đã sửa so với file Excel trên popup nhập Excel
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** popup kiểm tra Excel nhiều sheet (mã hàng, chi tiết, định mức, nhóm bìa, bìa của đơn, NVL, NVL của đơn), hộp nhập dòng hàng của đơn, hộp nhập công đoạn (DEV-ALL-122, 178, 179). Chỉ phía giao diện.
+- **Tài liệu gốc ghi:** các popup cho sửa ô sau khi đọc file nhưng không cho biết ô nào đã khác file.
+- **Code đang làm:** sau khi tải file lên, ô nào người dùng sửa khác giá trị đọc từ file thì nền trong ô nhập tím nhạt, có biểu tượng bút trong ô nhập và tooltip (như cảnh báo lỗi) "Đã sửa so với file Excel. Giá trị gốc: ...". Sửa lại đúng như file thì hết đánh dấu. Dòng thêm tay (không có trong file) không đánh dấu. Không ảnh hưởng việc kiểm và lưu.
+- **Lý do:** người dùng yêu cầu cảnh báo từng ô đã sửa khác file Excel.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mockup các popup nhập Excel
 - **Trạng thái:** Mở

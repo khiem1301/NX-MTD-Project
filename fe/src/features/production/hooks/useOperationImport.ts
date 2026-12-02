@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
@@ -62,6 +62,9 @@ export function useOperationImport(productId: number, onClose: () => void) {
     setRows(base ? draftFromPreview(base.rows) : []);
     setEdited(false);
   }
+
+  // Dòng gốc đọc từ file (không đổi khi sửa bảng), để đánh dấu ô đã sửa.
+  const originalRows = useMemo(() => (base ? draftFromPreview(base.rows) : []), [base]);
 
   const { data, stale, checking, checkError, clearChecked } = useOperationImportCheck({
     productId,
@@ -144,6 +147,7 @@ export function useOperationImport(productId: number, onClose: () => void) {
     .map((r) => ({ value: r.stt, label: `${r.stt}. ${r.operationName ?? ''}` }));
 
   return {
+    originalRows,
     file,
     setFile,
     finalStt,

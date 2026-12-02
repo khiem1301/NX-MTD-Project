@@ -2,6 +2,10 @@ import { PASSWORD_MAX_LENGTH } from './limits';
 
 export const MESSAGES = {
   common: {
+    editedCell: {
+      hint: 'Đã sửa so với file Excel. Giá trị gốc: {0}',
+      empty: '(trống)',
+    },
     /** Ô "Thay thế dữ liệu cũ" của các hộp thoại nhập Excel. */
     importReplace: {
       label: 'Thay thế dữ liệu cũ: xóa các dòng không có trong file',
