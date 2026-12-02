@@ -11,7 +11,7 @@ import {
 import { useTeamLookup } from '@/hooks/useHrLookups';
 import type { ApiError } from '@/types/api';
 import { toApiDate } from '@/utils/format';
-import { useCreateEmployee, useUpdateEmployee } from './useEmployees';
+import { useCreateEmployee, useSetEmployeeGrade, useUpdateEmployee } from './useEmployees';
 import type { EmployeeFormModalProps } from '../components/EmployeeFormModal';
 import { type Dayjs } from 'dayjs';
 import { ROLES, type Role } from '@/constants/roles';
@@ -25,7 +25,10 @@ export function useEmployeeForm(
   const teams = useTeamLookup();
   const create = useCreateEmployee();
   const update = useUpdateEmployee(employee?.employeeId ?? 0);
-  const saving = create.isPending || update.isPending;
+  const setGrade = useSetEmployeeGrade();
+  const saving = create.isPending || update.isPending || setGrade.isPending;
+  // DEV-ALL-222: chỉ công nhân có bậc; Admin / Quản đốc đổi trực tiếp ngay trên hồ sơ.
+  const canEditGrade = employee?.role === ROLES.Worker;
   // Quản đốc không gán được Admin / Quản đốc / Kế toán; nhân viên đang là Quản đốc thì khóa ô vai trò, hiện đúng vai trò hiện tại.
   const roleLocked = !isAdmin && !!employee && ADMIN_ASSIGNED_ROLES.includes(employee.role);
   // Tạo mới: chỉ role văn phòng. Sửa: giữ role sàn hiện có (bổ nhiệm TT/TP ở màn Tổ).
@@ -87,7 +90,22 @@ export function useEmployeeForm(
       payType: v.payType,
       rowVer: employee.rowVer,
     };
-    update.mutate(body, { onSuccess: onClose, onError: showFieldErrors });
+    const newGrade =
+      canEditGrade && v.gradeCode && v.gradeCode !== employee.currentGradeCode ? v.gradeCode : null;
+    update.mutate(body, {
+      onSuccess: () => {
+        if (newGrade === null) return onClose();
+        setGrade.mutate(
+          {
+            workerId: employee.employeeId,
+            gradeCode: newGrade,
+            reason: (v.gradeReason ?? '').trim(),
+          },
+          { onSuccess: onClose },
+        );
+      },
+      onError: showFieldErrors,
+    });
   };
 
   const initialValues: Partial<FormValues> = employee
@@ -102,6 +120,7 @@ export function useEmployeeForm(
         payType: employee.payType,
         startDate: dayjs(employee.startDate),
         attendanceCode: employee.attendanceCode ?? undefined,
+        gradeCode: employee.currentGradeCode ?? undefined,
       }
     : {
         startDate: dayjs(),
@@ -115,6 +134,7 @@ export function useEmployeeForm(
     saving,
     roleOptions,
     roleLocked: roleLocked || isFloorEmployee,
+    canEditGrade,
     suggest,
     handleFinish,
     initialValues,
@@ -133,6 +153,8 @@ type FormValues = {
   payType: PayType;
   startDate: Dayjs;
   attendanceCode?: number;
+  gradeCode?: string;
+  gradeReason?: string;
 };
 
 const ROLE_OPTIONS = (Object.values(ROLES) as Role[]).map((r) => ({
