@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Modal, Table, Typography } from 'antd';
+import { markEditedColumns, useOriginalRows } from '@/components/common/editedCells';
 import { PlusOutlined, UndoOutlined } from '@ant-design/icons';
 import { HintTip } from '@/components/common/HintTip';
 import { ImportFileBar } from '@/components/common/ImportFileBar';
@@ -37,6 +38,7 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
   const state = useOperationImport(productId, onClose);
   const componentOptions = usePanelComponentOptions(open ? productId : undefined);
   const { data, file, preview, isImporting } = state;
+  const originals = useOriginalRows(state.originalRows);
 
   return (
     <Modal
@@ -105,12 +107,15 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
               rowKey="rowNumber"
               size="small"
               pagination={false}
-              columns={operationImportEditColumns({
-                data,
-                update: state.update,
-                remove: state.remove,
-                componentOptions,
-              })}
+              columns={markEditedColumns(
+                operationImportEditColumns({
+                  data,
+                  update: state.update,
+                  remove: state.remove,
+                  componentOptions,
+                }),
+                originals,
+              )}
               dataSource={state.rows}
               scroll={{ x: 'max-content', y: TABLE_SCROLL_Y }}
               onRow={(r) => {

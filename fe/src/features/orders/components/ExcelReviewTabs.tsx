@@ -97,6 +97,7 @@ export function ExcelReviewTabs({
             // Mỗi lần nhập chỉ một mã hàng (mã đang tạo ở form).
             addDisabled={draft.products.length >= 1}
             rows={draft.products}
+            original={review.initial.products}
             columns={productColumns(ctx(table))}
             stateOf={common.stateOf(table)}
           />
@@ -106,6 +107,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={components}
+            original={review.initial.spec.components}
             columns={componentColumns(ctx(table))}
             stateOf={common.stateOf(table)}
           />
@@ -115,6 +117,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={draft.spec.norms}
+            original={review.initial.spec.norms}
             columns={normColumns(ctx(table), componentNames, colors, materialOptions)}
             stateOf={common.stateOf(table)}
           />
@@ -124,6 +127,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={draft.spec.markerGroups}
+            original={review.initial.spec.markerGroups}
             columns={groupColumns(ctx(table), panelNames, colors)}
             stateOf={common.stateOf(table)}
           />
@@ -133,6 +137,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={draft.spec.orderMarkers}
+            original={review.initial.spec.orderMarkers}
             columns={markerColumns(ctx(table), markerSizes)}
             stateOf={common.stateOf(table)}
           />
@@ -142,6 +147,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={draft.materials}
+            original={review.initial.materials}
             columns={materialSheetColumns(ctx(table))}
             stateOf={common.stateOf(table)}
           />
@@ -151,6 +157,7 @@ export function ExcelReviewTabs({
           <ExcelReviewTable
             {...props}
             rows={draft.orderMaterials}
+            original={review.initial.orderMaterials}
             columns={orderMaterialColumns(ctx(table), materialOptions)}
             stateOf={common.stateOf(table)}
           />
