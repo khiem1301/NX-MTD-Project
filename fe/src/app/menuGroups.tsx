@@ -69,7 +69,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: 'production-setup',
     label: 'Thiết lập sản xuất',
     icon: <ControlOutlined />,
-    entries: ['operations', 'admin-piece-rates', 'order-line-teams', 'kpi-targets'],
+    entries: ['operations', 'order-line-teams', 'kpi-targets'],
   },
   {
     key: 'sewing',

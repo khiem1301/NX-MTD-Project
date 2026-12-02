@@ -118,7 +118,14 @@ export function LayFormModal({ open, workOrder, lay, onClose }: LayFormModalProp
         <Typography.Title level={5} style={{ marginTop: 16 }}>
           {LABELS.layFabrics}
         </Typography.Title>
-        <LayFabricBalance fabrics={fabrics} lay={lay} />
+        <LayFabricBalance
+          fabrics={fabrics}
+          lay={lay}
+          lines={workOrder.lines}
+          qty={qty}
+          fabricChecks={workOrder.fabricChecks}
+          tolerancePercent={workOrder.fabricTolerancePercent}
+        />
         <Form.Item name="note" label={LABELS.note} style={{ marginBottom: 0 }}>
           <Input.TextArea rows={2} maxLength={500} />
         </Form.Item>

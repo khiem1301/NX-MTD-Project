@@ -77,6 +77,8 @@ export const LAY_MAX_FABRIC_USED_M = 10000;
 export const LAY_MAX_LINE_QTY = 100000;
 /** Số mét vải nhập tối đa 2 số lẻ (cột DECIMAL(9,2)). */
 export const LAY_FABRIC_DECIMALS = 2;
+/** Số lẻ khi hiện mét vải / sản phẩm của bàn cắt. */
+export const LAY_RATIO_DECIMALS = 3;
 
 export const LABELS = {
   noLines: 'Nhập số kế hoạch hoặc số chi tiết cắt lẻ cho ít nhất một dòng.',
@@ -163,6 +165,7 @@ export const LABELS = {
   totalCutQty: 'Tổng sau cắt',
   teamFabricLeft: 'Còn lại của lệnh',
   teamFabricAfter: 'Sau bàn này',
+  layFabricRatio: 'Mét/SP (định mức)',
   teamFabricUnmeasured: '{0} bàn cũ chưa có số mét',
   handoversTitle: 'Bàn giao BTP vào kho',
   handoverCode: 'Số phiếu',

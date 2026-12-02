@@ -7,6 +7,5 @@ export { OperationsPage } from './pages/OperationsPage';
 export { SkillFactorsPage } from './pages/SkillFactorsPage';
 export { ManagerOutputPage } from './pages/ManagerOutputPage';
 export { OutputEntryPage } from './pages/OutputEntryPage';
-export { AdminPieceRatesPage } from './pages/AdminPieceRatesPage';
 export { ManagerQcBatchesPage } from './pages/ManagerQcBatchesPage';
 export { QcBatchesPage } from './pages/QcBatchesPage';

@@ -48,6 +48,8 @@ const workOrder = {
     },
   ],
   fabrics: [fabric(1, 'V01', 60), fabric(2, 'V02', 10)],
+  fabricChecks: [],
+  fabricTolerancePercent: 5,
 } as unknown as WorkOrder;
 
 const renderModal = () =>

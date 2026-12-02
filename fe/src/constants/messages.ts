@@ -98,6 +98,8 @@ export const MESSAGES = {
     laySaved: 'Đã lưu bàn cắt.',
     layQtyRequired: 'Nhập số lượng sau cắt cho ít nhất một màu - size.',
     layFabricOverRemaining: 'Số mét vải đã dùng vượt vải còn lại của lệnh ({0} m).',
+    layFabricRatioWarn:
+      'Vải dùng {0} m/sản phẩm đã cắt, cao hơn định mức {1} m/sản phẩm quá mức sai lệch cho phép ({2}%). Kiểm tra lại số mét hoặc số lượng.',
     handoverCreated: 'Đã lập phiếu bàn giao BTP. Các bàn cắt của lệnh đã khóa.',
     handoverCancelled: 'Đã rút phiếu bàn giao BTP. Các bàn cắt đã mở lại để sửa.',
     confirmCancelHandover: 'Rút phiếu bàn giao này? Thủ kho sẽ không còn thấy phiếu để nhận.',

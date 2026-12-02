@@ -263,6 +263,8 @@
 | DEV-ALL-215 | 01/12/2026 | AI theo yêu cầu của người dùng | UC25, UC26, `PieceRate`, màn Công đoạn và đơn giá, màn Duyệt đơn giá | Không đặt, gửi, duyệt đơn giá từng công đoạn: Kế toán đặt giá tổng cả mã hàng, Admin duyệt / từ chối cả mã hàng | Mở |
 | DEV-ALL-216 | 01/12/2026 | AI theo yêu cầu của người dùng | UC25, `OperationService.UpdateAsync`, form công đoạn, hộp thoại nhập công đoạn | Sửa công đoạn không đổi được mã, thứ tự, bậc, thời gian chuẩn (chỉ đổi bằng nhập Excel); gọn hộp thoại nhập công đoạn | Mở |
 | DEV-ALL-217 | 01/12/2026 | AI theo yêu cầu của người dùng | DEV-ALL-213, màn Hệ số TGQĐ, `SkillFactorsDtoValidator` | Hệ số TGQĐ thêm / xóa được bậc; bậc luôn đánh số liên tiếp từ 1, xóa thì các bậc sau lùi số | Mở |
+| DEV-ALL-218 | 02/12/2026 | AI theo yêu cầu của người dùng | UC51, hộp thoại nhập bàn cắt | Cảnh báo (không chặn lưu) khi mét vải / sản phẩm đã cắt vượt định mức của lệnh | Mở |
+| DEV-ALL-219 | 02/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, màn Công đoạn và đơn giá, Duyệt đơn giá mã hàng | Gộp màn Duyệt đơn giá mã hàng (Admin) vào màn Công đoạn và đơn giá; màn đầu là bảng giá các mã hàng, chọn mã hàng mới vào chi tiết | Mở |
 
 ---
 
@@ -3933,4 +3935,36 @@
 - **Ảnh hưởng người khác:** Admin; Kế toán (công đoạn có bậc cao hơn bậc cuối đã cấu hình báo thiếu hệ số).
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: màn cấu hình hệ số TGQĐ
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-218 · Cảnh báo tỉ lệ vải dùng so với số lượng đã cắt khi nhập bàn cắt
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC51, hộp thoại nhập bàn cắt (bảng "Vải đã dùng"), chỉ phía giao diện.
+- **Tài liệu gốc ghi:** không có cảnh báo này; chỉ chặn số mét vượt vải còn lại (DEV-ALL-93).
+- **Code đang làm:** thêm cột "Mét/SP (định mức)" cho từng vải: số mét đã dùng (các bàn trước + bàn đang nhập) chia số sản phẩm đã cắt của các dòng dùng vải đó, so với định mức mét / sản phẩm của lệnh (số mét định mức chia kế hoạch; thiếu thì dùng vải tổ đang giữ). Cao hơn định mức quá "tỉ lệ sai lệch" của lệnh thì hiện biểu tượng cảnh báo, không chặn lưu.
+- **Lý do:** người dùng yêu cầu cảnh báo tỉ lệ vải sử dụng so với số lượng sản phẩm đã cắt của mỗi lệnh để phát hiện nhập sai số mét hoặc hao vải bất thường.
+- **Ảnh hưởng người khác:** Tổ cắt.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC51: mockup và luồng nhập bàn cắt
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-219 · Gộp "Duyệt đơn giá mã hàng" vào "Công đoạn và đơn giá"
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC25, UC26, DEV-ALL-117, DEV-ALL-215; menu, route `/operations` (bỏ route `/admin/piece-rates`), trang chủ Admin. Chỉ phía giao diện, API giữ nguyên.
+- **Tài liệu gốc ghi:** Admin duyệt giá ở màn riêng "Duyệt đơn giá mã hàng"; Kế toán vào "Công đoạn và đơn giá" phải chọn mã hàng mới thấy dữ liệu.
+- **Code đang làm:**
+  - Một màn "Công đoạn và đơn giá" cho cả Admin và Kế toán. Mới vào hiện bảng giá của các mã hàng (mã hàng, hiệu lực, số công đoạn, tổng giá, trạng thái, ghi chú). Admin duyệt / từ chối ngay trên dòng (không thấy bảng Nháp); Kế toán gửi duyệt bảng Nháp, có ô chọn mã hàng để mở cả mã hàng chưa có bảng giá.
+  - Bấm con mắt (hoặc chọn mã hàng) thì vào chi tiết: danh sách công đoạn, nhóm, bảng giá của mã hàng. Kế toán quản lý như cũ; Admin xem đầy đủ, xem đơn giá từng công đoạn của mỗi bảng giá và duyệt / từ chối bảng đang chờ. Nút "Quay lại danh sách mã hàng" về màn đầu.
+  - Bỏ mục menu "Duyệt đơn giá mã hàng"; ô "Chờ duyệt đơn giá" trên trang chủ Admin dẫn tới màn này.
+- **Lý do:** người dùng yêu cầu gộp hai màn thành một, màn đầu như màn duyệt, chi tiết đầy đủ hơn khi mở từng mã hàng.
+- **Ảnh hưởng người khác:** Admin, Kế toán. Test hệ thống (Playwright) vào đường dẫn `/admin/piece-rates` hoặc menu "Duyệt đơn giá mã hàng" cần nhóm QA cập nhật.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC25 / UC26: luồng và mockup màn Công đoạn và đơn giá, duyệt đơn giá
+  - [ ] Report 5.3: test case màn duyệt đơn giá
 - **Trạng thái:** Mở

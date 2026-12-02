@@ -53,6 +53,20 @@ jest.mock('../components/ProductSelect', () => ({
     <button onClick={() => onChange(1)}>chọn mã</button>
   ),
 }));
+jest.mock('../components/ProductRateList', () => ({
+  ProductRateList: ({
+    role,
+    onOpenProduct,
+  }: {
+    role: string;
+    onOpenProduct: (id: number) => void;
+  }) => (
+    <div>
+      <span>{`bảng giá các mã hàng (${role})`}</span>
+      <button onClick={() => onOpenProduct(1)}>chọn mã</button>
+    </div>
+  ),
+}));
 jest.mock('../components/ProductRatePanel', () => ({
   ProductRatePanel: () => <div>khung đơn giá mã hàng</div>,
 }));
@@ -103,11 +117,25 @@ describe('OperationsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('chưa chọn mã hàng thì hướng dẫn, chưa hiện bảng', () => {
-    render(<OperationsPage />);
+  it.each(['accountant', 'admin'] as const)(
+    'màn đầu của %s là bảng giá các mã hàng, chưa hiện công đoạn',
+    (role) => {
+      mockRole = role;
+      render(<OperationsPage />);
 
-    expect(screen.getByText(/Chọn mã hàng để xem/)).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.getByText(`bảng giá các mã hàng (${role})`)).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    },
+  );
+
+  it('mở một mã hàng thì hiện chi tiết, bấm quay lại về danh sách', () => {
+    open();
+
+    expect(screen.getByText('khung đơn giá mã hàng')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại danh sách mã hàng/ }));
+
+    expect(screen.getByText('bảng giá các mã hàng (accountant)')).toBeInTheDocument();
+    expect(screen.queryByText('khung đơn giá mã hàng')).not.toBeInTheDocument();
   });
 
   it('đơn giá chưa duyệt hiện rõ Chưa có; công đoạn đã ngừng thì không', () => {
@@ -175,12 +203,12 @@ describe('OperationsPage', () => {
     });
   });
 
-  it('chưa chọn mã hàng thì khóa các nút thao tác', () => {
+  it('chưa chọn mã hàng thì chưa có nút thao tác công đoạn', () => {
     render(<OperationsPage />);
 
-    expect(screen.getByRole('button', { name: /Nhóm công đoạn/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Nhập từ Excel/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Thêm công đoạn/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Nhóm công đoạn/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nhập từ Excel/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Thêm công đoạn/ })).not.toBeInTheDocument();
   });
 
   describe('quyền đơn giá', () => {
@@ -193,11 +221,11 @@ describe('OperationsPage', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('Admin không thấy khung đặt giá mã hàng', () => {
+    it('Admin cũng thấy khung đơn giá mã hàng để xem và duyệt (DEV-ALL-219)', () => {
       mockRole = 'admin';
       open();
 
-      expect(screen.queryByText('khung đơn giá mã hàng')).not.toBeInTheDocument();
+      expect(screen.getByText('khung đơn giá mã hàng')).toBeInTheDocument();
     });
 
     it('Admin chỉ xem: không có nút đặt / gửi duyệt đơn giá, sửa, ngừng dùng, nhưng vẫn xem được (DEV-ALL-117)', () => {
