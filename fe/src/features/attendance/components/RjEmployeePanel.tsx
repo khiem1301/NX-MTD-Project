@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Empty, Modal, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Checkbox, Empty, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { SyncOutlined, UserAddOutlined } from '@ant-design/icons';
 import { DataTable } from '@/components/common/DataTable';
@@ -18,6 +18,7 @@ import {
 } from '../hooks/useAttendance';
 import type { RjEmployee } from '@/types/rjEmployee';
 import { HintTip } from '@/components/common/HintTip';
+import { RjImportModal } from './RjImportModal';
 
 /** Danh sách NV từ RJ: mọi role được vào màn có thể xem + đồng bộ; chỉ Admin / Quản đốc cấp tài khoản. */
 export function RjEmployeePanel() {
@@ -28,6 +29,7 @@ export function RjEmployeePanel() {
   const importFromRj = useImportEmployeeFromRj();
   const syncFromRj = useRequestRjEmployeeSync();
   const [tempPassword, setTempPassword] = useState<TempPassword | null>(null);
+  const [importing, setImporting] = useState<RjEmployee | null>(null);
 
   if (error) {
     return <Alert type="error" showIcon message={(error as { message: string }).message} />;
@@ -80,24 +82,7 @@ export function RjEmployeePanel() {
                 <IconAction
                   title={ATTENDANCE_TEXT.rj.import}
                   icon={<UserAddOutlined />}
-                  onClick={() => {
-                    Modal.confirm({
-                      title: ATTENDANCE_TEXT.rj.import,
-                      content: ATTENDANCE_TEXT.rj.importConfirm
-                        .replace('{0}', row.fullName)
-                        .replace('{1}', String(row.attendanceCode)),
-                      okText: ATTENDANCE_TEXT.rj.import,
-                      onOk: () =>
-                        importFromRj
-                          .mutateAsync({ attendanceCode: row.attendanceCode })
-                          .then((created) => {
-                            setTempPassword({
-                              username: created.username,
-                              temporaryPassword: created.temporaryPassword,
-                            });
-                          }),
-                    });
-                  }}
+                  onClick={() => setImporting(row)}
                 />
               ),
           } satisfies ColumnsType<RjEmployee>[number],
@@ -148,6 +133,22 @@ export function RjEmployeePanel() {
         </Typography.Text>
       ) : null}
 
+      <RjImportModal
+        row={importing}
+        loading={importFromRj.isPending}
+        onCancel={() => setImporting(null)}
+        onConfirm={(row, gradeCode) =>
+          importFromRj
+            .mutateAsync({ attendanceCode: row.attendanceCode, gradeCode: gradeCode ?? null })
+            .then((created) => {
+              setImporting(null);
+              setTempPassword({
+                username: created.username,
+                temporaryPassword: created.temporaryPassword,
+              });
+            })
+        }
+      />
       <TempPasswordModal value={tempPassword} onClose={() => setTempPassword(null)} />
     </Space>
   );

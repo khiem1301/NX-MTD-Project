@@ -5,7 +5,7 @@ import { ORDER_DETAIL_TABS } from '@/app/orderDetailTabs';
 import { AuditHistoryTable } from '@/components/common/AuditHistoryTable';
 import { MESSAGES } from '@/constants/messages';
 import { ORDER_CLOSED_STATUSES, type OrderStatus } from '@/constants/orderStatus';
-import type { OrderDetail, OrderDisplayLine } from '../types';
+import type { OrderDetail, OrderDisplayLine, OrderProductOperation } from '../types';
 import { OrderMarkersTab } from './OrderMarkersTab';
 import { OrderReadOnlyGrid } from './OrderReadOnlyGrid';
 
@@ -19,6 +19,7 @@ type OrderDetailTabsProps = {
   orderCode: string;
   status: OrderStatus;
   lines: OrderDisplayLine[];
+  productOperations?: OrderProductOperation[];
   /** Không truyền thì không có tab Lịch sử (lịch sử có đơn giá, chỉ Admin xem). */
   history?: OrderDetail['history'];
 };
@@ -29,6 +30,7 @@ export function OrderDetailTabs({
   orderCode,
   status,
   lines,
+  productOperations,
   history,
 }: OrderDetailTabsProps) {
   const [params, setParams] = useSearchParams();
@@ -38,7 +40,7 @@ export function OrderDetailTabs({
     {
       key: GRID_TAB,
       label: MESSAGES.orders.gridTab,
-      children: <OrderReadOnlyGrid lines={lines} />,
+      children: <OrderReadOnlyGrid lines={lines} productOperations={productOperations} />,
     },
     {
       key: MARKERS_TAB,

@@ -8,6 +8,7 @@ import type {
   CreateEmployeePayload,
   EmployeeQuery,
   ManagerUpdatePayload,
+  SetEmployeeGradePayload,
 } from '../types';
 
 export const EMPLOYEES_KEY = ['employees'] as const;
@@ -40,6 +41,14 @@ export const useCreateEmployee = () => {
   return useApiMutation((body: CreateEmployeePayload) => employeeApi.create(role, body), {
     invalidate,
     successMessage: MESSAGES.hr.employeeCreated,
+  });
+};
+
+/** DEV-ALL-222: Admin / Quản đốc đặt bậc trực tiếp cho công nhân (không qua đề xuất của tổ trưởng). */
+export const useSetEmployeeGrade = () => {
+  const role = useRolePath();
+  return useApiMutation((body: SetEmployeeGradePayload) => employeeApi.setGrade(role, body), {
+    invalidate: [...invalidate, ['grade']],
   });
 };
 

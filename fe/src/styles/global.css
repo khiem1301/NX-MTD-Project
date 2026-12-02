@@ -89,3 +89,20 @@ body {
 .ant-input-number .ant-input-number-handler-wrap {
   display: none !important;
 }
+
+/*
+ * Ô nhập đã sửa so với file Excel (components/common/editedCells): nền tím nhạt ngay trong ô nhập. Tím là màu chưa dùng trong
+ * các bảng này (đỏ = lỗi, vàng / cam = cảnh báo, xanh lá = hợp lệ, xanh dương = đang chọn). !important vì style antd chèn sau file này.
+ */
+[data-edited='true'] .ant-input,
+[data-edited='true'] .ant-input-affix-wrapper,
+[data-edited='true'] .ant-input-number,
+[data-edited='true'] .ant-select .ant-select-selector {
+  background-color: #f9f0ff !important;
+}
+
+/* Chừa chỗ cho biểu tượng bút của ô đã sửa để chữ dài không chạy dưới biểu tượng. */
+[data-edited='true'] input.ant-input,
+[data-edited='true'] .ant-input-affix-wrapper > input.ant-input {
+  padding-right: 44px;
+}

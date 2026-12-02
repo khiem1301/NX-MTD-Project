@@ -265,6 +265,9 @@
 | DEV-ALL-217 | 01/12/2026 | AI theo yêu cầu của người dùng | DEV-ALL-213, màn Hệ số TGQĐ, `SkillFactorsDtoValidator` | Hệ số TGQĐ thêm / xóa được bậc; bậc luôn đánh số liên tiếp từ 1, xóa thì các bậc sau lùi số | Mở |
 | DEV-ALL-218 | 02/12/2026 | AI theo yêu cầu của người dùng | UC51, hộp thoại nhập bàn cắt | Cảnh báo (không chặn lưu) khi mét vải / sản phẩm đã cắt vượt định mức của lệnh | Mở |
 | DEV-ALL-219 | 02/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, màn Công đoạn và đơn giá, Duyệt đơn giá mã hàng | Gộp màn Duyệt đơn giá mã hàng (Admin) vào màn Công đoạn và đơn giá; màn đầu là bảng giá các mã hàng, chọn mã hàng mới vào chi tiết | Mở |
+| DEV-ALL-220 | 02/12/2026 | AI theo yêu cầu của người dùng | UC09, màn chi tiết đơn hàng | Thêm cột NVL đã sử dụng, trạng thái công đoạn / đơn giá cạnh mã hàng, thanh tiến độ đơn (mua NVL, cắt, vào may, hoàn thiện, giao) | Mở |
+| DEV-ALL-221 | 02/12/2026 | AI theo yêu cầu của người dùng | Các popup nhập Excel (đơn hàng, định mức mã hàng, công đoạn) | Ô đã sửa khác với file Excel được đánh dấu màu tím kèm giá trị gốc | Mở |
+| DEV-ALL-222 | 03/12/2026 | AI theo yêu cầu của người dùng | UC16 / UC17, GBR-22, tạo công nhân từ RJ, form sửa nhân viên | Admin / Quản đốc đặt bậc cho công nhân ngay khi tạo từ RJ và đổi bậc ngay trên form sửa nhân viên | Mở |
 
 ---
 
@@ -3967,4 +3970,54 @@
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3 UC25 / UC26: luồng và mockup màn Công đoạn và đơn giá, duyệt đơn giá
   - [ ] Report 5.3: test case màn duyệt đơn giá
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-220 · Chi tiết đơn: NVL đã sử dụng, trạng thái công đoạn mã hàng, thanh tiến độ đơn
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC09, UC21; API `GET manager|admin/order-progress/{orderId}` (mới), `OrderMaterialDto.UsedQty`, `OrderDetailDto` / `OrderOverviewDto.ProductOperations`. Không đổi schema.
+- **Tài liệu gốc ghi:** màn chi tiết đơn không có các thông tin này; tiến độ chỉ có ở trang chủ (UC21).
+- **Code đang làm:**
+  - Tab "NVL của đơn": thêm cột **Đã sử dụng**. Vải đã có bàn cắt: tổng số mét các bàn cắt của đơn (bàn cũ chưa có số mét không cộng được). NVL khác: tổng số kho đã xuất cho sản xuất (phiếu cấp tổ đã nhận, số xác nhận).
+  - Tab "Màu × size": cạnh mã hàng hiện nhãn Chưa có công đoạn (không có công đoạn đang dùng) / Chưa duyệt đơn giá (có công đoạn nhưng chưa đủ đơn giá được duyệt đang hiệu lực) / Đã duyệt đơn giá (mọi công đoạn đang dùng đã có đơn giá được duyệt).
+  - Cột Đã sử dụng hiện dạng đã sử dụng / tổng số cần của NVL.
+  - Thanh tiến độ đơn: Mua NVL (số NVL phải mua đã mua về đủ / tổng, % = trung bình đã mua về ÷ cần mua của các NVL đó vì mỗi NVL một đơn vị), Cắt, Vào may (đã cấp tổ may), Hoàn thiện (QC), Giao; các chặng sau là số lượng so với số đặt, dùng cùng nguồn `vw_OrderLineProgress` với trang chủ.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Thủ kho (xem số NVL đã dùng).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC09: mockup chi tiết đơn
+  - [ ] Report 5.2: hợp đồng API order-progress và order-materials
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-221 · Đánh dấu ô đã sửa so với file Excel trên popup nhập Excel
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** popup kiểm tra Excel nhiều sheet (mã hàng, chi tiết, định mức, nhóm bìa, bìa của đơn, NVL, NVL của đơn), hộp nhập dòng hàng của đơn, hộp nhập công đoạn (DEV-ALL-122, 178, 179). Chỉ phía giao diện.
+- **Tài liệu gốc ghi:** các popup cho sửa ô sau khi đọc file nhưng không cho biết ô nào đã khác file.
+- **Code đang làm:** sau khi tải file lên, ô nào người dùng sửa khác giá trị đọc từ file thì nền trong ô nhập tím nhạt, có biểu tượng bút trong ô nhập và tooltip (như cảnh báo lỗi) "Đã sửa so với file Excel. Giá trị gốc: ...". Sửa lại đúng như file thì hết đánh dấu. Dòng thêm tay (không có trong file) không đánh dấu. Không ảnh hưởng việc kiểm và lưu.
+- **Lý do:** người dùng yêu cầu cảnh báo từng ô đã sửa khác file Excel.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mockup các popup nhập Excel
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-222 · Đặt bậc khi tạo công nhân, đổi bậc ngay trên hồ sơ nhân viên
+
+- **Ngày / Người / Task / PR:** 03/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC16 / UC17, GBR-22; API `POST {admin|manager}/employees/from-rj` (thêm `GradeCode`), form sửa nhân viên (Web). Không đổi schema.
+- **Tài liệu gốc ghi:** màn nhân viên chỉ đọc bậc thợ (KH-14); đổi bậc đi qua màn đánh giá bậc. Công nhân tạo từ RJ chưa có bậc.
+- **Code đang làm:**
+  - Tạo công nhân từ nhân viên RJ: hộp thoại có ô Bậc thợ (không bắt buộc), chọn thì công nhân có bậc ngay khi tạo; bậc phải có trong danh mục và đang dùng (máy chủ kiểm lại).
+  - Form sửa nhân viên (Admin và Quản đốc): với công nhân, ô Bậc thợ chọn được. Đổi bậc thì bắt buộc nhập lý do; lưu hồ sơ rồi gọi đặt bậc trực tiếp có sẵn (`grade-evaluations/set`): bậc mới có hiệu lực từ hôm nay, ghi dòng `GradeEvaluation` đã áp dụng, đóng các đề xuất đang chờ, báo công nhân và người đề xuất. Nhân viên không phải công nhân thì bậc vẫn chỉ đọc.
+  - Nhập nhân viên từ Excel chưa có cột bậc.
+- **Lý do:** người dùng yêu cầu Admin / Quản đốc sửa được bậc và đặt bậc khi mới tạo công nhân.
+- **Ảnh hưởng người khác:** Admin, Quản đốc; Tổ trưởng (đề xuất đang chờ của công nhân bị đóng khi bậc được đặt trực tiếp, như cách đặt bậc ở màn đánh giá bậc).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC16 / UC17: form nhân viên, tạo công nhân từ RJ; GBR-22
 - **Trạng thái:** Mở

@@ -115,6 +115,8 @@ public sealed record OrderDetailDto
     public bool HasOrderMarkers { get; init; }
     public bool HasOrderMaterials { get; init; }
     public IReadOnlyList<OrderLineDto> Lines { get; init; } = Array.Empty<OrderLineDto>();
+    /// <summary>DEV-ALL-220: trạng thái công đoạn và đơn giá của từng mã hàng trong đơn.</summary>
+    public IReadOnlyList<OrderProductOperationDto> ProductOperations { get; init; } = Array.Empty<OrderProductOperationDto>();
     public IReadOnlyList<AuditLogDto> History { get; init; } = Array.Empty<AuditLogDto>();
 }
 
@@ -124,7 +126,13 @@ public sealed record OrderOverviewListItemDto(int OrderId, string OrderCode, str
 
 public sealed record OrderOverviewDto(int OrderId, string OrderCode, string CustomerName, DateOnly ReceivedDate, DateOnly DueDate,
     string Status, string MaterialStatus, bool IsDelayRisk, string? StopReason, string DeliveryAddress, string? Note, DateTime CreatedAt,
-    IReadOnlyList<OrderOverviewLineDto> Lines);
+    IReadOnlyList<OrderOverviewLineDto> Lines, IReadOnlyList<OrderProductOperationDto>? ProductOperations = null);
+
+/// <summary>
+/// DEV-ALL-220: State = None (mã hàng chưa có công đoạn đang dùng) | Unapproved (có công đoạn nhưng chưa đủ đơn giá đã duyệt hiệu lực)
+/// | Approved (mọi công đoạn đang dùng đã có đơn giá được duyệt).
+/// </summary>
+public sealed record OrderProductOperationDto(int ProductId, string State);
 
 /// <summary>Dòng đơn khi xem (không có đơn giá); DeliveredQty = tổng số xuất của phiếu đã giao.</summary>
 public sealed record OrderOverviewLineDto(int OrderLineId, int ProductId, string ProductCode,

@@ -34,12 +34,13 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
 
         var received = await ReceivedQtyAsync(orderId, ct);
         var deliveries = await ReceivedCountsAsync(orderId, ct);
+        var used = await UsedQtyAsync(orderId, ct);
         var plan = await _uow.Repository<CustomerOrder>().Query().AsNoTracking()
             .FirstOrDefaultAsync(o => o.OrderId == orderId, ct) ?? new CustomerOrder();
 
         return Result<IReadOnlyList<OrderMaterialDto>>.Success(rows
             .Select(om => ToDto(om, received.GetValueOrDefault(om.OrderMaterialId),
-                deliveries.GetValueOrDefault(om.OrderMaterialId), plan))
+                deliveries.GetValueOrDefault(om.OrderMaterialId), plan, used.GetValueOrDefault(om.MaterialId)))
             .ToList());
     }
 
@@ -261,6 +262,27 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
         .ToDictionary(g => g.Key, g => new Received(
             g.Where(x => x.FromCustomer).Sum(x => x.Qty), g.Where(x => !x.FromCustomer).Sum(x => x.Qty)));
 
+    /// <summary>
+    /// DEV-ALL-220: số đã sử dụng theo NVL của đơn. Vải đã có bàn cắt thì lấy Σ số mét các bàn (bàn cũ chưa có số mét không cộng được);
+    /// NVL khác lấy Σ số kho đã xuất cho sản xuất (phiếu cấp tổ đã nhận: số xác nhận).
+    /// </summary>
+    private async Task<Dictionary<int, decimal>> UsedQtyAsync(int orderId, CancellationToken ct)
+    {
+        var issued = (await _uow.Repository<MaterialIssueLine>().Query().AsNoTracking()
+                .Where(l => l.MaterialIssue.OrderId == orderId && l.MaterialIssue.Status == IssueStatuses.Received && l.MaterialId != null)
+                .Select(l => new { Id = l.MaterialId!.Value, Qty = l.ConfirmedQty ?? l.IssuedQty })
+                .ToListAsync(ct))
+            .GroupBy(x => x.Id)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        var cut = (await _uow.Repository<CuttingLayFabric>().Query().AsNoTracking()
+                .Where(f => f.CuttingLay.WorkOrder.OrderId == orderId)
+                .Select(f => new { f.MaterialId, f.UsedM })
+                .ToListAsync(ct))
+            .GroupBy(f => f.MaterialId);
+        foreach (var g in cut) issued[g.Key] = g.Sum(f => f.UsedM ?? 0m);
+        return issued;
+    }
+
     /// <summary>Thêm, sửa, xóa NVL của đơn đều bị chặn khi đơn đã đóng (hủy, dừng, đã giao, hoàn tất), không chỉ thêm mới.</summary>
     private async Task<bool> IsOrderClosedAsync(int orderId, CancellationToken ct)
     {
@@ -278,7 +300,7 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
             .ToDictionaryAsync(v => v.OrderMaterialId, v => v.ReceivedCount, ct);
 
     /// <summary>Lịch khách giao (của cả đơn) chỉ gắn vào NVL khách có cấp.</summary>
-    private static OrderMaterialDto ToDto(OrderMaterial om, Received? received, int receivedCount, CustomerOrder plan)
+    private static OrderMaterialDto ToDto(OrderMaterial om, Received? received, int receivedCount, CustomerOrder plan, decimal usedQty = 0)
     {
         var supplied = om.CustomerQty > 0;
         var r = received ?? new Received(0, 0);
@@ -286,7 +308,7 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
             (om.Material.MaterialType ?? string.Empty), om.Material.Unit, om.Material.Color, om.RequiredQty, om.CustomerQty,
             supplied ? plan.CustomerDeliveryCount : null, receivedCount, om.PurchaseQty, om.Source, om.Note, r.Total,
             supplied ? plan.CustomerDeliveryDate : null, supplied ? plan.CustomerDeliveryDateTo : null,
-            r.Customer, r.Purchased, Math.Max(om.RequiredQty - r.Total, 0));
+            r.Customer, r.Purchased, Math.Max(om.RequiredQty - r.Total, 0), usedQty);
     }
 
     private static string MaterialLabel(Material m) =>
