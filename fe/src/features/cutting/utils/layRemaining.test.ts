@@ -2,6 +2,7 @@ import type { FabricRequirement } from '@/types/workOrder';
 import type { CuttingLayLine, WorkOrderLine } from '../types';
 import {
   cutBeforeOf,
+  fabricUseRatio,
   formatLayFabrics,
   remainingToCut,
   requiredFabricIds,
@@ -147,5 +148,31 @@ describe('formatLayFabrics', () => {
     });
     expect(formatLayFabrics([f('V01', 66), f('V02', null)], String)).toBe('V01: 66; V02: —');
     expect(formatLayFabrics([], String)).toBe('—');
+  });
+});
+
+describe('fabricUseRatio', () => {
+  // kế hoạch 100 cái, định mức 100 m (1 m/cái), đã cắt 60 cái bằng 60 m ở bàn khác.
+  const ratio = (qty: number, usedM: number, tol = 5) =>
+    fabricUseRatio(1, [line()], { '10:': qty }, undefined, 60, usedM, 100, tol);
+
+  it('mét / sản phẩm đã cắt đúng định mức thì không cảnh báo', () => {
+    const r = ratio(20, 20);
+    expect(r?.cutQty).toBe(80);
+    expect(r?.perUnitM).toBeCloseTo(1);
+    expect(r?.normPerUnitM).toBeCloseTo(1);
+    expect(r?.overUsed).toBe(false);
+  });
+
+  it('trong sai lệch cho phép thì không cảnh báo, vượt thì cảnh báo', () => {
+    expect(ratio(20, 23)?.overUsed).toBe(false);
+    expect(ratio(20, 30)?.overUsed).toBe(true);
+  });
+
+  it('chưa nhập mét, chưa cắt, hoặc không có định mức thì không so được', () => {
+    expect(ratio(20, 0)).toBeNull();
+    expect(fabricUseRatio(1, [line({ cutQty: 0 })], {}, undefined, 0, 5, 100, 5)).toBeNull();
+    expect(fabricUseRatio(1, [line()], { '10:': 20 }, undefined, 60, 20, 0, 5)).toBeNull();
+    expect(fabricUseRatio(9, [line()], { '10:': 20 }, undefined, 60, 20, 100, 5)).toBeNull();
   });
 });
