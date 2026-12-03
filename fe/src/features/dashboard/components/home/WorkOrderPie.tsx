@@ -2,21 +2,20 @@ import { Card, Space, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
 import { fill } from '@/utils/format';
-import { HOME_ROLE_TEXT as T } from '../../constants';
+import { HOME_ROLE_TEXT as T, HOME_TEXT } from '../../constants';
 import type { HomeWorkOrder } from '../../types';
-import { PIE_COLOR, pieGradient, sharePercents } from '../../utils/orderPie';
-
-const PIE_SIZE = 88;
+import { PIE_COLOR, sharePercents } from '../../utils/orderPie';
+import { LazyDonutChart } from './LazyDonutChart';
 
 /** Biểu đồ tròn một lệnh cắt: đã cắt / còn lại theo kế hoạch. */
 export function WorkOrderPie({ workOrder: w }: { workOrder: HomeWorkOrder }) {
   const navigate = useNavigate();
   const cut = Math.min(w.cutQty, w.plannedQty);
   const [percent = 0, restPercent = 0] = sharePercents([cut, w.plannedQty - cut], w.plannedQty);
-  const background = pieGradient([
-    { stage: 'cut', qty: cut, percent },
-    { stage: 'rest', qty: Math.max(0, w.plannedQty - cut), percent: restPercent },
-  ]);
+  const slices = [
+    { stage: 'cut' as const, qty: cut, percent },
+    { stage: 'rest' as const, qty: Math.max(0, w.plannedQty - cut), percent: restPercent },
+  ];
   return (
     <Card
       size="small"
@@ -25,16 +24,7 @@ export function WorkOrderPie({ workOrder: w }: { workOrder: HomeWorkOrder }) {
       style={{ height: '100%' }}
     >
       <Space align="start" size={14}>
-        <div
-          aria-label={w.code}
-          style={{
-            width: PIE_SIZE,
-            height: PIE_SIZE,
-            flex: 'none',
-            borderRadius: '50%',
-            background,
-          }}
-        />
+        <LazyDonutChart label={w.code} slices={slices} names={HOME_TEXT.stage} />
         <div>
           <Typography.Text strong>
             {w.code} · {w.orderCode}

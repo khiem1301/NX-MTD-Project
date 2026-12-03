@@ -14,9 +14,10 @@ import { ProductSelect } from './ProductSelect';
 const text = PRODUCTION_TEXT.productRates;
 const rateText = PRODUCTION_TEXT.pieceRates;
 
-const ALL_STATUSES: PieceRateStatus[] = ['Draft', 'PendingApproval', 'Approved', 'Rejected'];
+/** DEV-ALL-223: danh sách không hiện bảng bị từ chối (BE cũng loại). */
+const LIST_STATUSES: PieceRateStatus[] = ['Draft', 'PendingApproval', 'Approved'];
 /** Admin không thấy bảng Nháp (chưa gửi duyệt). */
-const ADMIN_STATUSES = ALL_STATUSES.filter((s) => s !== 'Draft');
+const ADMIN_STATUSES = LIST_STATUSES.filter((s) => s !== 'Draft');
 
 const statusOptions = (statuses: PieceRateStatus[]) =>
   statuses.map((value) => ({ value, label: rateText.status[value].text }));
@@ -64,7 +65,7 @@ export function ProductRateList({ role, onOpenProduct }: ProductRateListProps) {
               value={query.status}
               placeholder={text.columns.status}
               style={{ width: 200 }}
-              options={statusOptions(isAdmin ? ADMIN_STATUSES : ALL_STATUSES)}
+              options={statusOptions(isAdmin ? ADMIN_STATUSES : LIST_STATUSES)}
               onChange={(status) => setQuery({ ...query, page: 1, status })}
             />
           </>

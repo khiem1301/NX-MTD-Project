@@ -38,6 +38,8 @@ public sealed class ProductRateService : IProductRateService
             .Where(r => query.ProductId == null || r.Operation.ProductId == query.ProductId)
             .Where(r => status == null || r.Status == status)
             .Where(r => includeDraft || r.Status != PieceRateStatuses.Draft)
+            // DEV-ALL-223: danh sách mọi mã hàng không hiện bảng bị từ chối; chọn một mã hàng thì vẫn thấy để xem lý do.
+            .Where(r => query.ProductId != null || r.Status != PieceRateStatuses.Rejected)
             .Where(r => string.IsNullOrEmpty(keyword) || r.Operation.Product.ProductCode.Contains(keyword))
             .GroupBy(r => new { r.Operation.ProductId, r.Operation.Product.ProductCode, r.EffectiveDate, r.Status });
 

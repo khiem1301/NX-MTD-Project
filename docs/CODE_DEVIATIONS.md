@@ -268,6 +268,7 @@
 | DEV-ALL-220 | 02/12/2026 | AI theo yêu cầu của người dùng | UC09, màn chi tiết đơn hàng | Thêm cột NVL đã sử dụng, trạng thái công đoạn / đơn giá cạnh mã hàng, thanh tiến độ đơn (mua NVL, cắt, vào may, hoàn thiện, giao) | Mở |
 | DEV-ALL-221 | 02/12/2026 | AI theo yêu cầu của người dùng | Các popup nhập Excel (đơn hàng, định mức mã hàng, công đoạn) | Ô đã sửa khác với file Excel được đánh dấu màu tím kèm giá trị gốc | Mở |
 | DEV-ALL-222 | 03/12/2026 | AI theo yêu cầu của người dùng | UC16 / UC17, GBR-22, tạo công nhân từ RJ, form sửa nhân viên | Admin / Quản đốc đặt bậc cho công nhân ngay khi tạo từ RJ và đổi bậc ngay trên form sửa nhân viên | Mở |
+| DEV-ALL-223 | 03/12/2026 | AI theo yêu cầu của người dùng | UC25, UC26, màn Công đoạn và đơn giá | Danh sách bảng giá của mọi mã hàng không hiện bảng bị từ chối | Mở |
 
 ---
 
@@ -4020,4 +4021,15 @@
 - **Ảnh hưởng người khác:** Admin, Quản đốc; Tổ trưởng (đề xuất đang chờ của công nhân bị đóng khi bậc được đặt trực tiếp, như cách đặt bậc ở màn đánh giá bậc).
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3 UC16 / UC17: form nhân viên, tạo công nhân từ RJ; GBR-22
+- **Trạng thái:** Mở
+
+### DEV-ALL-223 · Danh sách bảng giá không hiện bảng bị từ chối
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC25, UC26, màn đầu "Công đoạn và đơn giá" (Admin và Kế toán). Không đổi schema.
+- **Tài liệu gốc ghi:** theo DEV-ALL-215, danh sách gồm bảng giá mọi trạng thái (Admin không thấy Nháp).
+- **Code đang làm:** danh sách mọi mã hàng bỏ bảng "Bị từ chối" và bỏ lựa chọn này ở ô lọc trạng thái. Chọn một mã hàng thì vẫn thấy bảng bị từ chối và lý do.
+- **Lý do:** người dùng yêu cầu danh sách gọn, chỉ còn bảng đang có hiệu lực hoặc đang xử lý.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn Công đoạn và đơn giá (UC25, UC26)
 - **Trạng thái:** Mở
