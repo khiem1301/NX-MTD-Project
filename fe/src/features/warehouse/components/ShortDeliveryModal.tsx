@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Form, Modal, Space, Spin } from 'antd';
-import { ConfirmAction } from '@/components/common/ConfirmAction';
+import { NoteModal } from '@/components/common/NoteModal';
+import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { MESSAGES } from '@/constants/messages';
 import { ROLES } from '@/constants/roles';
 import { usePermission } from '@/hooks/usePermission';
@@ -31,6 +32,7 @@ export function ShortDeliveryModal({ requestId, onClose }: ShortDeliveryModalPro
   // Số bù Quản đốc đã sửa; dòng chưa sửa mặc định bù đủ phần còn thiếu. Trang gắn key theo đơn nên state tự reset.
   const [overrides, setOverrides] = useState<Record<number, number>>({});
   const [planForm] = Form.useForm<ReplenishPlanValues>();
+  const [closing, setClosing] = useState(false);
   const d = detail.data;
   const isManager = hasRole(ROLES.Admin, ROLES.Manager);
   const open = d?.status === SHORTAGE_OPEN_STATUS;
@@ -85,19 +87,9 @@ export function ShortDeliveryModal({ requestId, onClose }: ShortDeliveryModalPro
             <Button onClick={onClose}>{MESSAGES.common.cancel}</Button>
             {unresolved && isManager && (
               <>
-                <ConfirmAction
-                  title={MESSAGES.warehouse.confirmNoReplenish}
-                  onConfirm={() =>
-                    resolve.mutate(
-                      { id: d.requestId, body: { resolution: SHORTAGE_RESOLUTION.NO_REPLENISH } },
-                      { onSuccess: onClose },
-                    )
-                  }
-                >
-                  <Button danger loading={resolve.isPending}>
-                    {LABELS.noReplenish}
-                  </Button>
-                </ConfirmAction>
+                <Button danger loading={resolve.isPending} onClick={() => setClosing(true)}>
+                  {LABELS.noReplenish}
+                </Button>
                 <Button
                   type="primary"
                   loading={resolve.isPending}
@@ -126,6 +118,23 @@ export function ShortDeliveryModal({ requestId, onClose }: ShortDeliveryModalPro
         </>
       )}
       {d && unresolved && isManager && <ReplenishPlanForm form={planForm} />}
+      {/* DEV-ALL-226: chốt không bù bắt buộc nhập lý do; hộp này đồng thời là bước xác nhận. */}
+      <NoteModal
+        open={closing}
+        title={MESSAGES.warehouse.confirmNoReplenish}
+        label={LABELS.noReplenishReason}
+        required
+        maxLength={REASON_MAX_LENGTH}
+        loading={resolve.isPending}
+        onCancel={() => setClosing(false)}
+        onSubmit={(note) =>
+          d &&
+          resolve.mutate(
+            { id: d.requestId, body: { resolution: SHORTAGE_RESOLUTION.NO_REPLENISH, note: note ?? undefined } },
+            { onSuccess: onClose },
+          )
+        }
+      />
     </Modal>
   );
 }

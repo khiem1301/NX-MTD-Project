@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { insertByNumber, useRowChanges } from '@/components/common/rowChanges';
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { orderImportApi } from '../api/orderApi';
 import type { OrderImportPreview, OrderImportRow } from '../types';
@@ -15,6 +16,7 @@ export function useOrderImportDraft(initial: OrderImportPreview) {
   const [rows, setRows] = useState<OrderImportRow[]>(initial.rows);
   const [sizes, setSizes] = useState<string[]>(initial.sizeColumns);
   const [result, setResult] = useState<OrderImportPreview>(initial);
+  const changes = useRowChanges<OrderImportRow>();
   const check = useApiMutation(
     (body: { rows: OrderImportRow[]; sizes: string[] }) =>
       orderImportApi.previewData({
@@ -64,9 +66,22 @@ export function useOrderImportDraft(initial: OrderImportPreview) {
           return { ...r, quantities: qty && qty > 0 ? [...rest, { sizeCode, qty }] : rest };
         }),
       ),
-    remove: (rowNumber: number) => change(rows.filter((r) => r.rowNumber !== rowNumber)),
+    remove: (rowNumber: number) => {
+      const row = rows.find((r) => r.rowNumber === rowNumber);
+      if (row) changes.markRemoved(row);
+      change(rows.filter((r) => r.rowNumber !== rowNumber));
+    },
+    rowChanges: {
+      added: changes.added,
+      removed: changes.removed.map((r) => r.rowNumber),
+      onUndo: () => {
+        const row = changes.takeRemoved();
+        if (row) change(insertByNumber(rows, row));
+      },
+    },
     add: () => {
-      const next = Math.max(0, ...rows.map((r) => r.rowNumber)) + 1;
+      const next = Math.max(0, ...[...rows, ...changes.removed].map((r) => r.rowNumber)) + 1;
+      changes.markAdded(next);
       change([
         ...rows,
         {

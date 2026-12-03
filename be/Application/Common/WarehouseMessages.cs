@@ -48,6 +48,7 @@ public static class WarehouseMessages
     public const string ShortDeliveryCreated = "Phiếu nhập có hàng thiếu hoặc lỗi. Hệ thống đã tạo yêu cầu xử lý thiếu NVL.";
     public const string ShortageNotResolvable = "Yêu cầu này không còn chờ xử lý thiếu NVL.";
     public const string ShortageResolutionInvalid = "Cách xử lý phải là giao bù hoặc không bù.";
+    public const string NoReplenishReasonRequired = "Vui lòng nhập lý do chốt không bù.";
     public const string ShortageResolved = "Đã ghi nhận cách xử lý hàng thiếu.";
     public const string ShortageNotReplenish = "Chưa chọn giao bù cho yêu cầu này, không lập được phiếu bổ sung.";
     public const string ReplenishExceedsShortage = "Số giao bù vượt số thiếu / lỗi của dòng";

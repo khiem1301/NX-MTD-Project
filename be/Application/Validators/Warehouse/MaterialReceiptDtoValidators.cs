@@ -68,6 +68,9 @@ public sealed class ResolveShortDeliveryDtoValidator : AbstractValidator<Resolve
         RuleFor(x => x.Resolution).Must(r => r is ShortageResolutions.Replenish or ShortageResolutions.NoReplenish)
             .WithMessage(WarehouseMessages.ShortageResolutionInvalid);
         RuleFor(x => x.Note).MaximumLength(500);
+        // DEV-ALL-226: chốt không bù phải có lý do để Admin xem lại.
+        RuleFor(x => x.Note).NotEmpty().WithMessage(WarehouseMessages.NoReplenishReasonRequired)
+            .When(x => x.Resolution == ShortageResolutions.NoReplenish);
         RuleForEach(x => x.Lines).ChildRules(l => l.RuleFor(i => i.ReplenishQty).GreaterThanOrEqualTo(0)
             .WithMessage(WarehouseMessages.QtyMustNotBeNegative));
         // Giao bù: số lần và ngày / khoảng ngày dự kiến giao bù (DEV-ALL-94).

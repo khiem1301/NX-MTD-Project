@@ -93,6 +93,10 @@ public abstract class OrderInputValidatorBase<T> : AbstractValidator<T> where T 
         RuleFor(x => x.DeliveryAddress).NotEmpty().WithMessage(Messages.Required("địa chỉ giao hàng"))
             .MaximumLength(DeliveryAddressMaxLength);
         RuleFor(x => x.Note).MaximumLength(1000);
+        RuleFor(x => x.MaterialBudgetPercent).NotNull().WithMessage(Messages.Required("tỷ lệ tiền mua NVL"))
+            .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
+        RuleFor(x => x.LaborBudgetPercent).NotNull().WithMessage(Messages.Required("tỷ lệ tiền trả công"))
+            .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
         RuleFor(x => x.Lines).NotEmpty().WithMessage("Vui lòng nhập ít nhất một dòng màu × size.");
         RuleForEach(x => x.Lines).SetValidator(new OrderLineInputValidator());
         RuleFor(x => x.Lines).Custom((list, ctx) =>

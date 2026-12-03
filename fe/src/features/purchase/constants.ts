@@ -225,3 +225,20 @@ export const SUPPLIER_STATUS_OPTIONS = toStatusOptions(SUPPLIER_STATUS_LABEL);
 
 /** Tối đa ảnh chứng từ / đơn mua (khớp PurchaseOrderAttachmentAccess ở BE). */
 export const MAX_PROOF_PHOTOS = 20;
+
+/** DEV-ALL-227: hộp xem đơn mua đã đặt với nhà cung cấp. */
+export const SUPPLIER_HISTORY_TEXT = {
+  title: 'Lịch sử cung cấp — {0}',
+  poCode: 'Mã đơn mua',
+  orderCode: 'Đơn hàng',
+  orderDate: 'Ngày đặt',
+  goodsStatus: 'Trạng thái hàng',
+  paymentStatus: 'Thanh toán',
+  material: 'NVL',
+  color: 'Màu',
+  unit: 'Đơn vị',
+  orderedQty: 'Số đặt',
+  receivedQty: 'Đã nhận',
+  notReplenishedQty: 'Không bù',
+  empty: 'Nhà cung cấp chưa có đơn mua nào.',
+} as const;

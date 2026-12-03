@@ -2,6 +2,8 @@ import { Alert, Button, Descriptions, Modal, Space, Table, Typography } from 'an
 import { DownloadOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons';
 import { ImportFileBar } from '@/components/common/ImportFileBar';
 import { HintTip } from '@/components/common/HintTip';
+import { RowChangeNotice } from '@/components/common/RowChangeNotice';
+import { markAddedColumns } from '@/components/common/rowChanges';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { MESSAGES } from '@/constants/messages';
 import { formatCurrency } from '@/utils/format';
@@ -95,11 +97,19 @@ export function MonthlyCostImportModal({ open, periodMonth, onClose }: Props) {
                 </Button>
               )}
             </Space>
+            <RowChangeNotice
+              addedCount={imp.rows.filter((r) => imp.rowChanges.added.has(r.rowNumber)).length}
+              removed={imp.rowChanges.removed}
+              onUndo={imp.rowChanges.onUndo}
+            />
             <Table<MonthlyCostDraftRow>
               rowKey="rowNumber"
               size="small"
               pagination={false}
-              columns={monthlyCostImportColumns({ data, update: imp.update, remove: imp.remove })}
+              columns={markAddedColumns(
+                monthlyCostImportColumns({ data, update: imp.update, remove: imp.remove }),
+                imp.rowChanges.added,
+              )}
               dataSource={imp.rows}
               scroll={{ x: 'max-content', y: 360 }}
               onRow={(r) => ({

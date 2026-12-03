@@ -1,5 +1,5 @@
-import { Alert, Button, Space, Typography, theme } from 'antd';
-import type { CSSProperties } from 'react';
+import { Alert, Button, Flex, Space, Typography, theme } from 'antd';
+import type { CSSProperties, ReactNode } from 'react';
 import { MESSAGES } from '@/constants/messages';
 import { formatCurrency, formatQty } from '@/utils/format';
 
@@ -10,6 +10,8 @@ type OrderFormFooterProps = {
   saving: boolean;
   onCancel: () => void;
   onSave: () => void;
+  /** Các ô tỷ lệ %, cùng dòng với nút Lưu. */
+  budgetFields: ReactNode;
 };
 
 /** Thanh tổng và nút Lưu dính đáy màn hình: đơn nhiều mã hàng không phải cuộn xuống cuối để lưu. */
@@ -20,6 +22,7 @@ export function OrderFormFooter({
   saving,
   onCancel,
   onSave,
+  budgetFields,
 }: OrderFormFooterProps) {
   const { token } = theme.useToken();
   const style: CSSProperties = {
@@ -27,10 +30,8 @@ export function OrderFormFooter({
     bottom: 0,
     zIndex: 10,
     display: 'flex',
-    flexWrap: 'wrap',
+    flexDirection: 'column',
     gap: 8,
-    alignItems: 'center',
-    justifyContent: 'space-between',
     marginTop: 12,
     padding: '12px 0',
     background: token.colorBgContainer,
@@ -38,16 +39,19 @@ export function OrderFormFooter({
   };
   return (
     <div style={style}>
-      {saveError && <Alert type="error" showIcon message={saveError} style={{ width: '100%' }} />}
+      {saveError && <Alert type="error" showIcon message={saveError} />}
       <Typography.Text strong>
         {`${MESSAGES.orders.totalQty}: ${formatQty(totals.qty)} · ${MESSAGES.orders.totalAmount}: ${formatCurrency(totals.amount)}`}
       </Typography.Text>
-      <Space>
-        <Button onClick={onCancel}>{MESSAGES.common.cancel}</Button>
-        <Button type="primary" disabled={!editable} loading={saving} onClick={onSave}>
-          {MESSAGES.common.save}
-        </Button>
-      </Space>
+      <Flex wrap gap={12} align="flex-end" justify="space-between">
+        {budgetFields}
+        <Space style={{ marginLeft: 'auto' }}>
+          <Button onClick={onCancel}>{MESSAGES.common.cancel}</Button>
+          <Button type="primary" disabled={!editable} loading={saving} onClick={onSave}>
+            {MESSAGES.common.save}
+          </Button>
+        </Space>
+      </Flex>
     </div>
   );
 }

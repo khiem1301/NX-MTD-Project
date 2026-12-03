@@ -84,7 +84,6 @@ export function MismatchDetail({ operations, emptyText }: MismatchDetailProps) {
         columns={operationColumns}
         dataSource={shown}
         expandable={{
-          defaultExpandAllRows: true,
           expandedRowRender: (o) => (
             <DataTable<EndOfOrderLine>
               rowKey="orderLineId"

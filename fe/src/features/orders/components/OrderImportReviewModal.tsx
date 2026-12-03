@@ -213,6 +213,7 @@ export function OrderImportReviewModal({
           stateOf={(r) => (statusOf(r.rowNumber)?.error ? 'error' : 'valid')}
           onlyErrors={false}
           onAdd={draft.add}
+          changes={draft.rowChanges}
         />
       </Space>
       {/* Gắn riêng mỗi lần tạo để form nhận file gán sẵn. Lưu form không ghi mã: dòng chỉ thiếu mã được nhận, mã ghi khi Lưu đơn. */}

@@ -63,7 +63,7 @@ public sealed record ShortDeliveryLineDto(
 
 public sealed record ShortDeliveryListItemDto(
     int RequestId, string RequestCode, string Status, string? Resolution, int ReceiptId, string ReceiptCode,
-    string Source, string? PoCode, string? OrderCode, DateTime CreatedAt);
+    string Source, string? PoCode, string? OrderCode, DateTime CreatedAt, string? NoReplenishReason);
 
 /// <param name="ExpectedDeliveryCount">Tổng số lần giao bù dự kiến (cộng dồn qua các lần Quản đốc chọn giao bù).</param>
 /// <param name="ReplenishDeliveryCount">Số lần đã giao bù (phiếu bổ sung đã xác nhận).</param>

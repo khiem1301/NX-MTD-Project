@@ -125,6 +125,8 @@ public sealed class CustomerOrderService : ICustomerOrderService
                 DueDate = dto.DueDate,
                 DeliveryAddress = dto.DeliveryAddress.Trim(),
                 Note = Clean(dto.Note),
+                MaterialBudgetPercent = dto.MaterialBudgetPercent,
+                LaborBudgetPercent = dto.LaborBudgetPercent,
                 Status = OrderStatuses.New,
                 MaterialStatus = OrderMaterialStatuses.Awaiting,
                 CreatedAt = _clock.Now,
@@ -195,6 +197,8 @@ public sealed class CustomerOrderService : ICustomerOrderService
         order.DueDate = dto.DueDate;
         order.DeliveryAddress = dto.DeliveryAddress.Trim();
         order.Note = Clean(dto.Note);
+        order.MaterialBudgetPercent = dto.MaterialBudgetPercent;
+        order.LaborBudgetPercent = dto.LaborBudgetPercent;
         order.UpdatedAt = _clock.Now;
         _audit.Add(new AuditEntry(nameof(CustomerOrder), order.OrderId, AuditActions.Update, before, Snapshot(order)));
         await _uow.SaveChangesAsync();
@@ -540,6 +544,7 @@ public sealed class CustomerOrderService : ICustomerOrderService
     private static object Snapshot(CustomerOrder o) => new
     {
         o.OrderCode, o.CustomerId, o.ReceivedDate, o.DueDate, o.DeliveryAddress, o.Note, o.Status, o.StopReason,
+        o.MaterialBudgetPercent, o.LaborBudgetPercent,
         Lines = o.OrderLines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductVariant.ProductColor.Color).ThenBy(l => l.ProductVariant.SizeCode)
             .Select(l => new { l.OrderLineId, l.ProductId, l.ProductVariant.ProductColor.Color, l.ProductVariant.SizeCode, l.OrderedQty, l.CmtUnitPrice }).ToList(),
     };

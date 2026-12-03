@@ -280,6 +280,8 @@ export type ShortDeliveryListItem = {
   poCode: string | null;
   orderCode: string | null;
   createdAt: string;
+  /** DEV-ALL-226: lý do chốt không bù; null khi giao bù hoặc chưa xử lý. */
+  noReplenishReason?: string | null;
 };
 
 export type ShortDeliveryLine = {

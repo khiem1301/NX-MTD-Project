@@ -10,7 +10,18 @@ public sealed class ProductRatesController : AccountantBaseController
 {
     private readonly IProductRateService _rates;
 
-    public ProductRatesController(IProductRateService rates) => _rates = rates;
+    private readonly IProductRateBudgetService _budget;
+
+    public ProductRatesController(IProductRateService rates, IProductRateBudgetService budget)
+    {
+        _rates = rates;
+        _budget = budget;
+    }
+
+    /// <summary>DEV-ALL-224: giá tổng này có vượt mức trả công của mã hàng không.</summary>
+    [HttpGet("budget-check")]
+    public async Task<IActionResult> CheckBudget([FromQuery] int productId, [FromQuery] decimal totalPrice, CancellationToken ct) =>
+        this.ToResponse(await _budget.CheckAsync(productId, totalPrice, ct));
 
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] ProductRateQuery query, CancellationToken ct) =>
