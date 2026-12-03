@@ -38,6 +38,8 @@ export const ERROR_CODES = {
   ProductInvalidStatus: 'PRODUCT_INVALID_STATUS',
   OrderCodeDuplicate: 'ORDER_CODE_DUPLICATE',
   OrderNotEditable: 'ORDER_NOT_EDITABLE',
+  OrderLimitExceeded: 'ORDER_LIMIT_EXCEEDED',
+  ProductRateAboveValue: 'PRODUCT_RATE_ABOVE_VALUE',
   OrderLineRemoveNotAllowed: 'ORDER_LINE_REMOVE_NOT_ALLOWED',
   OrderLineKeyLocked: 'ORDER_LINE_KEY_LOCKED',
   OrderInvalidStatus: 'ORDER_INVALID_STATUS',

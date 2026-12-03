@@ -203,7 +203,7 @@ export const PRODUCT_RATES_TEXT = {
   totalPriceRequired: 'Nhập giá tổng lớn hơn 0.',
   totalPriceMax: 'Giá tổng không được vượt quá 100.000.000 đồng.',
   overBudgetTitle: 'Cảnh báo giá: vượt mức trả công của mã hàng',
-  overBudgetContent: 'Giá tổng vừa nhập cao hơn mức Admin đặt cho mã hàng này. Vẫn lưu?',
+  aboveValue: 'Tổng tiền trả công phải nhỏ hơn giá trị thực tế của mã hàng.',
   effectiveDate: 'Đơn giá hiệu lực từ',
   submitNow: 'Gửi Admin duyệt luôn (bỏ chọn thì lưu Nháp)',
   empty: 'Mã hàng chưa có bảng giá nào.',

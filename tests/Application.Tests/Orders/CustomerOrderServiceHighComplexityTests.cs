@@ -57,6 +57,9 @@ public class CustomerOrderServiceHighComplexityTests
         noteLineRepo.Query().Returns(_ => _notes.SelectMany(n => n.DispatchNoteLines).AsTestAsyncQueryable());
         _uow.Repository<DispatchNoteLine>().Returns(noteLineRepo);
         _lines.Query().Returns(_ => _orderLines.AsTestAsyncQueryable());
+        var settingRepo = Substitute.For<IGenericRepository<SystemSetting>>();
+        settingRepo.Query().Returns(_ => new List<SystemSetting>().AsTestAsyncQueryable());
+        _uow.Repository<SystemSetting>().Returns(settingRepo);
         var woRepo = Substitute.For<IGenericRepository<WorkOrder>>();
         woRepo.Query().Returns(_ => _workOrders.AsTestAsyncQueryable());
         _uow.Repository<WorkOrder>().Returns(woRepo);

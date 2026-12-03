@@ -348,6 +348,14 @@ export const MESSAGES = {
     materialBudgetPercent: '% tiền mua NVL',
     laborBudgetPercent: '% tiền trả công',
     budgetPercentRequired: 'Vui lòng nhập tỷ lệ.',
+    limits: {
+      title: 'Trần nhập liệu đơn hàng',
+      maxQtyPerSize: 'Số lượng tối đa mỗi size',
+      maxUnitPrice: 'Đơn giá tối đa của mã hàng (đ)',
+      emptyHint: 'Để trống nếu không giới hạn.',
+      save: 'Lưu',
+      saved: 'Đã lưu trần nhập liệu.',
+    },
     selectProduct: 'Chọn mã hàng',
     unitPriceExample: 'VD: 15.000',
     productValidation: {

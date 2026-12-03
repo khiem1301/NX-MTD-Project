@@ -71,7 +71,7 @@ public sealed record ProductRateItemsQuery
 }
 
 /// <summary>DEV-ALL-224: chỉ trả cờ vượt mức, không trả đơn giá CMT / tỷ lệ (tầng mật).</summary>
-public sealed record ProductRateBudgetCheckDto(bool IsOverBudget);
+public sealed record ProductRateBudgetCheckDto(bool IsOverBudget, bool IsAboveValue = false);
 
 public sealed record SetProductRateDto(int ProductId, decimal TotalPrice, DateOnly EffectiveDate, bool Submit);
 

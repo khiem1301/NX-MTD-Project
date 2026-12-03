@@ -273,6 +273,7 @@
 | DEV-ALL-225 | 03/12/2026 | AI | UC nhập Excel | Báo dòng thêm / xóa trong popup Excel, hoàn tác xóa | Mở |
 | DEV-ALL-226 | 03/12/2026 | AI | UC08/UC39 | Chốt không bù bắt buộc nhập lý do | Mở |
 | DEV-ALL-227 | 03/12/2026 | AI | UC14 | Xem đơn mua đã đặt với nhà cung cấp | Mở |
+| DEV-ALL-228 | 03/12/2026 | AI | UC09, UC25, `SystemSetting` | Trần nhập liệu đơn hàng; giá công phải nhỏ hơn đơn giá CMT | Mở |
 
 ---
 
@@ -4091,4 +4092,16 @@
 - **Ảnh hưởng người khác:** Admin, Quản đốc.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: UC14
+- **Trạng thái:** Mở
+
+### DEV-ALL-228 · Trần nhập liệu đơn hàng và trần tiền trả công
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC09, UC25, khóa mới `SystemSetting` `ORDER_MAX_QTY_PER_SIZE`, `ORDER_MAX_UNIT_PRICE` (không đổi schema), API mới `GET/PUT admin/order-limits`.
+- **Tài liệu gốc ghi:** không có trần cấu hình được; giá công không so với đơn giá CMT.
+- **Code đang làm:** Admin đặt trần số lượng mỗi dòng màu × size, đơn giá (trống = không giới hạn); vượt thì không lưu được đơn. Khi sửa đơn chỉ chặn phần mới / tăng thêm. Đặt giá tổng mã hàng và nhập công đoạn từ Excel bị chặn khi giá công >= đơn giá CMT thấp nhất trên đơn chưa đóng. Cảnh báo mức chi NVL (đơn mua) và mức trả công (đặt giá tổng, nhập Excel công đoạn) hiện ngay lúc nhập, thay cho hộp hỏi lại khi lưu của DEV-ALL-224. Chưa kiểm lại khi gửi duyệt bảng nháp, khi duyệt, và khi Admin hạ đơn giá đơn hàng sau đó.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC09, UC25
 - **Trạng thái:** Mở

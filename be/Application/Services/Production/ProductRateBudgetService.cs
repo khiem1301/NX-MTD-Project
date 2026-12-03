@@ -24,7 +24,8 @@ public sealed class ProductRateBudgetService : IProductRateBudgetService
             .Where(l => l.ProductId == productId && l.Order.LaborBudgetPercent != null
                         && !OrderStatuses.Closed.Contains(l.Order.Status))
             .MinAsync(l => (decimal?)(l.CmtUnitPrice * l.Order.LaborBudgetPercent!.Value), ct);
+        var isAboveValue = await ProductPriceCeiling.CheckAsync(_uow, productId, totalPrice, ct) is not null;
         return Result<ProductRateBudgetCheckDto>.Success(
-            new ProductRateBudgetCheckDto(limit is { } value && totalPrice > value / Percent));
+            new ProductRateBudgetCheckDto(limit is { } value && totalPrice > value / Percent, isAboveValue));
     }
 }

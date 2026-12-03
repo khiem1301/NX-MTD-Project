@@ -287,6 +287,9 @@ public class CustomerOrderServiceTests
         var rateRepo = Substitute.For<IGenericRepository<PieceRate>>();
         rateRepo.Query().Returns(_ => new List<PieceRate>().AsTestAsyncQueryable());
         _uow.Repository<PieceRate>().Returns(rateRepo);
+        var settingRepo = Substitute.For<IGenericRepository<SystemSetting>>();
+        settingRepo.Query().Returns(_ => new List<SystemSetting>().AsTestAsyncQueryable());
+        _uow.Repository<SystemSetting>().Returns(settingRepo);
         _clock.Now.Returns(new DateTime(2026, 10, 23, 8, 0, 0));
         _orders.GetCustomerStatusAsync(default, default).ReturnsForAnyArgs(RecordStatus.Active);
         _products.FindInactiveCodesAsync(default!, default).ReturnsForAnyArgs(Array.Empty<string>());
