@@ -20,7 +20,7 @@ export const HOME_TEXT = {
   progress: 'Tiến độ đơn đang sản xuất',
   progressAll: 'Tiến độ đơn hàng đang mở',
   noOrders: 'Chưa có đơn nào đang sản xuất.',
-  pieceRates: 'Đơn giá chờ duyệt',
+  pieceRates: 'Bảng giá chờ duyệt',
   payrolls: 'Bảng lương chờ duyệt',
   ordersRunning: 'Đơn sản xuất',
   ordersRunningNote: 'đang SX / giao dở',

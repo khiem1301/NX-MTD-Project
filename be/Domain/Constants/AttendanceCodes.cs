@@ -51,6 +51,8 @@ public static class SettingKeys
     public const string DuplicatePunchMinutes = "DUPLICATE_PUNCH_MINUTES";
     public const string MealReminderTime = "MEAL_REMINDER_TIME";
     public const string MealCutoffTime = "MEAL_CUTOFF_TIME";
+    /// <summary>DEV-ALL-213: hệ số quy đổi TGQĐ theo bậc khi nhập công đoạn.</summary>
+    public const string OperationSkillFactors = "TGQD_SKILL_FACTORS";
 
     // Tiến độ đơn, thông báo (Khiêm, KH-16 / KH-23)
     public const string DelayCheckTime = "DELAY_CHECK_TIME";

@@ -34,8 +34,32 @@ public sealed class OrderProgressService : IOrderProgressService
     {
         // Mảng (không phải IReadOnlySet) để EF dịch được thành IN (...).
         var running = OrderStatuses.Running.ToArray();
+        return Result<IReadOnlyList<OrderProgressDto>>.Success(await BuildAsync(o => includeClosed || running.Contains(o.Status), ct));
+    }
+
+    /// <summary>DEV-ALL-220: tiến độ của một đơn (cả đơn đã đóng), cho thanh tiến độ ở chi tiết đơn.</summary>
+    public async Task<Result<OrderProgressDto>> GetByOrderAsync(int orderId, CancellationToken ct)
+    {
+        var one = (await BuildAsync(o => o.OrderId == orderId, ct)).FirstOrDefault();
+        if (one is null) return WarehouseFailures.NotFound<OrderProgressDto>();
+
+        var needs = await _uow.Repository<OrderMaterial>().Query().AsNoTracking()
+            .Where(m => m.OrderId == orderId && m.PurchaseQty > 0)
+            .Select(m => new { m.OrderMaterialId, Need = m.PurchaseQty!.Value }).ToListAsync(ct);
+        var bought = (await _uow.Repository<MaterialReceiptLine>().Query().AsNoTracking()
+                .Where(l => l.MaterialReceipt.OrderId == orderId && l.MaterialReceipt.Status == ReceiptStatuses.Confirmed
+                    && l.MaterialReceipt.PurchaseOrderId != null && l.OrderMaterialId != null)
+                .Select(l => new { Id = l.OrderMaterialId!.Value, l.AcceptedQty }).ToListAsync(ct))
+            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.Sum(x => x.AcceptedQty));
+        var ratios = needs.Select(n => Math.Min(bought.GetValueOrDefault(n.OrderMaterialId) / n.Need, 1m)).ToList();
+        var pct = ratios.Count == 0 ? 0m : Math.Round(100m * ratios.Average(), 1);
+        return Result<OrderProgressDto>.Success(one with { PurchaseCount = needs.Count, PurchaseDoneCount = ratios.Count(r => r >= 1m), PurchasePct = pct });
+    }
+
+    private async Task<List<OrderProgressDto>> BuildAsync(System.Linq.Expressions.Expression<Func<CustomerOrder, bool>> filter, CancellationToken ct)
+    {
         var orders = await _uow.Repository<CustomerOrder>().Query().AsNoTracking()
-            .Where(o => includeClosed || running.Contains(o.Status))
+            .Where(filter)
             .Select(o => new { o.OrderId, o.OrderCode, o.Customer.CustomerName, o.DueDate, o.Status, o.MaterialStatus, o.IsDelayRisk, o.DelayRiskSince })
             .ToListAsync(ct);
         var ids = orders.Select(o => o.OrderId).ToList();
@@ -55,7 +79,7 @@ public sealed class OrderProgressService : IOrderProgressService
                 l.Sum(x => x.CutHandedToWarehouseQty), l.Sum(x => x.IssuedToSewingQty), finished, l.Sum(x => x.FinishedReceivedQty),
                 l.Sum(x => x.DeliveredQty), rework, scrap, defectPct);
         }).ToList();
-        return Result<IReadOnlyList<OrderProgressDto>>.Success(result);
+        return result;
     }
 
     public async Task<Result<IReadOnlyList<OrderLineProgressDto>>> GetLinesAsync(int orderId, CancellationToken ct)

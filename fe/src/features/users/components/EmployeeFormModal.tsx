@@ -17,6 +17,7 @@ import type { TempPassword } from '@/types/auth';
 import type { EmployeeDetail } from '../types';
 import { DetailModal } from '@/components/common/DetailModal';
 import { AppDatePicker } from '@/components/common/DateInputs';
+import { useGradeCodeLookup } from '@/hooks/useHrLookups';
 import { useEmployeeForm } from '../hooks/useEmployeeForm';
 
 export type EmployeeDraft = {
@@ -40,7 +41,7 @@ const PAY_OPTIONS = (Object.keys(PAY_TYPE_LABEL) as PayType[]).map((p) => ({
   label: PAY_TYPE_LABEL[p],
 }));
 
-/** UC16 / UC17: thêm (luôn kèm tài khoản) và sửa nhân viên. Bậc thợ chỉ đọc (KH-14). */
+/** UC16 / UC17: thêm (luôn kèm tài khoản) và sửa nhân viên. Công nhân: Admin / Quản đốc đổi bậc ngay trên form (DEV-ALL-222). */
 export function EmployeeFormModal({
   open,
   employee,
@@ -50,8 +51,20 @@ export function EmployeeFormModal({
   onCreated,
 }: EmployeeFormModalProps) {
   const [rjOpen, setRjOpen] = useState(false);
-  const { teams, saving, roleOptions, roleLocked, suggest, handleFinish, initialValues, form } =
-    useEmployeeForm({ employee, isAdmin, onClose, onCreated, draft });
+  const {
+    teams,
+    saving,
+    roleOptions,
+    roleLocked,
+    canEditGrade,
+    suggest,
+    handleFinish,
+    initialValues,
+    form,
+  } = useEmployeeForm({ employee, isAdmin, onClose, onCreated, draft });
+  const grades = useGradeCodeLookup();
+  const gradeCode = Form.useWatch('gradeCode', form);
+  const gradeChanged = canEditGrade && !!gradeCode && gradeCode !== employee?.currentGradeCode;
   const formErrors = useFormErrors(form);
 
   return (
@@ -164,8 +177,25 @@ export function EmployeeFormModal({
         >
           <Select options={PAY_OPTIONS} />
         </Form.Item>
-        {employee && (
-          <Form.Item label={MESSAGES.hr.grade} extra={MESSAGES.hr.gradeHint}>
+        {employee && canEditGrade && (
+          <Form.Item name="gradeCode" label={MESSAGES.hr.grade} extra={MESSAGES.hr.gradeHint}>
+            <Select options={grades.options} loading={grades.isLoading} />
+          </Form.Item>
+        )}
+        {gradeChanged && (
+          <Form.Item
+            name="gradeReason"
+            label={MESSAGES.hr.gradeReason}
+            rules={[
+              { required: true, whitespace: true, message: MESSAGES.hr.gradeReasonRequired },
+              { max: 500 },
+            ]}
+          >
+            <Input.TextArea rows={2} maxLength={500} />
+          </Form.Item>
+        )}
+        {employee && !canEditGrade && (
+          <Form.Item label={MESSAGES.hr.grade}>
             <Input disabled value={employee.currentGradeCode ?? '—'} />
           </Form.Item>
         )}

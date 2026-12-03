@@ -46,5 +46,11 @@ export const antdTheme: ThemeConfig = {
     Tabs: {
       titleFontSize: 14,
     },
+    // Khung cảnh báo / lỗi / thông tin gọn: ít khoảng trắng, icon nhỏ (chữ tiêu đề chỉnh ở global.css).
+    Alert: {
+      defaultPadding: '5px 10px',
+      withDescriptionPadding: '8px 12px',
+      withDescriptionIconSize: 16,
+    },
   },
 };

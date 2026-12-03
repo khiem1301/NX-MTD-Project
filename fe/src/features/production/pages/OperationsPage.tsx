@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Empty, Typography } from 'antd';
+import { Alert, Button, Typography } from 'antd';
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import { QueryError } from '@/components/common/QueryError';
 import { useProductLookup } from '@/hooks/useOrderLookups';
 import { fill } from '@/utils/format';
@@ -9,36 +10,32 @@ import { OperationGroupModal } from '../components/OperationGroupModal';
 import { OperationImportModal } from '../components/OperationImportModal';
 import { OperationPageActions } from '../components/OperationPageActions';
 import { OperationTable } from '../components/OperationTable';
-import { PieceRateFormModal } from '../components/PieceRateFormModal';
+import { ProductRateList } from '../components/ProductRateList';
+import { ProductRatePanel } from '../components/ProductRatePanel';
 import { operationColumns } from '../components/operationColumns';
 import { PieceRateHistoryModal } from '../components/PieceRateHistory';
 import { PRODUCTION_TEXT } from '../constants';
 import { useOperationBoard } from '../hooks/useOperationBoard';
 import { useOperationRole } from '../hooks/useOperationRole';
 import { useOperationGroups, useOperations, useToggleOperation } from '../hooks/useOperations';
-import { useSubmitPieceRate } from '../hooks/usePieceRates';
 import type { Operation } from '../types';
-import {
-  countOperations,
-  draftRateIdsOf,
-  filterOperations,
-  nextOperationDefaults,
-} from '../utils/operationBoard';
+import { countOperations, filterOperations, nextOperationDefaults } from '../utils/operationBoard';
 import { PageCard } from '@/components/common/PageCard';
 
 const text = PRODUCTION_TEXT.operations;
 
 /**
- * UC25 / UC26 (KI-01) — Kế toán quản lý công đoạn, nhóm công đoạn, nhập Excel và đặt đơn giá ngay trên từng công đoạn (có ngày
- * hiệu lực, gửi Admin duyệt). Tích nhiều dòng để xếp nhóm một lần. DEV-ALL-117: Admin chỉ xem (duyệt đơn giá ở màn duyệt).
+ * UC25 / UC26 (KI-01) — Công đoạn và đơn giá. Màn đầu là bảng giá của mọi mã hàng (Admin duyệt / từ chối, Kế toán gửi duyệt);
+ * chọn một mã hàng để vào chi tiết: Kế toán quản lý công đoạn, nhóm công đoạn, nhập Excel và đặt đơn giá (gửi Admin duyệt),
+ * tích nhiều dòng để xếp nhóm một lần. Admin xem đầy đủ và duyệt bảng giá của mã hàng (DEV-ALL-219).
  */
 export function OperationsPage() {
   /** Kế toán: quản lý công đoạn và đơn giá. Admin: chỉ xem. */
-  const canManageRates = useOperationRole() === 'accountant';
+  const role = useOperationRole();
+  const canManageRates = role === 'accountant';
   const { productId, selected, setSelected, filters, pagination, changeProduct, changeFilter } =
     useOperationBoard();
   const [editing, setEditing] = useState<Operation | null>(null);
-  const [rating, setRating] = useState<Operation | null>(null);
   const [viewing, setViewing] = useState<Operation | null>(null);
   const [creating, setCreating] = useState(false);
   /** Công đoạn vừa thêm: mở luôn ô nhập đơn giá khi danh sách đã tải lại có nó. */
@@ -48,11 +45,9 @@ export function OperationsPage() {
   const groups = useOperationGroups(productId);
   const products = useProductLookup();
   const toggle = useToggleOperation();
-  const submit = useSubmitPieceRate();
 
   const all = operations.data ?? [];
   const groupList = groups.data ?? [];
-  const ratingTarget = rating;
   /** Dòng tóm tắt chỉ tính công đoạn đang dùng; số trên bộ lọc theo trạng thái đang chọn để khớp số dòng hiện ra. */
   const activeCounts = countOperations(filterOperations(all, { status: 'Active' }));
   const counts = countOperations(filterOperations(all, { status: filters.status }));
@@ -67,19 +62,25 @@ export function OperationsPage() {
   const columns = operationColumns({
     onView: setViewing,
     onEdit: setEditing,
-    onSetRate: setRating,
-    onSubmitRate: (pieceRateId) => submit.mutate(pieceRateId),
     onToggle: (row, discontinue) => toggle.mutate({ id: row.operationId, discontinue }),
     canManageRates,
   });
 
+  if (productId === null) {
+    return (
+      <PageCard title={text.title}>
+        <Typography.Text type="secondary">{text.listHint}</Typography.Text>
+        <ProductRateList role={role} onOpenProduct={changeProduct} />
+      </PageCard>
+    );
+  }
+
   return (
     <PageCard
-      title={text.title}
+      title={`${text.title} · ${productLabel}`}
       extra={
         canManageRates && (
           <OperationPageActions
-            disabled={productId === null}
             onManageGroups={() => setGroupsOpen(true)}
             onImport={() => setImportOpen(true)}
             onAdd={() => setCreating(true)}
@@ -87,6 +88,9 @@ export function OperationsPage() {
         )
       }
     >
+      <Button icon={<ArrowLeftOutlined />} onClick={() => changeProduct(undefined)}>
+        {text.backToList}
+      </Button>
       <OperationFilterBar
         productId={productId}
         onProductChange={changeProduct}
@@ -106,28 +110,22 @@ export function OperationsPage() {
       <QueryError error={operations.error} onRetry={() => void operations.refetch()} />
       <QueryError error={groups.error} onRetry={() => void groups.refetch()} />
 
-      {productId === null ? (
-        <Empty description={text.selectProductHint} style={{ margin: '48px 0' }} />
-      ) : (
-        <>
-          <OperationTable
-            productId={productId}
-            columns={columns}
-            rows={visible}
-            loading={operations.isFetching}
-            pagination={pagination(visible.length)}
-            selected={selected}
-            onSelect={setSelected}
-            groups={groupList}
-            draftRateIds={canManageRates ? draftRateIdsOf(all, selected) : []}
-            readOnly={!canManageRates}
-          />
-        </>
-      )}
+      <ProductRatePanel role={role} productId={productId} productLabel={productLabel} />
+      <OperationTable
+        productId={productId}
+        columns={columns}
+        rows={visible}
+        loading={operations.isFetching}
+        pagination={pagination(visible.length)}
+        selected={selected}
+        onSelect={setSelected}
+        groups={groupList}
+        readOnly={!canManageRates}
+      />
 
       <PieceRateHistoryModal operation={viewing} onClose={() => setViewing(null)} />
 
-      {productId !== null && canManageRates && (
+      {canManageRates && (
         <>
           <OperationFormModal
             open={editing !== null || creating}
@@ -142,12 +140,6 @@ export function OperationsPage() {
             onClose={() => {
               setEditing(null);
               setCreating(false);
-            }}
-          />
-          <PieceRateFormModal
-            operation={ratingTarget}
-            onClose={() => {
-              setRating(null);
             }}
           />
           {importOpen && (

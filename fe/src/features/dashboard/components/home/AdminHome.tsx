@@ -29,7 +29,7 @@ export function AdminHome() {
             label={HOME_TEXT.pieceRates}
             value={d.pieceRatesPending}
             tone={d.pieceRatesPending > 0 ? 'warn' : 'default'}
-            to={PRODUCTION_ROUTES.adminPieceRates}
+            to={PRODUCTION_ROUTES.operations}
           />
         </Col>
         <Col xs={24} sm={12}>

@@ -555,15 +555,10 @@ public static class Messages
     public const string OperationImportRemoved = " Đã xóa {0} công đoạn không có trong file (chưa từng dùng).";
     public const string OperationImportRemoveReason = "Nhập Excel thay thế: không có trong file, chưa từng dùng";
     public const string OperationImportDone =
-        "Đã nhập công đoạn: thêm {0}, cập nhật {1}, không đổi {2}, bỏ qua {3} dòng lỗi. Đơn giá: thêm {4}, cập nhật {5}, không đổi {6}, bỏ qua {7}.";
+        "Đã nhập công đoạn: thêm {0}, cập nhật {1}, không đổi {2}. Đơn giá: thêm {3}, cập nhật {4}, không đổi {5}, bỏ qua {6}.";
     public const string NotifyPieceRatesImportedBody = "Sheet {0}: có {1} đơn giá công đoạn mới nhập từ Excel đang chờ duyệt.";
-    public const string PieceRatesApprovedMany = "Đã duyệt {0} đơn giá.";
-    public const string PieceRateNoneSelected = "Chưa chọn đơn giá nào.";
-    public const string NotifyPieceRatesApprovedManyBody = "{0} đơn giá công đoạn đã được duyệt.";
     public const string OperationImportFinalNotFound = "Số thứ tự công đoạn cuối không có trong các dòng hợp lệ của file.";
     // DEV-ALL-116: cột NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI khi nhập công đoạn
-    public const string OperationRateRequired = "Thiếu đơn giá (cột TIỀN). Mỗi công đoạn phải có đơn giá.";
-    public const string OperationRateMustBePositive = "Đơn giá (cột TIỀN) phải lớn hơn 0.";
     public const string OperationImportManyFinals = "Cột CUỐI chỉ được đánh x ở một công đoạn.";
     public const string OperationImportComponentUnknown = "\"{0}\" chưa có ở mã hàng";
     public const string OperationImportComponentNotPanel = "\"{0}\" là phụ liệu (TRIM), công đoạn chỉ gắn chi tiết cắt (PANEL)";
@@ -571,6 +566,32 @@ public static class Messages
     public const string OperationImportGroupChange = "Nhóm: {0} → {1}";
     public const string OperationImportComponentChange = "Chi tiết: {0} → {1}";
     public const string OperationImportNone = "(trống)";
+    // DEV-ALL-213: đơn giá chia từ giá tổng theo TGQĐ
+    public const string OperationImportSkillMissing = "Thiếu bậc (cột BẬC).";
+    public const string OperationImportSkillRange = "Bậc phải là số nguyên từ 1 đến 9.";
+    public const string OperationImportSkillNoFactor = "Bậc {0} chưa có hệ số TGQĐ. Nhờ Admin cấu hình hệ số.";
+    public const string OperationImportTimeMissing = "Thiếu TGCT (phải lớn hơn 0).";
+    public const string OperationImportRateZero = "Đơn giá tính ra bằng 0: kiểm tra lại giá tổng.";
+    public const string OperationImportTotalRequired = "Nhập giá tổng của toàn bộ công đoạn.";
+    public const string OperationImportTotalInvalid = "Giá tổng phải lớn hơn 0, tối đa 2 số lẻ và không vượt quá {0:N0} đồng.";
+    public const string OperationImportHasErrors = "Còn {0} dòng lỗi. Sửa hoặc xóa dòng lỗi rồi nhập, vì giá tổng được chia cho tất cả công đoạn.";
+    // DEV-ALL-215: đơn giá đặt và duyệt theo cả mã hàng
+    public const string ProductRateNoOperation = "Mã hàng chưa có công đoạn may đang dùng.";
+    public const string ProductRateOperationsIncomplete = "Chưa chia được giá: công đoạn {0} thiếu bậc, TGCT hoặc bậc chưa có hệ số.";
+    public const string ProductRatePending = "Mã hàng đang có bảng giá hiệu lực {0:dd/MM/yyyy} chờ duyệt. Chờ Admin duyệt hoặc từ chối rồi mới đặt giá mới.";
+    public const string ProductRateDateApproved = "Ngày {0:dd/MM/yyyy} đã có đơn giá được duyệt. Chọn ngày hiệu lực khác.";
+    public const string ProductRateUnchanged = "Giá không đổi so với giá đang có.";
+    public const string ProductRateSubmitted = "Đã gửi duyệt bảng giá của mã hàng.";
+    public const string ProductRateApproved = "Đã duyệt bảng giá của mã hàng.";
+    public const string ProductRateRejected = "Đã từ chối bảng giá của mã hàng.";
+    public const string NotifyProductRateSubmittedBody = "Mã hàng {0}: bảng giá {1} công đoạn, hiệu lực {2:dd/MM/yyyy}, đang chờ duyệt.";
+    public const string NotifyProductRateApprovedBody = "Bảng giá mã hàng {0} hiệu lực {1:dd/MM/yyyy} đã được duyệt.";
+    public const string NotifyProductRateRejectedBody = "Bảng giá mã hàng {0} hiệu lực {1:dd/MM/yyyy} bị từ chối: {2}";
+    public const string OperationImportOnlyFields = "Mã công đoạn, thứ tự, bậc và thời gian chuẩn chỉ đổi được bằng nhập Excel.";
+    public const string SkillFactorsSaved = "Đã lưu hệ số TGQĐ.";
+    public const string SkillFactorRequired = "Nhập hệ số cho ít nhất một bậc.";
+    public const string SkillFactorNotSequential = "Bậc phải đánh số liên tiếp từ 1, mỗi bậc một hệ số.";
+    public const string SkillFactorInvalid = "Hệ số phải lớn hơn 0, không quá 10 và tối đa 4 số lẻ.";
     public const string ReplacementCuttingNeedsDefect = "Đơn cắt bù phải gắn với một phiếu hàng hỏng.";
     public const string ReplacementCuttingDefectCancelled = "Phiếu hàng hỏng này đã bị hủy.";
     public const string ReplacementCuttingDefectNotScrap = "Chỉ phiếu hàng hỏng loại Hủy (Scrap) mới cần cắt bù.";
@@ -579,22 +600,11 @@ public static class Messages
     public const string ReplacementCuttingLines = "Mỗi dòng cắt bù cần có chi tiết cần cắt (không trùng nhau), đúng dòng đơn của phiếu hàng hỏng và số lượng từ 1 đến số hàng đã hủy.";
     public const string ReplacementCuttingDuplicate = "Phiếu hàng hỏng này đã có đơn cắt bù.";
     public const string PieceRateInvalidStatus = "Trạng thái đơn giá không cho phép thao tác này.";
-    public const string PieceRateDuplicateDate = "Công đoạn này đã có đơn giá với ngày hiệu lực này.";
-    public const string PieceRateSubmitted = "Đã gửi duyệt đơn giá.";
-    public const string PieceRatesSubmittedMany = "Đã gửi duyệt {0} đơn giá.";
-    public const string NotifyPieceRatesSubmittedManyBody = "Có {0} đơn giá công đoạn mới chờ duyệt.";
-    public const string PieceRatePositive = "Đơn giá phải lớn hơn 0.";
-    public const string PieceRateTooHigh = "Đơn giá không được vượt quá {0:N0} đồng.";
-    public const string PieceRateScale = "Đơn giá chỉ có tối đa 2 chữ số thập phân.";
-    public const string PieceRateApproved = "Đã duyệt đơn giá.";
-    public const string PieceRateRejected = "Đã từ chối đơn giá.";
     /// <summary>MSG18 (GBR-11): chưa có đơn giá được duyệt thì không nhập sản lượng.</summary>
     public const string PieceRateNotApproved = "Công đoạn {0} chưa có đơn giá được duyệt hiệu lực đến ngày {1}, chưa nhập được sản lượng.";
     public const string AllocationPieceRateMissing = "Công đoạn {0} chưa có đơn giá được duyệt, chưa giao được cho công nhân.";
     public const string NotifyPieceRateSubmittedTitle = "Đơn giá chờ duyệt";
-    public const string NotifyPieceRateSubmittedBody = "Công đoạn {0} ({1}) có đơn giá mới chờ duyệt.";
     public const string NotifyPieceRateDecidedTitle = "Đơn giá đã được xử lý";
-    public const string NotifyPieceRateDecidedBody = "Đơn giá công đoạn {0}: {1}.";
     public const string AssignmentWorkerInvalid = "Chỉ phân công được cho công nhân đang làm của tổ mình.";
     public const string AssignmentOperationNotSewing = "Chỉ phân công được công đoạn của tổ may.";
     public const string AssignmentIncomplete = "Chưa nhận được BTP: còn {0} công đoạn chưa phân công công nhân ({1}). Vào màn Phân công công đoạn để phân công đủ.";

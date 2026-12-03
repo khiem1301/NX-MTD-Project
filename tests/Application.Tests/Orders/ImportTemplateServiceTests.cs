@@ -33,7 +33,7 @@ public class ImportTemplateServiceTests : ProductionTestBase
     }
 
     private ImportTemplateService Sut(IImportTemplateWriter? writer = null) =>
-        new(Uow, writer ?? new ClosedXmlImportTemplateWriter(), Clock);
+        new(Uow, writer ?? new ClosedXmlImportTemplateWriter());
 
     private static MemoryStream Open(Result<ExcelFileDto> result) => new(result.Data!.Content);
 

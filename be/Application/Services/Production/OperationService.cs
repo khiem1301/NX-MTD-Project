@@ -106,11 +106,8 @@ public sealed class OperationService : IOperationService
 
         var fields = ValidateSaveFields(dto);
         if (fields is not null) return Fail.As<int>(fields);
-        var rateProblem = CreateRateProblem(dto.Rate);   // DEV-ALL-190: thêm công đoạn bằng tay cũng bắt buộc đơn giá
-        if (rateProblem is not null) return Result<int>.Failure(ErrorCodes.OperationInvalid, rateProblem, ResultKind.Validation);
-
         var code = dto.OperationCode.Trim().ToUpperInvariant();
-        var check = await CheckAsync(dto, code, null, ct);
+        var check = await CheckAsync(dto, code, ct);
         if (check is not null) return Fail.As<int>(check);
 
         var operation = new Operation { ProductId = dto.ProductId, Status = OperationStatuses.Active };
@@ -127,14 +124,6 @@ public sealed class OperationService : IOperationService
                 await _uow.Repository<Operation>().AddAsync(operation);
                 await _uow.SaveChangesAsync();
                 _audit.Add(new AuditEntry(nameof(Operation), operation.OperationId, AuditActions.Insert, null, Snapshot(operation)));
-                var rate = new PieceRate
-                {
-                    OperationId = operation.OperationId, Rate = dto.Rate!.Value, EffectiveDate = dto.RateEffectiveDate ?? _clock.Today,
-                    Status = PieceRateStatuses.Draft,
-                };
-                await _uow.Repository<PieceRate>().AddAsync(rate);
-                await _uow.SaveChangesAsync();   // lấy PieceRateId để ghi nhật ký
-                _audit.Add(new AuditEntry(nameof(PieceRate), rate.PieceRateId, AuditActions.Insert, null, RateSnapshot(rate)));
                 await _uow.SaveChangesAsync();
                 return Result<int>.Success(operation.OperationId, Messages.Saved);
             }
@@ -148,14 +137,6 @@ public sealed class OperationService : IOperationService
         });
     }
 
-    /// <summary>DEV-ALL-190: công đoạn mới phải có đơn giá lớn hơn 0 và không vượt trần; lỗi đầu tiên được trả về.</summary>
-    private static string? CreateRateProblem(decimal? rate) =>
-        rate is null ? Messages.OperationRateRequired
-        : rate <= 0 ? Messages.OperationRateMustBePositive
-        : decimal.Round(rate.Value, 2) != rate ? "Đơn giá tối đa 2 số lẻ."
-        : rate > PieceRateLimits.MaxRate ? string.Format(Messages.PieceRateTooHigh, PieceRateLimits.MaxRate)
-        : null;
-
     public async Task<Result> UpdateAsync(int operationId, SaveOperationDto dto, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
@@ -166,17 +147,15 @@ public sealed class OperationService : IOperationService
         var fields = ValidateSaveFields(dto);
         if (fields is not null) return fields;
 
-        var code = dto.OperationCode.Trim().ToUpperInvariant();
-        // Mã hàng của công đoạn không đổi: sản lượng và đơn giá cũ gắn với mã hàng đó.
-        var check = await CheckAsync(dto with { ProductId = operation.ProductId }, code, operation, ct);
-        if (check is not null) return check;
+        if (ChangesImportedFields(operation, dto))
+            return Result.Failure(ErrorCodes.OperationImportOnlyFields, Messages.OperationImportOnlyFields);
 
         return await _uow.InTransactionAsync(async () =>
         {
             if (dto.IsFinalStep && operation.Status == OperationStatuses.Active)
                 await MoveFinalStepAsync(operation.ProductId, operationId, ct);
             var before = Snapshot(operation);
-            Apply(operation, dto, code);
+            ApplyEditable(operation, dto);
             var related = await ApplyGroupAndComponentsAsync(operation, dto, ct);
             if (related is not null) return related;
             _audit.Add(new AuditEntry(nameof(Operation), operationId, AuditActions.Update, before, Snapshot(operation)));
@@ -269,18 +248,28 @@ public sealed class OperationService : IOperationService
         return Result.Success(Messages.Saved);
     }
 
-    // ---------- Nhập công đoạn (kèm đơn giá) từ file Excel quy trình công nghệ ----------
+    // ---------- Nhập công đoạn từ file Excel quy trình công nghệ; đơn giá chia từ giá tổng (DEV-ALL-213) ----------
+
+    private sealed record PlanRequest(DateOnly EffectiveDate, decimal? TotalPrice, bool Replace);
+
+    /// <summary>
+    /// DEV-ALL-215: đơn giá của mã hàng sau lần nhập. <c>Outside</c> = công đoạn đang dùng không có trong file (cũng chia giá tổng);
+    /// <c>Problem</c> = lý do chưa đặt được bảng giá mới.
+    /// </summary>
+    private sealed record RatePlan(
+        IReadOnlyList<RateTarget> Outside, IReadOnlyList<PieceRate> Existing, bool IsChanged, decimal ConvertedTotal,
+        (string Code, string Message)? Problem);
 
     /// <param name="ComponentIds">DEV-ALL-116: chi tiết PANEL công đoạn làm trên (null = file không có cột CHI TIẾT, giữ nguyên).</param>
     private sealed record PlannedRow(
-        OperationImportRowDto Preview, OperationExcelRowDto Raw, Operation? Existing, PieceRate? ExistingRate,
-        IReadOnlyList<int>? ComponentIds = null);
+        OperationImportRowDto Preview, OperationExcelRowDto Raw, Operation? Existing, IReadOnlyList<int>? ComponentIds = null);
 
     /// <param name="Removals">Chế độ thay thế: công đoạn may không có trong file và chưa từng dùng nên xóa được.</param>
     /// <param name="Blocked">Công đoạn không có trong file nhưng đã được dùng nên giữ nguyên.</param>
     private sealed record ImportPlan(
         OperationExcelSheetDto Sheet, IReadOnlyList<string> SheetNames, bool ProductHasFinalStep, IReadOnlyList<PlannedRow> Rows,
-        ImportRefs? Refs, IReadOnlyList<Operation> Removals, IReadOnlyList<string> Blocked);
+        ImportRefs? Refs, IReadOnlyDictionary<byte, decimal> Factors, IReadOnlyList<Operation> Removals,
+        IReadOnlyList<string> Blocked, RatePlan Rates);
 
     /// <summary>
     /// DEV-ALL-116: dữ liệu để nhập cột NHÓM CÔNG ĐOẠN / CHI TIẾT. Chỉ nạp khi file có một trong hai cột, nên file quy trình
@@ -298,45 +287,48 @@ public sealed class OperationService : IOperationService
     private const string RateSkipped = "Skipped";
 
     /// <summary>
-    /// DEV-ALL-179: kiểm từng ô của dòng như bộ đọc file (dòng sửa trên màn hình không đi qua bộ đọc): tên, bậc, TGCT, TIỀN, nhóm.
-    /// Dòng đọc từ file đã qua các kiểm tra này nên không bị báo lại.
+    /// DEV-ALL-179: kiểm từng ô của dòng như bộ đọc file (dòng sửa trên màn hình không đi qua bộ đọc): tên, bậc, TGCT, nhóm.
+    /// DEV-ALL-213: bậc và TGCT bắt buộc vì đơn giá tính từ hai ô này.
     /// </summary>
-    private static string? EditedRowProblem(OperationExcelRowDto raw, OperationExcelSheetDto sheet)
+    private static string? EditedRowProblem(
+        OperationExcelRowDto raw, OperationExcelSheetDto sheet, IReadOnlyDictionary<byte, decimal> factors)
     {
         if (string.IsNullOrWhiteSpace(raw.Name)) return Messages.Required("tên công đoạn");
         if (raw.Name.Trim().Length > 200) return "Tên công đoạn dài quá 200 ký tự.";
-        if (raw.SkillLevel is { } skill && (skill < OperationLimits.MinSkillLevel || skill > OperationLimits.MaxSkillLevel))
-            return "Bậc phải là số nguyên từ 1 đến 9.";
-        if (raw.StandardTimeSec is { } time)
-        {
-            if (time < 0) return "TGCT không được âm.";
-            if (decimal.Round(time, 2) != time) return "TGCT tối đa 2 số lẻ.";
-            if (time > OperationLimits.MaxStandardTimeSec) return $"TGCT không được vượt quá {OperationLimits.MaxStandardTimeSec}.";
-        }
-        if (raw.Rate is null) return Messages.OperationRateRequired;
-        if (raw.Rate is { } rate)
-        {
-            if (rate < 0) return "TIỀN không được âm.";
-            if (rate == 0) return Messages.OperationRateMustBePositive;
-            if (decimal.Round(rate, 2) != rate) return "TIỀN tối đa 2 số lẻ.";
-            if (rate > PieceRateLimits.MaxRate) return string.Format(Messages.PieceRateTooHigh, PieceRateLimits.MaxRate);
-        }
-        if (sheet.HasGroupColumn && raw.GroupName is { Length: > OperationLimits.MaxGroupNameLength })
-            return $"Nhóm công đoạn dài quá {OperationLimits.MaxGroupNameLength} ký tự.";
-        return null;
+        if (raw.SkillLevel is not { } skill) return Messages.OperationImportSkillMissing;
+        if (skill < OperationLimits.MinSkillLevel || skill > OperationLimits.MaxSkillLevel)
+            return Messages.OperationImportSkillRange;
+        if (!factors.ContainsKey(skill)) return string.Format(Messages.OperationImportSkillNoFactor, skill);
+        var timeProblem = TimeProblem(raw.StandardTimeSec);
+        if (timeProblem is not null) return timeProblem;
+        return sheet.HasGroupColumn && raw.GroupName is { Length: > OperationLimits.MaxGroupNameLength }
+            ? $"Nhóm công đoạn dài quá {OperationLimits.MaxGroupNameLength} ký tự."
+            : null;
+    }
+
+    private static string? TimeProblem(decimal? standardTime)
+    {
+        if (standardTime is not { } time || time == 0) return Messages.OperationImportTimeMissing;
+        if (time < 0) return "TGCT không được âm.";
+        if (decimal.Round(time, 2) != time) return "TGCT tối đa 2 số lẻ.";
+        return time > OperationLimits.MaxStandardTimeSec ? $"TGCT không được vượt quá {OperationLimits.MaxStandardTimeSec}." : null;
     }
 
     /// <summary>Mã công đoạn sinh từ số thứ tự trong file: STT 7 → "OP07". Nhập lại cùng file thì khớp đúng công đoạn cũ.</summary>
     private static string CodeFor(int stt) => $"OP{stt:00}";
 
     public async Task<Result<OperationImportPreviewDto>> PreviewImportAsync(
-        int productId, Stream stream, string? sheetName, DateOnly? effectiveDate, CancellationToken ct, bool replace = false) =>
-        ToPreview(await BuildImportPlanAsync(productId, stream, sheetName, effectiveDate ?? _clock.Today, ct, replace));
+        int productId, Stream stream, string? sheetName, DateOnly? effectiveDate, CancellationToken ct, bool replace = false,
+        decimal? totalPrice = null) =>
+        ToPreview(await BuildImportPlanAsync(
+            productId, stream, sheetName, new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace), ct));
 
     /// <summary>DEV-ALL-179: xem trước từ bảng đã đọc và sửa trên màn hình (không đọc lại file), không ghi gì.</summary>
     public async Task<Result<OperationImportPreviewDto>> PreviewImportAsync(
-        int productId, OperationExcelSheetDto sheet, DateOnly? effectiveDate, CancellationToken ct, bool replace = false) =>
-        ToPreview(await BuildImportPlanAsync(productId, sheet, effectiveDate ?? _clock.Today, ct, replace));
+        int productId, OperationExcelSheetDto sheet, DateOnly? effectiveDate, CancellationToken ct, bool replace = false,
+        decimal? totalPrice = null) =>
+        ToPreview(await BuildImportPlanAsync(
+            productId, sheet, new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace), ct));
 
     private static Result<OperationImportPreviewDto> ToPreview(Result<ImportPlan> plan)
     {
@@ -347,36 +339,50 @@ public sealed class OperationService : IOperationService
         int RateCount(string action) => p.Rows.Count(r => r.Preview.RateAction == action);
         var finalInFile = p.Rows.Where(r => r.Raw.IsFinal && r.Preview.Action != ActionError).Select(r => (int?)r.Preview.Stt)
             .FirstOrDefault();
+        var rows = p.Rows.Select(r => r.Preview).ToList();
+        decimal? rateSum = rows.Any(r => r.Rate is not null)
+            ? rows.Sum(r => r.Rate ?? 0m) + p.Rates.Outside.Sum(t => t.Rate)
+            : null;
         return Result<OperationImportPreviewDto>.Success(new OperationImportPreviewDto(
             p.Sheet.SheetName, p.SheetNames, p.Sheet.ProductText, Count(ActionNew), Count(ActionUpdate),
-            Count(ActionUnchanged), Count(ActionError), p.ProductHasFinalStep, p.Sheet.HasRateColumn,
+            Count(ActionUnchanged), Count(ActionError), p.ProductHasFinalStep,
             RateCount(ActionNew), RateCount(ActionUpdate), RateCount(ActionUnchanged), RateCount(RateSkipped),
-            p.Rows.Select(r => r.Preview).ToList(), p.Sheet.HasGroupColumn, p.Sheet.HasComponentColumn, finalInFile,
+            rows, SkillFactorService.ToDtos(p.Factors), p.Rates.ConvertedTotal, rateSum,
+            p.Sheet.HasGroupColumn, p.Sheet.HasComponentColumn, finalInFile,
             p.Removals.Count, p.Removals.Select(o => $"{o.OperationCode} {o.OperationName}").ToList(), p.Blocked,
-            p.Rows.Count(r => r.Preview.Warning is not null)));
+            p.Rows.Count(r => r.Preview.Warning is not null),
+            p.Rates.Outside.Select(t => $"{t.Operation.OperationCode} {t.Operation.OperationName}").ToList(),
+            p.Rates.Problem?.Message));
     }
 
     public Task<Result<OperationImportResultDto>> ImportAsync(
         int productId, Stream stream, string? sheetName, int? finalStt, DateOnly? effectiveDate, bool submitRates,
-        CancellationToken ct, bool replace = false) =>
-        ImportCoreAsync(productId, finalStt, effectiveDate, submitRates, ct,
-            rateEffective => BuildImportPlanAsync(productId, stream, sheetName, rateEffective, ct, replace));
+        CancellationToken ct, bool replace = false, decimal? totalPrice = null)
+    {
+        // DEV-ALL-190: đơn giá luôn đi kèm nên luôn có ngày hiệu lực (mặc định hôm nay).
+        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace);
+        return ImportCoreAsync(productId, finalStt, request, submitRates,
+            () => BuildImportPlanAsync(productId, stream, sheetName, request, ct), ct);
+    }
 
     /// <summary>DEV-ALL-179: nhập từ bảng đã đọc và sửa trên màn hình.</summary>
     public Task<Result<OperationImportResultDto>> ImportAsync(
         int productId, OperationExcelSheetDto sheet, int? finalStt, DateOnly? effectiveDate, bool submitRates,
-        CancellationToken ct, bool replace = false) =>
-        ImportCoreAsync(productId, finalStt, effectiveDate, submitRates, ct,
-            rateEffective => BuildImportPlanAsync(productId, sheet, rateEffective, ct, replace));
+        CancellationToken ct, bool replace = false, decimal? totalPrice = null)
+    {
+        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace);
+        return ImportCoreAsync(productId, finalStt, request, submitRates,
+            () => BuildImportPlanAsync(productId, sheet, request, ct), ct);
+    }
 
     private async Task<Result<OperationImportResultDto>> ImportCoreAsync(
-        int productId, int? finalStt, DateOnly? effectiveDate, bool submitRates, CancellationToken ct,
-        Func<DateOnly?, Task<Result<ImportPlan>>> buildPlan)
+        int productId, int? finalStt, PlanRequest request, bool submitRates, Func<Task<Result<ImportPlan>>> buildPlan,
+        CancellationToken ct)
     {
-        // submitRates mà không chọn ngày → dùng hôm nay (đơn giá chờ duyệt phải có EffectiveDate).
-        // DEV-ALL-190: đơn giá luôn đi kèm file nên luôn có ngày hiệu lực (mặc định hôm nay).
-        var rateEffective = effectiveDate ?? _clock.Today;
-        var plan = await buildPlan(rateEffective);
+        if (request.TotalPrice is null)
+            return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationInvalid, Messages.OperationImportTotalRequired,
+                ResultKind.Validation);
+        var plan = await buildPlan();
         if (!plan.IsSuccess) return Fail.As<OperationImportResultDto>(plan);
 
         if (plan.Data!.Rows.Count(r => r.Raw.IsFinal) > 1)
@@ -387,13 +393,19 @@ public sealed class OperationService : IOperationService
         if (valid.Count == 0)
             return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationExcelEmpty, Messages.OperationExcelEmpty,
                 ResultKind.Validation);
-        var skipped = plan.Data.Rows.Count - valid.Count;
+        // DEV-ALL-213: bỏ qua dòng lỗi sẽ dồn giá tổng sang công đoạn còn lại nên chặn cả lần nhập.
+        var errors = plan.Data.Rows.Count - valid.Count;
+        if (errors > 0)
+            return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationImportHasErrors,
+                string.Format(Messages.OperationImportHasErrors, errors), ResultKind.Validation);
 
         var finalError = await CheckFinalStepAsync(productId, valid, finalStt, ct, plan.Data.Removals.Select(o => o.OperationId).ToList());
         if (finalError is not null) return finalError;
+        if (plan.Data.Rates.Problem is { } rateProblem)
+            return Result<OperationImportResultDto>.Failure(rateProblem.Code, rateProblem.Message);
 
         return await _uow.InTransactionAsync(
-            () => ApplyImportAsync(productId, plan.Data!, valid, finalStt, rateEffective, submitRates, skipped, ct));
+            () => ApplyImportAsync(productId, plan.Data!, valid, finalStt, request.EffectiveDate, submitRates, ct));
     }
 
     private sealed record RowChanges(
@@ -487,8 +499,7 @@ public sealed class OperationService : IOperationService
     }
 
     private async Task<Result<OperationImportResultDto>> ApplyImportAsync(int productId, ImportPlan plan,
-        IReadOnlyList<PlannedRow> valid, int? finalStt, DateOnly? effectiveDate, bool submitRates, int skipped,
-        CancellationToken ct)
+        IReadOnlyList<PlannedRow> valid, int? finalStt, DateOnly effectiveDate, bool submitRates, CancellationToken ct)
     {
         var (created, updated, operationByStt, unchanged) = ApplyRows(productId, valid, finalStt, plan);
         var newGroups = plan.Refs?.Groups.Values.Where(g => g.OperationGroupId == 0).ToList() ?? [];
@@ -503,7 +514,7 @@ public sealed class OperationService : IOperationService
 
         await RemoveUnusedOperationsAsync(plan.Removals, ct);
 
-        var rateStats = await ApplyImportedRatesAsync(valid, operationByStt, effectiveDate, submitRates);
+        var rateStats = await ApplyImportedRatesAsync(valid, operationByStt, plan.Rates, effectiveDate, submitRates);
         await _uow.SaveChangesAsync();
 
         if (rateStats.Submitted > 0)
@@ -512,10 +523,10 @@ public sealed class OperationService : IOperationService
                 string.Format(Messages.NotifyPieceRatesImportedBody, plan.Sheet.SheetName, rateStats.Submitted),
                 null, null, null), ct);
 
-        var result = new OperationImportResultDto(created.Count, updated.Count, unchanged, skipped,
+        var result = new OperationImportResultDto(created.Count, updated.Count, unchanged,
             rateStats.Created, rateStats.Updated, rateStats.Unchanged, rateStats.Skipped, plan.Removals.Count);
         return Result<OperationImportResultDto>.Success(result, string.Format(Messages.OperationImportDone,
-            created.Count, updated.Count, unchanged, skipped, rateStats.Created, rateStats.Updated,
+            created.Count, updated.Count, unchanged, rateStats.Created, rateStats.Updated,
             rateStats.Unchanged, rateStats.Skipped)
             + (plan.Removals.Count > 0 ? string.Format(Messages.OperationImportRemoved, plan.Removals.Count) : string.Empty));
     }
@@ -539,69 +550,29 @@ public sealed class OperationService : IOperationService
 
     private sealed record RateStats(int Created, int Updated, int Unchanged, int Skipped, int Submitted);
 
-    /// <summary>Tạo / cập nhật đơn giá từ cột TIỀN theo kế hoạch đã tính; Nháp, hoặc Chờ duyệt nếu gửi duyệt luôn.</summary>
-    private async Task<RateStats> ApplyImportedRatesAsync(
-        IReadOnlyList<PlannedRow> rows, IReadOnlyDictionary<int, Operation> operationByStt, DateOnly? effectiveDate,
-        bool submit)
+    /// <summary>DEV-ALL-215: ghi bảng giá của cả mã hàng (dòng trong file và công đoạn ngoài file); Nháp hoặc Chờ duyệt.</summary>
+    private async Task<RateStats> ApplyImportedRatesAsync(IReadOnlyList<PlannedRow> rows,
+        IReadOnlyDictionary<int, Operation> operationByStt, RatePlan plan, DateOnly effectiveDate, bool submit)
     {
         var unchanged = rows.Count(r => r.Preview.RateAction == ActionUnchanged);
         var skipped = rows.Count(r => r.Preview.RateAction == RateSkipped);
-        if (effectiveDate is null) return new RateStats(0, 0, unchanged, skipped, 0);
+        var targets = rows.Where(r => r.Preview.Rate is not null)
+            .Select(r => new RateTarget(operationByStt[r.Preview.Stt], r.Preview.Rate!.Value))
+            .Concat(plan.Outside).ToList();
+        if (!plan.IsChanged && !(submit && ProductRateRules.HasDraft(targets, plan.Existing, effectiveDate)))
+            return new RateStats(0, 0, unchanged, skipped, 0);
 
-        var (created, updated) = ApplyRateRows(rows, operationByStt, effectiveDate.Value, submit);
-
-        if (created.Count > 0) await _uow.Repository<PieceRate>().AddRangeAsync(created);
-        await _uow.SaveChangesAsync();   // lấy PieceRateId để ghi nhật ký
-
-        foreach (var rate in created)
-            _audit.Add(new AuditEntry(nameof(PieceRate), rate.PieceRateId, AuditActions.Insert, null, RateSnapshot(rate)));
-        foreach (var (rate, before) in updated)
-            _audit.Add(new AuditEntry(nameof(PieceRate), rate.PieceRateId, AuditActions.Update, before, RateSnapshot(rate)));
-
-        return new RateStats(created.Count, updated.Count, unchanged, skipped, submit ? created.Count + updated.Count : 0);
-    }
-
-    /// <summary>Dựng đơn giá mới và cập nhật đơn giá cũ (Nháp hoặc Chờ duyệt nếu gửi duyệt luôn) theo kế hoạch từng dòng.</summary>
-    private (List<PieceRate> Created, List<(PieceRate Rate, object Before)> Updated) ApplyRateRows(
-        IReadOnlyList<PlannedRow> rows, IReadOnlyDictionary<int, Operation> operationByStt, DateOnly effectiveDate,
-        bool submit)
-    {
-        var now = _clock.Now;
-        var status = submit ? PieceRateStatuses.PendingApproval : PieceRateStatuses.Draft;
-        var created = new List<PieceRate>();
-        var updated = new List<(PieceRate Rate, object Before)>();
-
-        foreach (var row in rows)
-        {
-            if (row.Preview.RateAction is not (ActionNew or ActionUpdate) || row.Raw.Rate is null) continue;
-            var operation = operationByStt[row.Preview.Stt];
-
-            if (row.Preview.RateAction == ActionNew)
-            {
-                created.Add(new PieceRate
-                {
-                    OperationId = operation.OperationId, Rate = row.Raw.Rate.Value, EffectiveDate = effectiveDate,
-                    Status = status, SubmittedAt = submit ? now : null,
-                });
-                continue;
-            }
-
-            var rate = row.ExistingRate!;
-            var before = RateSnapshot(rate);
-            rate.Rate = row.Raw.Rate.Value;
-            rate.Status = status;
-            rate.DecisionNote = null;
-            rate.SubmittedAt = submit ? now : null;
-            updated.Add((rate, before));
-        }
-        return (created, updated);
+        var written = await ProductRateRules.WriteAsync(_uow, _audit, targets, plan.Existing, effectiveDate, plan.IsChanged,
+            submit ? _clock.Now : null);
+        return new RateStats(written.Created, written.Updated, unchanged, skipped,
+            submit ? written.Created + written.Updated : 0);
     }
 
     private async Task<Result<ImportPlan>> BuildImportPlanAsync(
-        int productId, Stream stream, string? sheetName, DateOnly? effectiveDate, CancellationToken ct, bool replace = false)
+        int productId, Stream stream, string? sheetName, PlanRequest request, CancellationToken ct)
     {
-        var product = await CheckProductAsync(productId, ct);
-        if (product is not null) return Fail.As<ImportPlan>(product);
+        var problem = await CheckImportRequestAsync(productId, request, ct);
+        if (problem is not null) return Fail.As<ImportPlan>(problem);
 
         var parsed = ParseSheets(stream);
         if (!parsed.IsSuccess) return Fail.As<ImportPlan>(parsed);
@@ -618,46 +589,66 @@ public sealed class OperationService : IOperationService
             return Result<ImportPlan>.Failure(ErrorCodes.OperationImportSheetNotFound, Messages.OperationImportSheetNotFound,
                 ResultKind.Validation);
 
-        return await BuildImportPlanAsync(productId, sheet, sheets.Select(s => s.SheetName).ToList(), effectiveDate, ct, replace);
+        return Result<ImportPlan>.Success(
+            await PlanSheetAsync(productId, sheet, sheets.Select(s => s.SheetName).ToList(), request, ct));
     }
 
-    /// <summary>DEV-ALL-179: lập kế hoạch từ một sheet đã đọc và sửa trên màn hình (chỉ kiểm mã hàng, không đọc file).</summary>
+    /// <summary>DEV-ALL-179: lập kế hoạch từ một sheet đã đọc và sửa trên màn hình (không đọc file).</summary>
     private async Task<Result<ImportPlan>> BuildImportPlanAsync(
-        int productId, OperationExcelSheetDto sheet, DateOnly? effectiveDate, CancellationToken ct, bool replace = false)
+        int productId, OperationExcelSheetDto sheet, PlanRequest request, CancellationToken ct)
+    {
+        var problem = await CheckImportRequestAsync(productId, request, ct);
+        return problem is not null
+            ? Fail.As<ImportPlan>(problem)
+            : Result<ImportPlan>.Success(await PlanSheetAsync(productId, sheet, [sheet.SheetName], request, ct));
+    }
+
+    /// <summary>Mã hàng đang sản xuất; giá tổng nếu đã nhập thì dương, tối đa 2 số lẻ, không vượt trần đơn giá.</summary>
+    private async Task<Result?> CheckImportRequestAsync(int productId, PlanRequest request, CancellationToken ct)
     {
         var product = await CheckProductAsync(productId, ct);
-        if (product is not null) return Fail.As<ImportPlan>(product);
-        return await BuildImportPlanAsync(productId, sheet, [sheet.SheetName], effectiveDate, ct, replace);
+        if (product is not null) return product;
+        return request.TotalPrice is { } total
+               && (total <= 0 || total > PieceRateLimits.MaxRate || decimal.Round(total, 2) != total)
+            ? Result.Failure(ErrorCodes.OperationInvalid,
+                string.Format(Messages.OperationImportTotalInvalid, PieceRateLimits.MaxRate), ResultKind.Validation)
+            : null;
     }
 
-    private async Task<Result<ImportPlan>> BuildImportPlanAsync(
-        int productId, OperationExcelSheetDto sheet, IReadOnlyList<string> sheetNames, DateOnly? effectiveDate, CancellationToken ct,
-        bool replace)
+    private async Task<ImportPlan> PlanSheetAsync(
+        int productId, OperationExcelSheetDto sheet, IReadOnlyList<string> sheetNames, PlanRequest request, CancellationToken ct)
     {
         var existingOps = await Operations.Where(o => o.ProductId == productId).ToListAsync(ct);
         var byCode = existingOps.ToDictionary(o => o.OperationCode, StringComparer.OrdinalIgnoreCase);
-        var ratesByOperation = (await _uow.Repository<PieceRate>().Query().Where(r => r.Operation.ProductId == productId)
-                .ToListAsync(ct))
-            .GroupBy(r => r.OperationId)
-            .ToDictionary(g => g.Key, g => g.ToList());
         var refs = sheet.HasGroupColumn || sheet.HasComponentColumn ? await LoadImportRefsAsync(productId, ct) : null;
-        var rows = PlanRows(sheet, byCode, ratesByOperation, effectiveDate, refs);
-
+        var factors = await SkillFactorStore.LoadAsync(_uow, ct);
+        var checkedRows = PlanRows(sheet, CheckRows(sheet, factors), byCode, refs);
+        var (removals, blocked) = await PlanRemovalsAsync(existingOps, checkedRows, request.Replace, ct);
+        var existingRates = await ProductRateRules.LoadAsync(_uow, productId, ct);
+        var (rows, rates) = PlanPrices(checkedRows, existingOps.Except(removals).ToList(), existingRates, factors, request);
         var hasFinal = existingOps.Any(o => o.IsFinalStep && o.Status == OperationStatuses.Active);
+        return new ImportPlan(sheet, sheetNames, hasFinal, rows, refs, factors, removals, blocked, rates);
+    }
+
+    /// <summary>
+    /// Thay thế: công đoạn may mà mã (OP + STT) không có trong file thì xóa nếu chưa từng dùng, đã dùng thì giữ nguyên (báo lại);
+    /// file không có dòng đọc được thì không đụng gì.
+    /// </summary>
+    private async Task<(List<Operation> Removals, List<string> Blocked)> PlanRemovalsAsync(
+        IReadOnlyList<Operation> existingOps, IReadOnlyList<PlannedRow> rows, bool replace, CancellationToken ct)
+    {
         var removals = new List<Operation>();
         var blocked = new List<string>();
-        // Thay thế: công đoạn may mà mã (OP + STT) không có trong file thì xóa nếu chưa từng dùng, đã dùng thì giữ nguyên (báo lại);
-        // file không có dòng đọc được thì không đụng gì
-        if (replace && rows.Any(r => r.Preview.Action != ActionError))
+        if (!replace || rows.All(r => r.Preview.Action == ActionError)) return (removals, blocked);
+
+        var fileCodes = rows.Select(r => r.Preview.OperationCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var o in existingOps.Where(o => o.Status == OperationStatuses.Active && o.TeamType == TeamTypes.Sewing
+                     && !fileCodes.Contains(o.OperationCode)))
         {
-            var fileCodes = rows.Select(r => r.Preview.OperationCode).Where(c => !string.IsNullOrEmpty(c)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var o in existingOps.Where(o => o.Status == OperationStatuses.Active && o.TeamType == TeamTypes.Sewing && !fileCodes.Contains(o.OperationCode)))
-            {
-                if (await IsUsedAsync(o.OperationId, ct)) blocked.Add($"{o.OperationCode} {o.OperationName}");
-                else removals.Add(o);
-            }
+            if (await IsUsedAsync(o.OperationId, ct)) blocked.Add($"{o.OperationCode} {o.OperationName}");
+            else removals.Add(o);
         }
-        return Result<ImportPlan>.Success(new ImportPlan(sheet, sheetNames, hasFinal, rows, refs, removals, blocked));
+        return (removals, blocked);
     }
 
     /// <summary>Thành phần, nhóm công đoạn và liên kết công đoạn ↔ chi tiết của mã hàng (DEV-ALL-116), có theo dõi để sửa được.</summary>
@@ -695,42 +686,110 @@ public sealed class OperationService : IOperationService
         }
     }
 
-    /// <summary>Lập kế hoạch cho từng dòng của sheet: lỗi / thêm mới / cập nhật / không đổi, kèm cách xử lý đơn giá.</summary>
-    private static List<PlannedRow> PlanRows(OperationExcelSheetDto sheet, IReadOnlyDictionary<string, Operation> byCode,
-        IReadOnlyDictionary<int, List<PieceRate>> ratesByOperation, DateOnly? effectiveDate, ImportRefs? refs)
+    private sealed record CheckedRow(OperationExcelRowDto Raw, string? Error, decimal? ConvertedTime);
+
+    /// <summary>Kiểm từng dòng và tính TGQĐ (DEV-ALL-213).</summary>
+    private static List<CheckedRow> CheckRows(OperationExcelSheetDto sheet, IReadOnlyDictionary<byte, decimal> factors)
     {
-        var duplicateStt = sheet.Rows.GroupBy(r => r.Stt).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        var duplicates = sheet.Rows.GroupBy(r => r.Stt).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         var manyFinals = sheet.Rows.Count(r => r.IsFinal) > 1;
-        var rows = new List<PlannedRow>(sheet.Rows.Count);
-        foreach (var raw in sheet.Rows)
+        return sheet.Rows.Select(raw =>
+        {
+            var error = raw.ParseError ?? SttProblem(raw.Stt, duplicates)
+                ?? (manyFinals && raw.IsFinal ? Messages.OperationImportManyFinals : null)
+                ?? EditedRowProblem(raw, sheet, factors);
+            decimal? converted = error is null
+                ? OperationPricing.ConvertedTime(raw.StandardTimeSec!.Value, factors[raw.SkillLevel!.Value])
+                : null;
+            return new CheckedRow(raw, error, converted);
+        }).ToList();
+    }
+
+    private static string? SttProblem(int stt, IReadOnlySet<int> duplicates) =>
+        stt < 1 || stt > short.MaxValue ? Messages.OperationImportSttOutOfRange
+        : duplicates.Contains(stt) ? $"Trùng STT {stt} trong file."
+        : null;
+
+    /// <summary>Lập kế hoạch cho từng dòng của sheet: lỗi / thêm mới / cập nhật / không đổi (chưa gồm đơn giá).</summary>
+    private static List<PlannedRow> PlanRows(OperationExcelSheetDto sheet, IReadOnlyList<CheckedRow> checkedRows,
+        IReadOnlyDictionary<string, Operation> byCode, ImportRefs? refs)
+    {
+        var rows = new List<PlannedRow>(checkedRows.Count);
+        foreach (var (raw, error, converted) in checkedRows)
         {
             var code = CodeFor(raw.Stt);
-            var error = raw.ParseError;
-            if (error is null && (raw.Stt < 1 || raw.Stt > short.MaxValue))
-                error = Messages.OperationImportSttOutOfRange;
-            if (error is null && duplicateStt.Contains(raw.Stt)) error = $"Trùng STT {raw.Stt} trong file.";
-            if (error is null && manyFinals && raw.IsFinal) error = Messages.OperationImportManyFinals;
-            error ??= EditedRowProblem(raw, sheet);
             var (componentIds, componentNames, componentWarning) = ResolveComponents(raw, sheet, refs);
-            var group = sheet.HasGroupColumn ? raw.GroupName : null;
-
+            var preview = new OperationImportRowDto(raw.RowNumber, raw.Stt, code, raw.Name, raw.SkillLevel,
+                raw.StandardTimeSec, raw.Equipment, converted, null, ActionError, error,
+                GroupName: sheet.HasGroupColumn ? raw.GroupName : null, ComponentNames: componentNames, Warning: componentWarning);
             if (error is not null)
             {
-                rows.Add(new PlannedRow(new OperationImportRowDto(raw.RowNumber, raw.Stt, code, raw.Name, raw.SkillLevel,
-                    raw.StandardTimeSec, raw.Equipment, raw.Rate, ActionError, error, GroupName: group,
-                    ComponentNames: componentNames, Warning: componentWarning), raw, null, null));
+                rows.Add(new PlannedRow(preview, raw, null));
                 continue;
             }
 
             byCode.TryGetValue(code, out var existing);
             var note = existing is null || refs is null ? null : ChangeNote(existing, raw, sheet, refs, componentIds);
             var action = existing is null ? ActionNew : IsSame(existing, raw) && note is null ? ActionUnchanged : ActionUpdate;
-            var (rateAction, rateNote, existingRate) = PlanRate(raw, existing, effectiveDate, ratesByOperation);
-            rows.Add(new PlannedRow(new OperationImportRowDto(raw.RowNumber, raw.Stt, code, raw.Name, raw.SkillLevel,
-                raw.StandardTimeSec, raw.Equipment, raw.Rate, action, null, rateAction, rateNote, group, componentNames, note, componentWarning),
-                raw, existing, existingRate, componentIds));
+            rows.Add(new PlannedRow(preview with { Action = action, ChangeNote = note }, raw, existing, componentIds));
         }
         return rows;
+    }
+
+    private static bool IsPriced(PlannedRow row) => row.Existing is null || row.Existing.Status == OperationStatuses.Active;
+
+    /// <summary>
+    /// DEV-ALL-215: chia giá tổng cho mọi công đoạn may đang dùng của mã hàng sau lần nhập (dòng trong file và công đoạn đang có
+    /// không bị xóa). Còn dòng lỗi hoặc công đoạn ngoài file thiếu bậc / TGCT thì chưa chia, vì thiếu dòng sẽ cho đơn giá sai.
+    /// </summary>
+    private static (IReadOnlyList<PlannedRow> Rows, RatePlan Plan) PlanPrices(IReadOnlyList<PlannedRow> rows,
+        IReadOnlyList<Operation> keptOperations, IReadOnlyList<PieceRate> rates, IReadOnlyDictionary<byte, decimal> factors,
+        PlanRequest request)
+    {
+        var fileCodes = rows.Select(r => r.Preview.OperationCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var outside = keptOperations.Where(o => o.Status == OperationStatuses.Active && o.TeamType == TeamTypes.Sewing
+            && !fileCodes.Contains(o.OperationCode)).OrderBy(o => o.StationSequence).ToList();
+        var incomplete = outside.Where(o => OperationPricing.ConvertedTimeOf(o, factors) is null).Select(o => o.OperationCode).ToList();
+        var total = rows.Where(IsPriced).Sum(r => r.Preview.ConvertedTime ?? 0m)
+            + outside.Sum(o => OperationPricing.ConvertedTimeOf(o, factors) ?? 0m);
+        var unpriced = new RatePlan([], rates, false, total, incomplete.Count == 0 ? null
+            : (ErrorCodes.ProductRateNotPriceable, string.Format(Messages.ProductRateOperationsIncomplete, string.Join(", ", incomplete))));
+        if (request.TotalPrice is not { } price || incomplete.Count > 0 || rows.Count == 0
+            || rows.Any(r => r.Preview.Action == ActionError))
+            return (rows, unpriced);
+
+        var priced = rows.Select(r => IsPriced(r) ? WithRate(r, OperationPricing.Rate(price, total, r.Preview.ConvertedTime!.Value))
+            : r with { Preview = r.Preview with { RateAction = RateSkipped, RateNote = Messages.OperationNotActive } }).ToList();
+        var outsideTargets = outside.Select(o => new RateTarget(o,
+            OperationPricing.Rate(price, total, OperationPricing.ConvertedTimeOf(o, factors)!.Value))).ToList();
+        return ApplyRateActions(priced, new RatePlan(outsideTargets, rates, false, total, null), request.EffectiveDate);
+    }
+
+    private static PlannedRow WithRate(PlannedRow row, decimal rate) => row with
+    {
+        Preview = rate > 0
+            ? row.Preview with { Rate = rate }
+            : row.Preview with { Action = ActionError, Error = Messages.OperationImportRateZero },
+    };
+
+    /// <summary>Giá không đổi thì không lập bảng mới; đổi thì kiểm vướng bảng chờ duyệt / đã duyệt và ghi hành động từng dòng.</summary>
+    private static (IReadOnlyList<PlannedRow> Rows, RatePlan Plan) ApplyRateActions(
+        IReadOnlyList<PlannedRow> rows, RatePlan plan, DateOnly date)
+    {
+        var targets = rows.Where(r => r.Preview.Rate is not null)
+            .Select(r => new RateTarget(r.Existing ?? new Operation(), r.Preview.Rate!.Value)).Concat(plan.Outside).ToList();
+        var changed = !ProductRateRules.IsUnchanged(targets, plan.Existing, date);
+        var problem = changed ? ProductRateRules.Conflict(plan.Existing, date) : null;
+
+        string ActionOf(PlannedRow r) =>
+            r.Preview.Rate is null ? r.Preview.RateAction
+            : !changed ? ActionUnchanged
+            : problem is not null ? RateSkipped
+            : plan.Existing.Any(x => x.OperationId == r.Existing?.OperationId && x.EffectiveDate == date) ? ActionUpdate
+            : ActionNew;
+
+        var result = rows.Select(r => r with { Preview = r.Preview with { RateAction = ActionOf(r) } }).ToList();
+        return (result, plan with { IsChanged = changed, Problem = problem });
     }
 
     /// <summary>
@@ -786,38 +845,6 @@ public sealed class OperationService : IOperationService
         return parts.Count == 0 ? null : string.Join("; ", parts);
     }
 
-    /// <summary>
-    /// Quyết định cách xử lý đơn giá của một dòng theo ngày hiệu lực đã chọn: thêm bản mới, cập nhật bản Nháp / bị từ chối
-    /// cùng ngày, không đổi (giá đã đúng), hoặc bỏ qua (cùng ngày đã gửi duyệt / đã duyệt với giá khác, công đoạn đã ngừng).
-    /// </summary>
-    private static (string Action, string? Note, PieceRate? Existing) PlanRate(
-        OperationExcelRowDto raw, Operation? existing, DateOnly? effectiveDate,
-        IReadOnlyDictionary<int, List<PieceRate>> ratesByOperation)
-    {
-        if (effectiveDate is null || raw.Rate is null) return (RateNone, null, null);
-        if (existing is null) return (ActionNew, null, null);
-        if (existing.Status != OperationStatuses.Active) return (RateSkipped, "Công đoạn đã ngừng dùng.", null);
-
-        ratesByOperation.TryGetValue(existing.OperationId, out var own);
-        own ??= [];
-
-        var sameDate = own.FirstOrDefault(r => r.EffectiveDate == effectiveDate);
-        if (sameDate is not null)
-        {
-            if (sameDate.Status is PieceRateStatuses.Draft or PieceRateStatuses.Rejected)
-                return sameDate.Status == PieceRateStatuses.Draft && sameDate.Rate == raw.Rate
-                    ? (ActionUnchanged, null, sameDate)
-                    : (ActionUpdate, null, sameDate);
-            return sameDate.Rate == raw.Rate
-                ? (ActionUnchanged, null, sameDate)
-                : (RateSkipped, "Ngày này đã có đơn giá chờ duyệt / đã duyệt với giá khác.", sameDate);
-        }
-
-        var current = own.Where(r => r.Status == PieceRateStatuses.Approved && r.EffectiveDate <= effectiveDate)
-            .OrderByDescending(r => r.EffectiveDate).FirstOrDefault();
-        return current?.Rate == raw.Rate ? (ActionUnchanged, "Bằng đơn giá hiện hành.", null) : (ActionNew, null, null);
-    }
-
     private static bool IsSame(Operation existing, OperationExcelRowDto raw) =>
         existing.OperationName == raw.Name && existing.StationSequence == raw.Stt
         && existing.SkillLevel == raw.SkillLevel && existing.StandardTimeSec == raw.StandardTimeSec;
@@ -846,20 +873,17 @@ public sealed class OperationService : IOperationService
     }
 
     /// <summary>Mã / STT trùng trong mã hàng — báo rõ trước khi DB chặn.</summary>
-    private async Task<Result?> CheckAsync(SaveOperationDto dto, string code, Operation? existing, CancellationToken ct)
+    private async Task<Result?> CheckAsync(SaveOperationDto dto, string code, CancellationToken ct)
     {
-        var exceptId = existing?.OperationId;
-        var duplicate = await Operations.AsNoTracking().AnyAsync(
-            o => o.ProductId == dto.ProductId && o.OperationCode == code && (exceptId == null || o.OperationId != exceptId), ct);
+        var duplicate = await Operations.AsNoTracking()
+            .AnyAsync(o => o.ProductId == dto.ProductId && o.OperationCode == code, ct);
         if (duplicate) return Result.Failure(ErrorCodes.OperationCodeDuplicate, Messages.OperationCodeDuplicate);
 
-        var duplicateSeq = await Operations.AsNoTracking().AnyAsync(
-            o => o.ProductId == dto.ProductId && o.StationSequence == dto.StationSequence
-                 && (exceptId == null || o.OperationId != exceptId), ct);
-        if (duplicateSeq)
-            return Result.Failure(ErrorCodes.OperationSequenceDuplicate, Messages.OperationSequenceDuplicate);
-
-        return null;
+        var duplicateSeq = await Operations.AsNoTracking()
+            .AnyAsync(o => o.ProductId == dto.ProductId && o.StationSequence == dto.StationSequence, ct);
+        return duplicateSeq
+            ? Result.Failure(ErrorCodes.OperationSequenceDuplicate, Messages.OperationSequenceDuplicate)
+            : null;
     }
 
     /// <summary>
@@ -889,15 +913,30 @@ public sealed class OperationService : IOperationService
     private static void Apply(Operation operation, SaveOperationDto dto, string code)
     {
         operation.OperationCode = code;
-        operation.OperationName = dto.OperationName.Trim();
         operation.StationSequence = dto.StationSequence;
         operation.SkillLevel = dto.SkillLevel;
         operation.StandardTimeSec = dto.StandardTimeSec;
+        ApplyEditable(operation, dto);
+    }
+
+    /// <summary>Các trường sửa tay được ở cả thêm và sửa công đoạn.</summary>
+    private static void ApplyEditable(Operation operation, SaveOperationDto dto)
+    {
+        operation.OperationName = dto.OperationName.Trim();
         operation.TeamType = string.IsNullOrWhiteSpace(dto.TeamType) ? TeamTypes.Sewing : CodeText.ToCode(dto.TeamType);
         // Công đoạn đã ngừng: không đổi / không nhận tick công đoạn cuối (MoveFinalStep cũng bỏ qua).
         if (operation.Status == OperationStatuses.Active)
             operation.IsFinalStep = dto.IsFinalStep;
     }
+
+    /// <summary>
+    /// DEV-ALL-216: mã, thứ tự, bậc, thời gian chuẩn của công đoạn đã có chỉ đổi qua nhập Excel (đơn giá chia theo bậc và TGCT).
+    /// </summary>
+    private static bool ChangesImportedFields(Operation operation, SaveOperationDto dto) =>
+        !string.Equals(operation.OperationCode, dto.OperationCode.Trim(), StringComparison.OrdinalIgnoreCase)
+        || operation.StationSequence != dto.StationSequence
+        || operation.SkillLevel != dto.SkillLevel
+        || operation.StandardTimeSec != dto.StandardTimeSec;
 
     /// <summary>
     /// Nhóm công đoạn (gõ tên, chưa có thì tạo cho mã hàng) và các chi tiết vải công đoạn làm trên đó (nhiều–nhiều). Chi tiết phải

@@ -10,6 +10,7 @@ import type {
   EmployeeListItem,
   EmployeeQuery,
   ManagerUpdatePayload,
+  SetEmployeeGradePayload,
 } from '../types';
 
 const get = async <T>(url: string, params?: object): Promise<T> =>
@@ -25,6 +26,8 @@ export const employeeApi = {
   get: (role: RolePath, id: number) => get<EmployeeDetail>(API.employees.byId(role, id)),
   create: (role: RolePath, body: CreateEmployeePayload) =>
     post<CreatedEmployee>(API.employees.base(role), body),
+  setGrade: (role: RolePath, body: SetEmployeeGradePayload) =>
+    post<null>(API.employees.setGrade(role), body),
   adminUpdate: (id: number, body: AdminUpdatePayload) =>
     put<unknown>(API.employees.byId('admin', id), body),
   managerUpdate: (id: number, body: ManagerUpdatePayload) =>

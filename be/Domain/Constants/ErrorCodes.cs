@@ -216,9 +216,14 @@ public static class ErrorCodes
     public const string OperationExcelEmpty = "OPERATION_EXCEL_EMPTY";
     public const string OperationImportSheetNotFound = "OPERATION_IMPORT_SHEET_NOT_FOUND";
     public const string OperationImportFinalNotFound = "OPERATION_IMPORT_FINAL_NOT_FOUND";
+    public const string OperationImportHasErrors = "OPERATION_IMPORT_HAS_ERRORS";
+    public const string OperationImportOnlyFields = "OPERATION_IMPORT_ONLY_FIELDS";
     public const string ReplacementCuttingInvalid = "REPLACEMENT_CUTTING_INVALID";
     public const string PieceRateInvalidStatus = "PIECE_RATE_INVALID_STATUS";
-    public const string PieceRateDuplicateDate = "PIECE_RATE_DUPLICATE_DATE";
+    public const string ProductRatePending = "PRODUCT_RATE_PENDING";
+    public const string ProductRateDateApproved = "PRODUCT_RATE_DATE_APPROVED";
+    public const string ProductRateUnchanged = "PRODUCT_RATE_UNCHANGED";
+    public const string ProductRateNotPriceable = "PRODUCT_RATE_NOT_PRICEABLE";
     public const string PieceRateNotApproved = "PIECE_RATE_NOT_APPROVED";
     public const string AssignmentWorkerInvalid = "ASSIGNMENT_WORKER_INVALID";
     public const string AssignmentIncomplete = "ASSIGNMENT_INCOMPLETE";

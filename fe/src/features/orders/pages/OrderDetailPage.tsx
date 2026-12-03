@@ -14,6 +14,7 @@ import { ROUTES } from '@/constants/routes';
 import { usePermission } from '@/hooks/usePermission';
 import type { ApiError } from '@/types/api';
 import { OrderDetailTabs } from '../components/OrderDetailTabs';
+import { OrderProgressBar } from '../components/OrderProgressBar';
 import { OrderSummary } from '../components/OrderSummary';
 import { useCancelOrder, useOrder, useStartProduction, useStopOrder } from '../hooks/useOrders';
 
@@ -107,11 +108,13 @@ export function OrderDetailPage() {
       }
     >
       <OrderSummary order={data} showAmount />
+      <OrderProgressBar orderId={data.orderId} />
       <OrderDetailTabs
         orderId={data.orderId}
         orderCode={data.orderCode}
         status={data.status}
         lines={data.lines}
+        productOperations={data.productOperations}
         history={data.history}
       />
       {pending && (

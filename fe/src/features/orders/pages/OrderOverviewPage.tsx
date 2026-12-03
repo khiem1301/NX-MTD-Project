@@ -9,6 +9,7 @@ import { ORDER_STATUS_TAG } from '@/constants/orderStatus';
 import { ROUTES } from '@/constants/routes';
 import type { ApiError } from '@/types/api';
 import { OrderDetailTabs } from '../components/OrderDetailTabs';
+import { OrderProgressBar } from '../components/OrderProgressBar';
 import { OrderSummary } from '../components/OrderSummary';
 import { useOrderOverview } from '../hooks/useOrders';
 
@@ -38,11 +39,13 @@ export function OrderOverviewPage() {
       description={data.customerName}
     >
       <OrderSummary order={data} />
+      <OrderProgressBar orderId={data.orderId} />
       <OrderDetailTabs
         orderId={data.orderId}
         orderCode={data.orderCode}
         status={data.status}
         lines={data.lines}
+        productOperations={data.productOperations}
       />
     </PageCard>
   );

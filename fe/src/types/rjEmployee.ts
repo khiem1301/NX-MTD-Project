@@ -15,4 +15,6 @@ export type ImportRjEmployeePayload = {
   teamId?: number | null;
   payType?: string | null;
   startDate?: string | null;
+  /** DEV-ALL-222: bậc thợ đặt ngay khi tạo. */
+  gradeCode?: string | null;
 };

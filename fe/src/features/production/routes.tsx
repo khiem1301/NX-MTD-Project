@@ -10,9 +10,9 @@ export const productionRoutes = toPageRoutes([
     page: async () => (await import('./pages/OperationsPage')).OperationsPage,
   },
   {
-    path: PRODUCTION_ROUTES.adminPieceRates,
+    path: PRODUCTION_ROUTES.skillFactors,
     roles: [ROLES.Admin],
-    page: async () => (await import('./pages/AdminPieceRatesPage')).AdminPieceRatesPage,
+    page: async () => (await import('./pages/SkillFactorsPage')).SkillFactorsPage,
   },
   {
     path: PRODUCTION_ROUTES.orderLineTeams,

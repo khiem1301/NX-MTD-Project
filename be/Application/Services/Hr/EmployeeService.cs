@@ -110,8 +110,13 @@ public sealed class EmployeeService : IEmployeeService
         var check = await CheckPlacementAsync(roleCode, dto.TeamId, dto.AttendanceCode, null, ct);
         if (!check.IsSuccess) return Fail.As<CreatedEmployeeDto>(check);
 
+        // DEV-ALL-222: đặt bậc ngay khi tạo công nhân; bậc phải có trong danh mục và đang dùng.
+        var gradeCode = string.IsNullOrWhiteSpace(dto.GradeCode) ? null : dto.GradeCode.Trim().ToUpperInvariant();
+        if (gradeCode is not null && !await _uow.Repository<GradeLevelCode>().Query().AnyAsync(c => c.GradeCode == gradeCode && c.Status == GradeCodes.Active, ct))
+            return Result<CreatedEmployeeDto>.Failure(ErrorCodes.GradeInvalid, Messages.GradeCodeInvalid, ResultKind.Validation);
+
         return await CreateWithAccountAsync(code, snap.FullName.Trim(), null, null, null,
-            roleCode, dto.TeamId, payType, startDate, dto.AttendanceCode, Messages.EmployeeImportedFromRj, ct);
+            roleCode, dto.TeamId, payType, startDate, dto.AttendanceCode, Messages.EmployeeImportedFromRj, ct, gradeCode);
     }
 
     public async Task<Result> AdminUpdateAsync(int employeeId, AdminUpdateEmployeeDto dto, CancellationToken ct)
@@ -231,7 +236,7 @@ public sealed class EmployeeService : IEmployeeService
     private async Task<Result<CreatedEmployeeDto>> CreateWithAccountAsync(
         string code, string fullName, string? gender, DateOnly? dateOfBirth, string? phone,
         string roleCode, int? teamId, string payType, DateOnly startDate, int? attendanceCode,
-        string successMessage, CancellationToken ct)
+        string successMessage, CancellationToken ct, string? gradeCode = null)
     {
         var tempPassword = _passwords.Generate();
         var username = await AllocateUsernameAsync(fullName, ct);
@@ -239,7 +244,7 @@ public sealed class EmployeeService : IEmployeeService
         {
             EmployeeCode = code, FullName = fullName, Gender = gender, DateOfBirth = dateOfBirth,
             Phone = phone, RoleId = await _employees.GetRoleIdAsync(roleCode, ct), TeamId = teamId,
-            PayType = payType, StartDate = startDate, Status = RecordStatus.Active, CreatedAt = _clock.Now,
+            PayType = payType, StartDate = startDate, Status = RecordStatus.Active, CreatedAt = _clock.Now, CurrentGradeCode = gradeCode,
             Account = new Account
             {
                 Username = username,
@@ -405,6 +410,6 @@ public sealed class EmployeeService : IEmployeeService
     private static object Snapshot(Employee e, string roleCode) => new
     {
         e.EmployeeCode, e.FullName, e.Gender, e.DateOfBirth, e.Phone, RoleCode = roleCode, e.TeamId, e.PayType,
-        e.StartDate, e.AttendanceCode, e.Status,
+        e.StartDate, e.AttendanceCode, e.Status, e.CurrentGradeCode,
     };
 }

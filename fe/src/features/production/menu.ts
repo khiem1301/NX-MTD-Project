@@ -13,9 +13,9 @@ export const productionMenu: MenuEntry[] = [
     roles: [ROLES.Accountant, ROLES.Admin],
   },
   {
-    key: 'admin-piece-rates',
-    label: PRODUCTION_TEXT.pieceRates.adminTitle,
-    path: PRODUCTION_ROUTES.adminPieceRates,
+    key: 'skill-factors',
+    label: PRODUCTION_TEXT.operations.skillFactors.menu,
+    path: PRODUCTION_ROUTES.skillFactors,
     roles: [ROLES.Admin],
   },
   {

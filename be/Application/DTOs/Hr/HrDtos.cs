@@ -60,11 +60,13 @@ public sealed record CreateEmployeeDto(string EmployeeCode, string FullName, str
     string Role, int? TeamId, string PayType, DateOnly StartDate, int? AttendanceCode, string? Email = null);
 
 /// <summary>Tạo công nhân từ snapshot RJ (mã chấm công + họ tên). Vai trò mặc định Worker; tổ trưởng/phó bổ nhiệm sau.</summary>
+/// <param name="GradeCode">DEV-ALL-222: bậc thợ đặt ngay khi tạo (không bắt buộc); phải có trong danh mục và đang dùng.</param>
 public sealed record ImportEmployeeFromRjDto(
     int AttendanceCode,
     int? TeamId,
     string? PayType,
-    DateOnly? StartDate);
+    DateOnly? StartDate,
+    string? GradeCode = null);
 
 /// <summary>Trả MỘT lần (D29). Không log, không lưu bản rõ.</summary>
 public sealed record CreatedEmployeeDto(int EmployeeId, string Username, string TemporaryPassword);

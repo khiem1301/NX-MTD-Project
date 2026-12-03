@@ -13,12 +13,13 @@ public static class OperationLimits
     public const int MaxOperationCodeLength = 50;
     public const int MaxGroupNameLength = 200;
     public const int MaxOperationsPerGroupChange = 500;
+    public const decimal MaxSkillFactor = 10m;
+    public const int SkillFactorDecimals = 4;
 }
 
 public static class PieceRateLimits
 {
     public const decimal MaxRate = 100_000_000m;
-    public const int MaxRatesPerSubmit = 500;
 }
 
 public sealed class SaveOperationDtoValidator : AbstractValidator<SaveOperationDto>
@@ -77,35 +78,6 @@ public sealed class SetOperationsGroupDtoValidator : AbstractValidator<SetOperat
 public sealed class PieceRateQueryValidator : PageQueryValidatorBase<PieceRateQuery>
 {
     public PieceRateQueryValidator() => RuleFor(x => x.Status).MaximumLength(20);
-}
-
-public sealed class SavePieceRateDtoValidator : AbstractValidator<SavePieceRateDto>
-{
-    public SavePieceRateDtoValidator()
-    {
-        RuleFor(x => x.OperationId).GreaterThan(0);
-        RuleFor(x => x.Rate).GreaterThan(0).WithMessage(Messages.PieceRatePositive)
-            .LessThanOrEqualTo(PieceRateLimits.MaxRate).WithMessage(string.Format(Messages.PieceRateTooHigh, PieceRateLimits.MaxRate))
-            .Must(r => decimal.Round(r, 2) == r).WithMessage(Messages.PieceRateScale);
-        RuleFor(x => x.EffectiveDate).NotEmpty().WithMessage(Messages.Required("ngày hiệu lực"));
-    }
-}
-
-public sealed class SubmitPieceRatesDtoValidator : AbstractValidator<SubmitPieceRatesDto>
-{
-    public SubmitPieceRatesDtoValidator()
-    {
-        RuleFor(x => x.Ids).NotEmpty().WithMessage(Messages.PieceRateNoneSelected);
-        RuleFor(x => x.Ids).Must(ids => ids is null || ids.Count <= PieceRateLimits.MaxRatesPerSubmit);
-        RuleForEach(x => x.Ids).GreaterThan(0);
-        RuleFor(x => x.Ids).Must(ids => ids is null || ids.Distinct().Count() == ids.Count);
-    }
-}
-
-public sealed class RejectPieceRateDtoValidator : AbstractValidator<RejectPieceRateDto>
-{
-    public RejectPieceRateDtoValidator() =>
-        RuleFor(x => x.Reason).NotEmpty().WithMessage(Messages.ReasonRequired).MaximumLength(TextLimits.Reason);   // MSG09
 }
 
 /// <summary>Giới hạn của phân công công đoạn. Mỗi công đoạn kiểm hợp lệ riêng nên phải chặn số công đoạn trong một lần giao.</summary>

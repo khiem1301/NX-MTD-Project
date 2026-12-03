@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { MESSAGES } from '@/constants/messages';
+import { fill } from '@/utils/format';
 import type { OrderOverview } from '../types';
 import { OrderOverviewPage } from './OrderOverviewPage';
 
@@ -40,11 +41,24 @@ const mockOrder: { data: OrderOverview } = {
         orderedQty: 10,
       },
     ],
+    productOperations: [{ productId: 1, state: 'Unapproved' }],
   },
 };
 
 jest.mock('../hooks/useOrders', () => ({
   useOrderOverview: () => ({ ...mockOrder, isLoading: false, error: null, refetch: jest.fn() }),
+  useOrderProgress: () => ({
+    data: {
+      orderedQty: 10,
+      cutQty: 6,
+      issuedToSewingQty: 4,
+      finishedQty: 2,
+      deliveredQty: 1,
+      purchaseCount: 5,
+      purchaseDoneCount: 3,
+      purchasePct: 70,
+    },
+  }),
 }));
 // Tab Bìa cắt có nút nhập Excel (DEV-ALL-115): không gọi API thật trong test.
 jest.mock('../hooks/useSpecImport', () => ({
@@ -83,6 +97,16 @@ describe('OrderOverviewPage', () => {
     ]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
+  });
+
+  it('hiện trạng thái công đoạn cạnh mã hàng và thanh tiến độ đơn (DEV-ALL-220)', () => {
+    renderAt('/manager/orders/5');
+
+    expect(screen.getByText(MESSAGES.orders.operationState.Unapproved)).toBeInTheDocument();
+    expect(screen.getByText(MESSAGES.orders.progressTitle)).toBeInTheDocument();
+    expect(screen.getByText(fill(MESSAGES.orders.progressPurchase, 3, 5))).toBeInTheDocument();
+    expect(screen.getByText(`${MESSAGES.orders.progressStages.cut}: 6 / 10`)).toBeInTheDocument();
+    expect(screen.getByText(`${MESSAGES.orders.progressStages.ship}: 1 / 10`)).toBeInTheDocument();
   });
 
   it('không hiện đơn giá, thành tiền CMT và tab Lịch sử (GBR-02)', () => {

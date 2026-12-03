@@ -96,7 +96,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         {
             OperationId = id, ProductId = 1, Product = Product(), OperationCode = code,
             OperationName = name ?? "Công đoạn " + code, StationSequence = seq,
-            TeamType = TeamTypes.Sewing, IsFinalStep = final, Status = status,
+            TeamType = TeamTypes.Sewing, IsFinalStep = final, Status = status, SkillLevel = 1, StandardTimeSec = 45m,
             OperationComponents = [],
         };
         _operations.Add(op);
@@ -115,17 +115,19 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
 
     private static SaveOperationDto Dto(string code = "OP99", short seq = 99, int productId = 1, string name = "May cổ",
         decimal? std = 45m, bool final = false, string? group = null, IReadOnlyList<int>? componentIds = null) =>
-        new(productId, code, name, seq, 1, std, "Sewing", final, group, componentIds, 1000m);
+        new(productId, code, name, seq, 1, std, "Sewing", final, group, componentIds);
 
     private static MemoryStream StreamStub() => new([0x50, 0x4B]);
 
-    private static OperationExcelRowDto ExcelRow(int stt, string name = "May", bool final = false, string? parseError = null,
-        decimal? rate = 1000m, IReadOnlyList<string>? componentNames = null, string? group = null) =>
-        new(1, stt, name, 1, 5m, null, rate, parseError, group, componentNames, final);
+    private const decimal ImportTotal = 3000m;
 
-    private static OperationExcelSheetDto Sheet(string name, IEnumerable<OperationExcelRowDto> rows, bool hasRate = true,
+    private static OperationExcelRowDto ExcelRow(int stt, string name = "May", bool final = false, string? parseError = null,
+        IReadOnlyList<string>? componentNames = null, string? group = null) =>
+        new(1, stt, name, 1, 5m, null, parseError, group, componentNames, final);
+
+    private static OperationExcelSheetDto Sheet(string name, IEnumerable<OperationExcelRowDto> rows,
         bool hasGroup = false, bool hasComponent = false) =>
-        new(name, "MH001", hasRate, rows.ToList(), hasGroup, hasComponent);
+        new(name, "MH001", rows.ToList(), hasGroup, hasComponent);
 
     private void MockExcelSheets(params OperationExcelSheetDto[] sheets) =>
         _excel.Parse(Arg.Any<Stream>()).Returns(sheets);
@@ -135,7 +137,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         [
             ExcelRow(10, "May 1"),
             ExcelRow(20, "May 2"),
-            ExcelRow(30, "May 3", final: lastFinal, rate: 100m),
+            ExcelRow(30, "May 3", final: lastFinal),
         ]);
 
     private OrderLine OpenLine(int lineId, string orderStatus = OrderStatuses.InProduction) =>
@@ -296,36 +298,9 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().BeGreaterThan(0);
         await Uow.Received(1).BeginTransactionAsync();
-        await Uow.Received(3).SaveChangesAsync();   // công đoạn, đơn giá Nháp kèm theo, nhật ký
+        await Uow.Received(2).SaveChangesAsync();   // công đoạn, nhật ký
         await Uow.Received(1).CommitTransactionAsync();
         Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(Operation) && e.Action == AuditActions.Insert));
-    }
-
-    [Theory]
-    [InlineData(null, "Thiếu đơn giá")]
-    [InlineData(0.0, "lớn hơn 0")]
-    [InlineData(-5.0, "lớn hơn 0")]
-    [InlineData(10.123, "2 số lẻ")]
-    public async Task CreateAsync_ManualOperationWithoutAValidRate_IsRejected(double? rate, string expected)
-    {
-        var dto = Dto("OP10", 10) with { Rate = rate is null ? null : (decimal)rate.Value };
-
-        var result = await _sut.CreateAsync(dto, default);
-
-        result.IsSuccess.Should().BeFalse();
-        result.Message.Should().Contain(expected);
-        await Uow.DidNotReceive().SaveChangesAsync();
-    }
-
-    [Fact]
-    public async Task CreateAsync_Valid_AlsoCreatesTheDraftRateEffectiveToday()
-    {
-        Repo<PieceRate>().When(r => r.AddAsync(Arg.Any<PieceRate>())).Do(c => _rates.Add(c.Arg<PieceRate>()));
-        var result = await _sut.CreateAsync(Dto("OP10", 10) with { Rate = 250m }, default);
-
-        result.IsSuccess.Should().BeTrue();
-        var rate = _rates.Single();
-        (rate.Rate, rate.Status, rate.EffectiveDate).Should().Be((250m, PieceRateStatuses.Draft, SpecToday));
     }
 
     [Fact]
@@ -581,12 +556,12 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         var op = AddOp(5, "OP10", 10);
 
         // Act
-        var result = await _sut.UpdateAsync(5, Dto("OP10", 10, name: "May cổ mới", std: 50m), default);
+        var result = await _sut.UpdateAsync(5, Dto("OP10", 10, name: "May cổ mới"), default);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
         op.OperationName.Should().Be("May cổ mới");
-        op.StandardTimeSec.Should().Be(50m);
+        op.StandardTimeSec.Should().Be(45m);
         Audit.Received().Add(Arg.Is<AuditEntry>(e => e.Action == AuditActions.Update && e.TableName == nameof(Operation)));
     }
 
@@ -676,19 +651,25 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         result.Kind.Should().BeOneOf(ResultKind.NotFound, ResultKind.Validation);
     }
 
-    [Fact]
-    public async Task UTCID32_UpdateAsync_DuplicateCodeOtherOp_ReturnsDuplicate()
+    [Theory]
+    [InlineData("OP20", 10, 1, 45)]   // đổi mã
+    [InlineData("OP10", 11, 1, 45)]   // đổi thứ tự
+    [InlineData("OP10", 10, 2, 45)]   // đổi bậc
+    [InlineData("OP10", 10, 1, 50)]   // đổi thời gian chuẩn
+    public async Task UTCID32_UpdateAsync_ChangesImportOnlyField_IsRejectedNoSave(string code, int sequence, int skill, int time)
     {
         // Arrange
-        AddOp(5, "OP10", 10);
-        AddOp(6, "OP20", 20);
+        var op = AddOp(5, "OP10", 10);
+        Uow.ClearReceivedCalls();
 
         // Act
-        var result = await _sut.UpdateAsync(5, Dto("OP20", 10), default);
+        var result = await _sut.UpdateAsync(
+            5, Dto(code, (short)sequence, std: time) with { SkillLevel = (byte)skill }, default);
 
-        // Assert
-        result.IsSuccess.Should().BeFalse();
-        result.ErrorCode.Should().Be(ErrorCodes.OperationCodeDuplicate);
+        // Assert (DEV-ALL-216)
+        result.ErrorCode.Should().Be(ErrorCodes.OperationImportOnlyFields);
+        (op.OperationCode, op.StationSequence, op.SkillLevel, op.StandardTimeSec).Should().Be(("OP10", (short)10, (byte?)1, 45m));
+        await Uow.DidNotReceive().SaveChangesAsync();
     }
 
     [Fact]
@@ -1121,7 +1102,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         Uow.ClearReceivedCalls();
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, submitRates: false, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, submitRates: false, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1133,17 +1114,12 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
     [Fact]
     public async Task UTCID61_ImportAsync_SubmitRates_CreatesPendingRatesAndNotifiesAdminOnce()
     {
-        // Arrange — mỗi dòng phải có Rate (ThreeRowImportSheet chỉ set rate ở dòng 30)
-        MockExcelSheets(Sheet("CongDoan",
-        [
-            ExcelRow(10, "May 1", rate: 100m),
-            ExcelRow(20, "May 2", rate: 100m),
-            ExcelRow(30, "May 3", final: true, rate: 100m),
-        ]));
+        // Arrange
+        MockExcelSheets(ThreeRowImportSheet());
         var effective = new DateOnly(2026, 12, 1);
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, effective, submitRates: true, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, effective, submitRates: true, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1160,7 +1136,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         MockExcelSheets(ThreeRowImportSheet());
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, replace: true);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, replace: true, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1197,7 +1173,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         ]));
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, replace: true);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, replace: true, totalPrice: ImportTotal);
 
         // Assert — Failure "không còn dòng hợp lệ" map sang ErrorCodes.OperationExcelEmpty của dự án
         result.IsSuccess.Should().BeFalse();
@@ -1211,7 +1187,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         MockExcelSheets(ThreeRowImportSheet());
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, SpecToday, submitRates: true, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, SpecToday, submitRates: true, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1225,7 +1201,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         MockExcelSheets(ThreeRowImportSheet());
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, submitRates: true, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, submitRates: true, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -1259,7 +1235,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         Uow.ClearReceivedCalls();
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -1275,7 +1251,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         Uow.ClearReceivedCalls();
 
         // Act
-        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default);
+        var result = await _sut.ImportAsync(1, StreamStub(), "CongDoan", null, null, false, default, totalPrice: ImportTotal);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -1292,7 +1268,7 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
         Notifier.ClearReceivedCalls();
 
         // Act
-        Func<Task> act = () => _sut.ImportAsync(1, StreamStub(), "CongDoan", null, SpecToday, submitRates: true, default);
+        Func<Task> act = () => _sut.ImportAsync(1, StreamStub(), "CongDoan", null, SpecToday, submitRates: true, default, totalPrice: ImportTotal);
 
         // Assert
         await act.Should().ThrowAsync<DbUpdateException>();

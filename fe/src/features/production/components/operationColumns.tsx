@@ -1,11 +1,4 @@
-import {
-  EditOutlined,
-  PlayCircleOutlined,
-  StopOutlined,
-  SendOutlined,
-  DollarOutlined,
-  EyeOutlined,
-} from '@ant-design/icons';
+import { EditOutlined, PlayCircleOutlined, StopOutlined, EyeOutlined } from '@ant-design/icons';
 import { Space, Tag, Typography } from 'antd';
 import { IconAction } from '@/components/common/IconAction';
 import { ConfirmAction } from '@/components/common/ConfirmAction';
@@ -15,7 +8,6 @@ import { MESSAGES } from '@/constants/messages';
 import { fill, formatCurrency, formatDate, formatQty } from '@/utils/format';
 import { PRODUCTION_TEXT } from '../constants';
 import type { Operation } from '../types';
-import { editableRate } from '../utils/outputRules';
 
 const text = PRODUCTION_TEXT.operations;
 const rateText = PRODUCTION_TEXT.pieceRates;
@@ -66,15 +58,9 @@ const renderRate = (row: Operation) => {
   );
 };
 
-/** Đặt / sửa đơn giá được khi công đoạn còn dùng và chưa có bản nào đang chờ Admin duyệt. */
-const canSetRate = (operation: Operation) =>
-  operation.status === 'Active' && operation.nextRate?.status !== 'PendingApproval';
-
 type OperationColumnsOptions = {
   onView: (row: Operation) => void;
   onEdit: (row: Operation) => void;
-  onSetRate: (row: Operation) => void;
-  onSubmitRate: (pieceRateId: number) => void;
   onToggle: (row: Operation, discontinue: boolean) => void;
   /** Kế toán quản lý công đoạn và đơn giá; Admin chỉ xem và duyệt đơn giá ở màn duyệt (DEV-ALL-117, trước đây DEV-ALL-50). */
   canManageRates: boolean;
@@ -84,8 +70,6 @@ type OperationColumnsOptions = {
 export const operationColumns = ({
   onView,
   onEdit,
-  onSetRate,
-  onSubmitRate,
   onToggle,
   canManageRates,
 }: OperationColumnsOptions): ColumnsType<Operation> => [
@@ -164,21 +148,6 @@ export const operationColumns = ({
             icon={<EditOutlined />}
             onClick={() => onEdit(row)}
           />
-        )}
-        {canManageRates && canSetRate(row) && (
-          <IconAction
-            title={editableRate(row) ? rateText.editRate : rateText.setRate}
-            icon={<DollarOutlined />}
-            onClick={() => onSetRate(row)}
-          />
-        )}
-        {canManageRates && row.nextRate?.status === 'Draft' && (
-          <ConfirmAction
-            title={rateText.submitConfirm}
-            onConfirm={() => onSubmitRate(row.nextRate!.pieceRateId)}
-          >
-            <IconAction title={rateText.submit} icon={<SendOutlined />} />
-          </ConfirmAction>
         )}
         {!canManageRates ? null : row.status === 'Active' ? (
           <ConfirmAction

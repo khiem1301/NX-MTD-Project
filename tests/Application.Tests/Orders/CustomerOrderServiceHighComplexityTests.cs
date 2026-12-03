@@ -35,6 +35,12 @@ public class CustomerOrderServiceHighComplexityTests
 
     public CustomerOrderServiceHighComplexityTests()
     {
+        var operationRepo = Substitute.For<IGenericRepository<Operation>>();
+        operationRepo.Query().Returns(_ => new List<Operation>().AsTestAsyncQueryable());
+        _uow.Repository<Operation>().Returns(operationRepo);
+        var rateRepo = Substitute.For<IGenericRepository<PieceRate>>();
+        rateRepo.Query().Returns(_ => new List<PieceRate>().AsTestAsyncQueryable());
+        _uow.Repository<PieceRate>().Returns(rateRepo);
         var variantRepo = Substitute.For<IGenericRepository<ProductVariant>>();
         variantRepo.Query().Returns(_ => _variants.AsTestAsyncQueryable());
         variantRepo.AddAsync(Arg.Do<ProductVariant>(v => _variants.Add(v))).Returns(Task.CompletedTask);

@@ -25,9 +25,9 @@ public class HomeDashboardServiceTests : ProductionTestBase
     {
         SetupQueryable(new List<PieceRate>
         {
-            new() { PieceRateId = 1, Status = PieceRateStatuses.PendingApproval },
-            new() { PieceRateId = 2, Status = PieceRateStatuses.PendingApproval },
-            new() { PieceRateId = 3, Status = PieceRateStatuses.Approved },
+            new() { PieceRateId = 1, Status = PieceRateStatuses.PendingApproval, Operation = new Operation { ProductId = 1 } },
+            new() { PieceRateId = 2, Status = PieceRateStatuses.PendingApproval, Operation = new Operation { ProductId = 2 } },
+            new() { PieceRateId = 3, Status = PieceRateStatuses.Approved, Operation = new Operation { ProductId = 3 } },
         });
         SetupQueryable(new List<Payroll> { new() { PayrollId = 1, Status = PayrollStatus.PendingApproval } });
         SetupQueryable(new List<MaterialReceipt>

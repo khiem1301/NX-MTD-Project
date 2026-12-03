@@ -76,5 +76,12 @@ export const orderMaterialColumns = (
       </Typography.Text>
     ),
   },
+  {
+    title: LABELS.usedQty,
+    dataIndex: 'usedQty',
+    align: 'right',
+    // Đã sử dụng / tổng số cần của NVL.
+    render: (v: number, om) => `${formatQty(v)} / ${qtyWithUnit(om.requiredQty, om)}`,
+  },
   ...(actions ? [actionColumn(actions)] : []),
 ];

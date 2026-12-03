@@ -20,6 +20,26 @@ body {
   cursor: help;
 }
 
+/* Biểu tượng hướng dẫn nằm cùng hàng với chữ (tiêu đề, dòng tóm tắt) thì không đệm dưới để thẳng hàng. */
+.ant-flex > .hint-tip {
+  margin-bottom: 0;
+}
+
+/* Khung có mô tả: antd mặc định tiêu đề chữ lớn, cách mô tả xa và icon cách chữ rộng; thu lại bằng khung một dòng. */
+.ant-alert.ant-alert-with-description {
+  align-items: flex-start;
+}
+
+.ant-alert.ant-alert-with-description .ant-alert-icon {
+  margin-top: 3px;
+  margin-inline-end: 8px;
+}
+
+.ant-alert.ant-alert-with-description .ant-alert-message {
+  margin-bottom: 2px;
+  font-size: inherit;
+}
+
 /*
  * Hướng dẫn dưới ô nhập (Form.Item extra): ẩn, chỉ hiện khi di chuột vào ô nhập; di chuột ra là ẩn, kể cả khi đang nhập.
  * Nổi lên trên (không đẩy các ô bên dưới) nên không làm nhảy bố cục.
@@ -68,4 +88,21 @@ body {
  */
 .ant-input-number .ant-input-number-handler-wrap {
   display: none !important;
+}
+
+/*
+ * Ô nhập đã sửa so với file Excel (components/common/editedCells): nền tím nhạt ngay trong ô nhập. Tím là màu chưa dùng trong
+ * các bảng này (đỏ = lỗi, vàng / cam = cảnh báo, xanh lá = hợp lệ, xanh dương = đang chọn). !important vì style antd chèn sau file này.
+ */
+[data-edited='true'] .ant-input,
+[data-edited='true'] .ant-input-affix-wrapper,
+[data-edited='true'] .ant-input-number,
+[data-edited='true'] .ant-select .ant-select-selector {
+  background-color: #f9f0ff !important;
+}
+
+/* Chừa chỗ cho biểu tượng bút của ô đã sửa để chữ dài không chạy dưới biểu tượng. */
+[data-edited='true'] input.ant-input,
+[data-edited='true'] .ant-input-affix-wrapper > input.ant-input {
+  padding-right: 44px;
 }

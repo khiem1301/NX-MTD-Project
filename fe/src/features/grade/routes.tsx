@@ -9,4 +9,9 @@ export const gradeRoutes = toPageRoutes([
     roles: [ROLES.TeamLeader, ROLES.TeamDeputy, ROLES.Admin, ROLES.Manager],
     page: async () => (await import('./pages/GradePage')).GradePage,
   },
+  {
+    path: ROUTES.gradeLevels,
+    roles: [ROLES.Admin],
+    page: async () => (await import('./pages/GradeLevelsPage')).GradeLevelsPage,
+  },
 ]);

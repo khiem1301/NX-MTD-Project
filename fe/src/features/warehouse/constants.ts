@@ -202,6 +202,7 @@ export const LABELS = {
   customerReceivedQty: 'Khách đã giao',
   purchasedReceivedQty: 'Đã mua về',
   shortQty: 'Còn thiếu',
+  usedQty: 'Đã sử dụng / tổng',
   importOrderMaterials: 'Nhập từ Excel',
   importOrderMaterialsTitle: 'Nhập NVL của đơn từ Excel',
   importOrderMaterialsHint:

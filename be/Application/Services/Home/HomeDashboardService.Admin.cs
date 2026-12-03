@@ -12,7 +12,8 @@ public sealed partial class HomeDashboardService
     public async Task<Result<AdminHomeDto>> GetAdminAsync(CancellationToken ct)
     {
         var pieceRates = await _uow.Repository<PieceRate>().Query().AsNoTracking()
-            .CountAsync(r => r.Status == PieceRateStatuses.PendingApproval, ct);
+            .Where(r => r.Status == PieceRateStatuses.PendingApproval)
+            .Select(r => new { r.Operation.ProductId, r.EffectiveDate }).Distinct().CountAsync(ct);   // DEV-ALL-215: đếm bảng giá
         var payrolls = await _uow.Repository<Payroll>().Query().AsNoTracking()
             .CountAsync(p => p.Status == PayrollStatus.PendingApproval, ct);
         var (thisMonth, lastMonth) = Months();

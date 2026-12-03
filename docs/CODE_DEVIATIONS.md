@@ -258,6 +258,16 @@
 | DEV-ALL-210 | 29/11/2026 | AI theo yêu cầu của người dùng | Kiểm kê kho | Dòng kiểm kê đếm lệch số sổ bắt buộc ghi lý do lệch (cột Ghi chú thành Lý do lệch); bỏ ô Phạm vi khỏi form, danh sách và chi tiết phiếu | Mở |
 | DEV-ALL-211 | 29/11/2026 | AI theo yêu cầu của người dùng | Hòa vốn | Bỏ cách chia định phí theo giờ công: chỉ chia theo sản lượng; bỏ dữ liệu giờ công khỏi popup tính và kết quả; các lần tính cũ còn dòng giờ công bị ẩn | Mở |
 | DEV-ALL-212 | 29/11/2026 | AI theo yêu cầu của người dùng | Phiếu lỗi / điều chỉnh, QC | Loại phiếu mới "QA/QC làm mất" (QC_LOSS): tổ trưởng ghi lỗi cho QA/QC làm mất SP hoàn thiện của tổ, trừ SP hoàn thiện bằng dòng QcBatch âm, chặn khi vượt số tổ đang giữ, chỉ báo QA/QC | Mở |
+| DEV-ALL-213 | 01/12/2026 | AI theo yêu cầu của người dùng | UC25, UC26, `OperationService`, `ClosedXmlOperationParser`, `SystemSetting`, hộp thoại nhập công đoạn, menu Hệ thống (Admin) | Nhập công đoạn từ Excel không đọc cột TIỀN; Kế toán nhập giá tổng, hệ thống chia đơn giá theo TGQĐ = TGCT × hệ số bậc; Admin cấu hình hệ số | Mở |
+| DEV-ALL-214 | 01/12/2026 | AI theo yêu cầu của người dùng | UC16, cấu hình suất ăn, DEV-ALL-213, menu thanh bên | Mọi màn cấu hình hệ số, thông số nằm ở menu Hệ thống: Hệ số TGQĐ, Bậc & mức tiền (tách khỏi tab của màn Bậc thợ), Giờ chốt suất ăn | Mở |
+| DEV-ALL-215 | 01/12/2026 | AI theo yêu cầu của người dùng | UC25, UC26, `PieceRate`, màn Công đoạn và đơn giá, màn Duyệt đơn giá | Không đặt, gửi, duyệt đơn giá từng công đoạn: Kế toán đặt giá tổng cả mã hàng, Admin duyệt / từ chối cả mã hàng | Mở |
+| DEV-ALL-216 | 01/12/2026 | AI theo yêu cầu của người dùng | UC25, `OperationService.UpdateAsync`, form công đoạn, hộp thoại nhập công đoạn | Sửa công đoạn không đổi được mã, thứ tự, bậc, thời gian chuẩn (chỉ đổi bằng nhập Excel); gọn hộp thoại nhập công đoạn | Mở |
+| DEV-ALL-217 | 01/12/2026 | AI theo yêu cầu của người dùng | DEV-ALL-213, màn Hệ số TGQĐ, `SkillFactorsDtoValidator` | Hệ số TGQĐ thêm / xóa được bậc; bậc luôn đánh số liên tiếp từ 1, xóa thì các bậc sau lùi số | Mở |
+| DEV-ALL-218 | 02/12/2026 | AI theo yêu cầu của người dùng | UC51, hộp thoại nhập bàn cắt | Cảnh báo (không chặn lưu) khi mét vải / sản phẩm đã cắt vượt định mức của lệnh | Mở |
+| DEV-ALL-219 | 02/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, màn Công đoạn và đơn giá, Duyệt đơn giá mã hàng | Gộp màn Duyệt đơn giá mã hàng (Admin) vào màn Công đoạn và đơn giá; màn đầu là bảng giá các mã hàng, chọn mã hàng mới vào chi tiết | Mở |
+| DEV-ALL-220 | 02/12/2026 | AI theo yêu cầu của người dùng | UC09, màn chi tiết đơn hàng | Thêm cột NVL đã sử dụng, trạng thái công đoạn / đơn giá cạnh mã hàng, thanh tiến độ đơn (mua NVL, cắt, vào may, hoàn thiện, giao) | Mở |
+| DEV-ALL-221 | 02/12/2026 | AI theo yêu cầu của người dùng | Các popup nhập Excel (đơn hàng, định mức mã hàng, công đoạn) | Ô đã sửa khác với file Excel được đánh dấu màu tím kèm giá trị gốc | Mở |
+| DEV-ALL-222 | 03/12/2026 | AI theo yêu cầu của người dùng | UC16 / UC17, GBR-22, tạo công nhân từ RJ, form sửa nhân viên | Admin / Quản đốc đặt bậc cho công nhân ngay khi tạo từ RJ và đổi bậc ngay trên form sửa nhân viên | Mở |
 
 ---
 
@@ -3840,4 +3850,174 @@
 - **Thay đổi DB:** SQL/patches/2026-11-29_qc_loss.sql (đã chạy trên NXMTD) và NX-MTD_Database.sql: DefectRecord.OperationId NULL, CK_DR_Type / CK_DR_Rate / CK_DR_Operation, QcBatch.DefectRecordId + UX_QC_Defect, CK_QC_Qty cho số âm khi gắn phiếu, vw_KpiDailyResult bỏ QC_LOSS khỏi số hàng lỗi.
 - **Ảnh hưởng người khác:** tổ trưởng may (ghi phiếu), QA/QC (nhận thông báo), Quản đốc (KPI, bàn giao).
 - **Cần sửa trong tài liệu:** có (UC56 loại phiếu, UC57 đợt QC âm).
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-213 · Nhập công đoạn: chia giá tổng theo TGQĐ, Admin cấu hình hệ số bậc
+
+- **Ngày / Người / Task / PR:** 01/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC25, UC26; `OperationService` (nhập Excel), `ClosedXmlOperationParser`, `SkillFactorService`, API `admin/skill-factors` (GET, PUT), tham số `totalPrice` của 4 API nhập công đoạn, `SystemSetting` khóa `TGQD_SKILL_FACTORS` (file migrate `SQL/patches/2026-12-01_tgqd_skill_factors.sql`).
+- **Tài liệu gốc ghi:** Kế toán lập công đoạn và đơn giá từng công đoạn (UC25). Code trước đó (DEV-KI-01-4, DEV-ALL-190) đọc đơn giá từ cột TIỀN; (DEV-ALL-116, 146) đọc thêm cột NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI.
+- **Code đang làm:**
+  - Không đọc cột TIỀN và TGQĐ của file. Các cột khác (STT, BƯỚC CÔNG VIỆC, BẬC, TGCT, THIẾT BỊ, NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI) đọc như trước (DEV-KI-01-2, DEV-ALL-116, DEV-ALL-146); file mẫu bỏ cột TIỀN.
+  - Kế toán nhập giá tổng của toàn bộ công đoạn (vd 32.727). TGQĐ = TGCT × hệ số bậc; đơn giá = giá tổng / tổng TGQĐ × TGQĐ, đúng công thức file Excel của phòng kỹ thuật. Mỗi dòng làm tròn 2 số lẻ nên tổng các đơn giá có thể lệch giá tổng vài phần trăm đồng (file DESERT: 101 công đoạn, tổng TGQĐ 6.154,08, tổng đơn giá 32.727,02); bản xem trước hiện tổng sau làm tròn. Đơn giá trên bảng xem trước không sửa tay được (đổi giá bằng cách đặt giá cả mã hàng, DEV-ALL-215).
+  - Bậc và TGCT bắt buộc ở mọi dòng. Còn dòng lỗi thì chưa chia giá và không cho nhập (trước đây bỏ qua dòng lỗi, nay làm vậy sẽ dồn giá tổng sang dòng khác).
+  - Admin cấu hình hệ số bậc 1–9 ở màn "Hệ số TGQĐ" trong menu Hệ thống (DEV-ALL-214) (lớn hơn 0, không quá 10, tối đa 4 số lẻ; để trống = bậc chưa dùng, dòng dùng bậc đó báo lỗi). Mặc định theo file Excel: bậc 1 = 1, 2 = 1,07, 3 = 1,14, 4 = 1,21. Đổi hệ số không đổi đơn giá đã nhập; có ghi nhật ký.
+- **Lý do:** người dùng yêu cầu chỉ đổi cách tính giá (phần khác giữ như cũ): công đoạn, bậc, TGCT là dữ liệu tính giá, kế toán nhập giá tổng để tính giá từng công đoạn như Excel, Admin cấu hình hệ số nhân TGQĐ.
+- **Ảnh hưởng người khác:** Kế toán (cách nhập công đoạn), Admin (thêm cấu hình). Test tích hợp `Batch3/B3OperationImportTests` (và các test B3 dùng chung API nhập công đoạn), test hệ thống `Module3`, `NFR/Group3` còn viết theo cách nhập cũ, cần nhóm QA cập nhật bảng test case.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC25 / UC26: cột của file nhập, giá tổng, công thức chia đơn giá, màn cấu hình hệ số
+  - [ ] `NX-MTD_Database_Giai_thich.md`: khóa `TGQD_SKILL_FACTORS`
+  - [ ] Report 5.2 / 5.3: test case nhập công đoạn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-214 · Gom các màn cấu hình hệ số, thông số vào menu Hệ thống
+
+- **Ngày / Người / Task / PR:** 01/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC16 (mức tiền bậc), cấu hình giờ chốt suất ăn, DEV-ALL-213; `menuGroups.tsx`, màn `/admin/skill-factors` (mới), `/admin/grade-levels` (mới), `/admin/meal-settings`, `/hr/grades`.
+- **Tài liệu gốc ghi:** Mức tiền bậc đặt trong màn Bậc thợ (UC16); cấu hình giờ chốt suất ăn thuộc phần Chấm công & suất ăn.
+- **Code đang làm:** Menu Hệ thống (Admin) có "Hệ số TGQĐ", "Bậc & mức tiền", "Giờ chốt suất ăn", rồi "Nhật ký thay đổi". Màn Bậc thợ không còn tab "Bậc & mức tiền", chỉ còn đề xuất bậc. Quyền và API không đổi. Màn cấu hình mới sau này cũng đặt ở menu Hệ thống.
+- **Lý do:** người dùng yêu cầu mọi cấu hình hệ số, thông số nằm ở mục Hệ thống.
+- **Ảnh hưởng người khác:** Admin (đổi chỗ vào màn cấu hình). Khiêm (màn Bậc thợ).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mockup / menu của UC16, cấu hình suất ăn, cấu hình hệ số TGQĐ
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-215 · Đơn giá đặt và duyệt theo cả mã hàng
+
+- **Ngày / Người / Task / PR:** 01/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC25, UC26; bảng `PieceRate` (không đổi schema); API mới `accountant/product-rates` (GET, GET `items`, PUT, POST `submit`) và `admin/product-rates` (GET, GET `items`, POST `approve`, `reject`); bỏ API tạo / sửa / gửi / duyệt / từ chối từng đơn giá ở `piece-rates` (chỉ còn GET lịch sử); bỏ trường đơn giá khi thêm công đoạn bằng tay.
+- **Tài liệu gốc ghi:** AI_Context mục 5 và UC25 / UC26: Kế toán lập đơn giá từng công đoạn (DRAFT → PENDING_APPROVAL → APPROVED / REJECTED), Admin duyệt. Trước đó code còn có DEV-KI-01-3, DEV-KI-01-4 (duyệt nhiều), DEV-ALL-190 (thêm công đoạn bắt buộc đơn giá).
+- **Code đang làm:**
+  - "Bảng giá của mã hàng" = mọi `PieceRate` của mã hàng cùng một ngày hiệu lực; vòng đời trạng thái giữ nguyên nhưng chuyển cho cả bảng. `PieceRate` vẫn theo từng công đoạn vì sản lượng và hàng hỏng khóa đơn giá vào đó (GBR-11).
+  - Kế toán bấm "Đặt giá mã hàng", nhập giá tổng và ngày hiệu lực: chia cho mọi công đoạn may đang dùng theo TGQĐ (DEV-ALL-213), lưu Nháp hoặc gửi duyệt luôn. Công đoạn nào thiếu bậc, TGCT hoặc bậc chưa có hệ số thì không đặt được giá (liệt kê mã). Công đoạn tổ cắt không nằm trong bảng giá.
+  - Không đặt bảng mới khi mã hàng còn bảng chờ duyệt, hoặc ngày đó đã có đơn giá được duyệt (đơn giá đã duyệt không sửa được): phải chọn ngày khác. Giá không đổi thì không lập bảng mới. Bản Nháp / bị từ chối cùng ngày được ghi đè.
+  - Nhập Excel: giá tổng chia cho mọi công đoạn đang dùng của mã hàng sau lần nhập, kể cả công đoạn đang có không nằm trong file (bản xem trước liệt kê). Vướng điều kiện đặt giá ở trên thì không nhập được cả file.
+  - Thêm công đoạn bằng tay không nhập đơn giá (bỏ phần đó của DEV-ALL-190); công đoạn mới chưa có giá cho đến khi đặt lại giá mã hàng và được duyệt.
+  - Admin: màn "Duyệt đơn giá mã hàng", mỗi dòng một bảng giá (mã hàng, ngày hiệu lực, số công đoạn, tổng đơn giá), xem được giá từng công đoạn, duyệt hoặc từ chối (bắt buộc lý do) cả bảng. Trang chủ Admin đếm số bảng giá chờ duyệt. Tổng đơn giá là tổng sau làm tròn từng công đoạn nên có thể lệch giá tổng đã nhập vài phần trăm đồng.
+- **Lý do:** người dùng yêu cầu không chỉnh giá từng công đoạn mà chỉnh cả mã hàng, Admin duyệt cho cả mã hàng.
+- **Ảnh hưởng người khác:** Kế toán, Admin. Tổ trưởng: công đoạn mới thêm chưa giao việc / nhập sản lượng được cho đến khi bảng giá mới được duyệt (đã duyệt giá hôm nay thì bảng mới sớm nhất từ ngày khác). Test tích hợp và test hệ thống dùng API đơn giá từng công đoạn cần nhóm QA cập nhật.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC25 / UC26: luồng và mockup đặt, duyệt giá theo mã hàng
+  - [ ] `NX-MTD_AI_Context.md` mục 5 (công đoạn + đơn giá)
+  - [ ] Report 5.2 / 5.3: test case đơn giá
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-216 · Khóa mã, thứ tự, bậc, thời gian chuẩn khi sửa công đoạn; gọn hộp thoại nhập
+
+- **Ngày / Người / Task / PR:** 01/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC25; API `PUT accountant/operations/{id}` (mã lỗi mới `OPERATION_IMPORT_ONLY_FIELDS`), form thêm / sửa công đoạn, hộp thoại nhập công đoạn (DEV-ALL-179).
+- **Tài liệu gốc ghi:** Kế toán sửa được thông tin công đoạn.
+- **Code đang làm:**
+  - Sửa công đoạn: mã, thứ tự, bậc, thời gian chuẩn chỉ xem; máy chủ từ chối (409) nếu khác giá trị đang lưu. Chỉ đổi bằng nhập Excel. Vẫn sửa được tên, nhóm, chi tiết vải, công đoạn cuối.
+  - Thêm công đoạn bằng tay: vẫn nhập đủ bốn trường; form bắt buộc bậc và thời gian chuẩn vì giá mã hàng chia theo hai ô này.
+  - Hộp thoại nhập: bỏ cột Thiết bị (hệ thống không lưu), bỏ ô công đoạn cuối khi mã hàng đã có; tóm tắt một dòng; lỗi liệt kê theo lý do kèm STT; bảng rộng hơn để không phải cuộn ngang mới thấy đơn giá. Cách đọc file và quy tắc kiểm không đổi.
+- **Lý do:** người dùng yêu cầu không được sửa mã, thứ tự, bậc, thời gian chuẩn nếu không phải import; tối ưu giao diện, bỏ phần không cần.
+- **Ảnh hưởng người khác:** Kế toán. Test tích hợp / hệ thống sửa các trường này qua API cần nhóm QA cập nhật.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC25: trường sửa được, mockup hộp thoại nhập
+  - [ ] Report 5.2 / 5.3: test case sửa công đoạn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-217 · Hệ số TGQĐ: thêm / xóa bậc, đánh số lại liên tiếp
+
+- **Ngày / Người / Task / PR:** 01/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** DEV-ALL-213 (thay phần "bậc 1–9, để trống = chưa dùng"); API `admin/skill-factors` (PUT) từ chối danh sách bậc không liên tiếp từ 1.
+- **Tài liệu gốc ghi:** không có (cấu hình mới của DEV-ALL-213).
+- **Code đang làm:** Màn "Hệ số TGQĐ" là danh sách bậc có nút "Thêm bậc" (thêm ở cuối, tối đa 9 theo ràng buộc cột `Operation.SkillLevel`) và nút xóa từng bậc (giữ ít nhất một bậc). Số bậc là vị trí trong danh sách: xóa một bậc ở giữa thì hệ số của các bậc sau lùi lên một số, màn hình cảnh báo trước khi lưu. Chỉ đổi cấu hình: `Operation.SkillLevel` của công đoạn đã có và đơn giá đã nhập giữ nguyên; lần chia giá sau dùng hệ số mới của số bậc đó.
+- **Lý do:** người dùng yêu cầu hệ số quy đổi cho thêm hoặc xóa, khi xóa thì xếp lại số bậc 1, 2, 3, 4...
+- **Ảnh hưởng người khác:** Admin; Kế toán (công đoạn có bậc cao hơn bậc cuối đã cấu hình báo thiếu hệ số).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn cấu hình hệ số TGQĐ
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-218 · Cảnh báo tỉ lệ vải dùng so với số lượng đã cắt khi nhập bàn cắt
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC51, hộp thoại nhập bàn cắt (bảng "Vải đã dùng"), chỉ phía giao diện.
+- **Tài liệu gốc ghi:** không có cảnh báo này; chỉ chặn số mét vượt vải còn lại (DEV-ALL-93).
+- **Code đang làm:** thêm cột "Mét/SP (định mức)" cho từng vải: số mét đã dùng (các bàn trước + bàn đang nhập) chia số sản phẩm đã cắt của các dòng dùng vải đó, so với định mức mét / sản phẩm của lệnh (số mét định mức chia kế hoạch; thiếu thì dùng vải tổ đang giữ). Cao hơn định mức quá "tỉ lệ sai lệch" của lệnh thì hiện biểu tượng cảnh báo, không chặn lưu.
+- **Lý do:** người dùng yêu cầu cảnh báo tỉ lệ vải sử dụng so với số lượng sản phẩm đã cắt của mỗi lệnh để phát hiện nhập sai số mét hoặc hao vải bất thường.
+- **Ảnh hưởng người khác:** Tổ cắt.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC51: mockup và luồng nhập bàn cắt
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-219 · Gộp "Duyệt đơn giá mã hàng" vào "Công đoạn và đơn giá"
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC25, UC26, DEV-ALL-117, DEV-ALL-215; menu, route `/operations` (bỏ route `/admin/piece-rates`), trang chủ Admin. Chỉ phía giao diện, API giữ nguyên.
+- **Tài liệu gốc ghi:** Admin duyệt giá ở màn riêng "Duyệt đơn giá mã hàng"; Kế toán vào "Công đoạn và đơn giá" phải chọn mã hàng mới thấy dữ liệu.
+- **Code đang làm:**
+  - Một màn "Công đoạn và đơn giá" cho cả Admin và Kế toán. Mới vào hiện bảng giá của các mã hàng (mã hàng, hiệu lực, số công đoạn, tổng giá, trạng thái, ghi chú). Admin duyệt / từ chối ngay trên dòng (không thấy bảng Nháp); Kế toán gửi duyệt bảng Nháp, có ô chọn mã hàng để mở cả mã hàng chưa có bảng giá.
+  - Bấm con mắt (hoặc chọn mã hàng) thì vào chi tiết: danh sách công đoạn, nhóm, bảng giá của mã hàng. Kế toán quản lý như cũ; Admin xem đầy đủ, xem đơn giá từng công đoạn của mỗi bảng giá và duyệt / từ chối bảng đang chờ. Nút "Quay lại danh sách mã hàng" về màn đầu.
+  - Bỏ mục menu "Duyệt đơn giá mã hàng"; ô "Chờ duyệt đơn giá" trên trang chủ Admin dẫn tới màn này.
+- **Lý do:** người dùng yêu cầu gộp hai màn thành một, màn đầu như màn duyệt, chi tiết đầy đủ hơn khi mở từng mã hàng.
+- **Ảnh hưởng người khác:** Admin, Kế toán. Test hệ thống (Playwright) vào đường dẫn `/admin/piece-rates` hoặc menu "Duyệt đơn giá mã hàng" cần nhóm QA cập nhật.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC25 / UC26: luồng và mockup màn Công đoạn và đơn giá, duyệt đơn giá
+  - [ ] Report 5.3: test case màn duyệt đơn giá
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-220 · Chi tiết đơn: NVL đã sử dụng, trạng thái công đoạn mã hàng, thanh tiến độ đơn
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC09, UC21; API `GET manager|admin/order-progress/{orderId}` (mới), `OrderMaterialDto.UsedQty`, `OrderDetailDto` / `OrderOverviewDto.ProductOperations`. Không đổi schema.
+- **Tài liệu gốc ghi:** màn chi tiết đơn không có các thông tin này; tiến độ chỉ có ở trang chủ (UC21).
+- **Code đang làm:**
+  - Tab "NVL của đơn": thêm cột **Đã sử dụng**. Vải đã có bàn cắt: tổng số mét các bàn cắt của đơn (bàn cũ chưa có số mét không cộng được). NVL khác: tổng số kho đã xuất cho sản xuất (phiếu cấp tổ đã nhận, số xác nhận).
+  - Tab "Màu × size": cạnh mã hàng hiện nhãn Chưa có công đoạn (không có công đoạn đang dùng) / Chưa duyệt đơn giá (có công đoạn nhưng chưa đủ đơn giá được duyệt đang hiệu lực) / Đã duyệt đơn giá (mọi công đoạn đang dùng đã có đơn giá được duyệt).
+  - Cột Đã sử dụng hiện dạng đã sử dụng / tổng số cần của NVL.
+  - Thanh tiến độ đơn: Mua NVL (số NVL phải mua đã mua về đủ / tổng, % = trung bình đã mua về ÷ cần mua của các NVL đó vì mỗi NVL một đơn vị), Cắt, Vào may (đã cấp tổ may), Hoàn thiện (QC), Giao; các chặng sau là số lượng so với số đặt, dùng cùng nguồn `vw_OrderLineProgress` với trang chủ.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Thủ kho (xem số NVL đã dùng).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC09: mockup chi tiết đơn
+  - [ ] Report 5.2: hợp đồng API order-progress và order-materials
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-221 · Đánh dấu ô đã sửa so với file Excel trên popup nhập Excel
+
+- **Ngày / Người / Task / PR:** 02/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** popup kiểm tra Excel nhiều sheet (mã hàng, chi tiết, định mức, nhóm bìa, bìa của đơn, NVL, NVL của đơn), hộp nhập dòng hàng của đơn, hộp nhập công đoạn (DEV-ALL-122, 178, 179). Chỉ phía giao diện.
+- **Tài liệu gốc ghi:** các popup cho sửa ô sau khi đọc file nhưng không cho biết ô nào đã khác file.
+- **Code đang làm:** sau khi tải file lên, ô nào người dùng sửa khác giá trị đọc từ file thì nền trong ô nhập tím nhạt, có biểu tượng bút trong ô nhập và tooltip (như cảnh báo lỗi) "Đã sửa so với file Excel. Giá trị gốc: ...". Sửa lại đúng như file thì hết đánh dấu. Dòng thêm tay (không có trong file) không đánh dấu. Không ảnh hưởng việc kiểm và lưu.
+- **Lý do:** người dùng yêu cầu cảnh báo từng ô đã sửa khác file Excel.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mockup các popup nhập Excel
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-222 · Đặt bậc khi tạo công nhân, đổi bậc ngay trên hồ sơ nhân viên
+
+- **Ngày / Người / Task / PR:** 03/12/2026 · AI theo yêu cầu của người dùng · ALL · chưa có PR
+- **Ảnh hưởng tới:** UC16 / UC17, GBR-22; API `POST {admin|manager}/employees/from-rj` (thêm `GradeCode`), form sửa nhân viên (Web). Không đổi schema.
+- **Tài liệu gốc ghi:** màn nhân viên chỉ đọc bậc thợ (KH-14); đổi bậc đi qua màn đánh giá bậc. Công nhân tạo từ RJ chưa có bậc.
+- **Code đang làm:**
+  - Tạo công nhân từ nhân viên RJ: hộp thoại có ô Bậc thợ (không bắt buộc), chọn thì công nhân có bậc ngay khi tạo; bậc phải có trong danh mục và đang dùng (máy chủ kiểm lại).
+  - Form sửa nhân viên (Admin và Quản đốc): với công nhân, ô Bậc thợ chọn được. Đổi bậc thì bắt buộc nhập lý do; lưu hồ sơ rồi gọi đặt bậc trực tiếp có sẵn (`grade-evaluations/set`): bậc mới có hiệu lực từ hôm nay, ghi dòng `GradeEvaluation` đã áp dụng, đóng các đề xuất đang chờ, báo công nhân và người đề xuất. Nhân viên không phải công nhân thì bậc vẫn chỉ đọc.
+  - Nhập nhân viên từ Excel chưa có cột bậc.
+- **Lý do:** người dùng yêu cầu Admin / Quản đốc sửa được bậc và đặt bậc khi mới tạo công nhân.
+- **Ảnh hưởng người khác:** Admin, Quản đốc; Tổ trưởng (đề xuất đang chờ của công nhân bị đóng khi bậc được đặt trực tiếp, như cách đặt bậc ở màn đánh giá bậc).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 UC16 / UC17: form nhân viên, tạo công nhân từ RJ; GBR-22
 - **Trạng thái:** Mở

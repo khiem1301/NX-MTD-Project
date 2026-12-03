@@ -23,7 +23,6 @@ export const draftFromPreview = (rows: readonly OperationImportRow[]): Operation
     skillLevel: r.skillLevel,
     standardTimeSec: r.standardTimeSec,
     equipment: r.equipment,
-    rate: r.rate,
     parseError: r.action === 'Error' && r.error && !PLAN_LEVEL_ERROR.test(r.error) ? r.error : null,
     groupName: r.groupName,
     componentNames: r.componentNames,
@@ -36,8 +35,6 @@ export const sheetBodyOf = (
 ): OperationExcelSheetBody => ({
   sheetName: base.sheetName,
   productText: base.productText,
-  // Đơn giá bắt buộc nên luôn gửi như có cột TIỀN: file thiếu cột thì nhập tay ở ô Đơn giá của bảng (DEV-ALL-190).
-  hasRateColumn: true,
   hasGroupColumn: base.hasGroupColumn,
   hasComponentColumn: base.hasComponentColumn,
   rows: rows.map((r) => ({ ...r, isFinal: false })),
@@ -51,7 +48,6 @@ export const blankDraftRow = (rows: readonly OperationDraftRow[]): OperationDraf
   skillLevel: null,
   standardTimeSec: null,
   equipment: null,
-  rate: null,
   parseError: null,
   groupName: null,
   componentNames: null,

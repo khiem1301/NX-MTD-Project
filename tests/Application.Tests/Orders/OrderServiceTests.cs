@@ -281,6 +281,12 @@ public class CustomerOrderServiceTests
         var layLineRepo = Substitute.For<IGenericRepository<CuttingLayLine>>();
         layLineRepo.Query().Returns(_ => new List<CuttingLayLine>().AsTestAsyncQueryable());
         _uow.Repository<CuttingLayLine>().Returns(layLineRepo);
+        var operationRepo = Substitute.For<IGenericRepository<Operation>>();
+        operationRepo.Query().Returns(_ => new List<Operation>().AsTestAsyncQueryable());
+        _uow.Repository<Operation>().Returns(operationRepo);
+        var rateRepo = Substitute.For<IGenericRepository<PieceRate>>();
+        rateRepo.Query().Returns(_ => new List<PieceRate>().AsTestAsyncQueryable());
+        _uow.Repository<PieceRate>().Returns(rateRepo);
         _clock.Now.Returns(new DateTime(2026, 10, 23, 8, 0, 0));
         _orders.GetCustomerStatusAsync(default, default).ReturnsForAnyArgs(RecordStatus.Active);
         _products.FindInactiveCodesAsync(default!, default).ReturnsForAnyArgs(Array.Empty<string>());

@@ -64,6 +64,7 @@ export const DISPATCH_LABELS = {
   noVehicle: 'Không có xe nào đang rảnh (xe ngừng dùng hoặc còn chuyến chưa kết thúc).',
   driver: 'Tài xế',
   odometerStart: 'Km lúc đi',
+  odometerBelowPrevious: 'Km lúc đi không được nhỏ hơn km cuối chuyến trước ({0}).',
   odometerHint: 'Km cuối chuyến trước: {0}',
   tripHint: 'Hệ thống tạo chuyến xe đang chạy; Kế toán ghi km về và xăng ở Sổ xe.',
   vehicleRequired: 'Vui lòng chọn xe giao hàng.',

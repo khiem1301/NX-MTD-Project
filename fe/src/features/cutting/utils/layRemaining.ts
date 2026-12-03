@@ -32,6 +32,46 @@ export const formatLayFabrics = (
   fabrics.map((f) => `${f.materialCode}: ${f.usedM === null ? '—' : format(f.usedM)}`).join('; ') ||
   '—';
 
+export type FabricRatio = {
+  /** Số sản phẩm đã cắt của các dòng dùng vải này (cộng dồn cả lệnh, gồm bàn đang nhập). */
+  cutQty: number;
+  /** Số mét vải đã dùng trên mỗi sản phẩm đã cắt (cộng dồn cả lệnh, gồm bàn đang nhập). */
+  perUnitM: number;
+  /** Định mức mét / sản phẩm của lệnh = số mét định mức / kế hoạch. */
+  normPerUnitM: number;
+  /** Mét / sản phẩm thực tế cao hơn định mức quá sai lệch cho phép. */
+  overUsed: boolean;
+};
+
+/**
+ * Vải dùng trên mỗi sản phẩm đã cắt của một vải so với định mức của lệnh.
+ * baseM = số mét định mức của lệnh (không có thì dùng vải tổ đang giữ). null = chưa đủ dữ liệu để so.
+ */
+export const fabricUseRatio = (
+  fabricId: number,
+  lines: readonly WorkOrderLine[],
+  qty: Record<string, number | null | undefined>,
+  editingLines: readonly CuttingLayLine[] | undefined,
+  usedBeforeM: number,
+  thisLayM: number,
+  baseM: number,
+  tolerancePercent: number,
+): FabricRatio | null => {
+  const own = lines.filter((l) => l.fabricMaterialIds?.includes(fabricId));
+  const planned = own.reduce((s, l) => s + l.plannedQty, 0);
+  if (planned <= 0 || baseM <= 0 || thisLayM <= 0) return null;
+  const cutQty = own.reduce((s, l) => s + cutBeforeOf(l, editingLines) + (qty[lineKey(l)] ?? 0), 0);
+  if (cutQty <= 0) return null;
+  const perUnitM = (usedBeforeM + thisLayM) / cutQty;
+  const normPerUnitM = baseM / planned;
+  return {
+    cutQty,
+    perUnitM,
+    normPerUnitM,
+    overUsed: perUnitM > normPerUnitM * (1 + tolerancePercent / 100),
+  };
+};
+
 export type TeamFabricBalance = {
   held: number;
   usedBefore: number;

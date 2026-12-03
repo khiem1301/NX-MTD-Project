@@ -4,6 +4,8 @@ export type TeamLookup = {
   teamType: 'Cutting' | 'Sewing' | 'Office';
 };
 
+export type GradeCodeLookup = { gradeCode: string; status: string };
+
 export type EmployeeLookup = {
   employeeId: number;
   employeeCode: string;

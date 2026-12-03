@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Alert, Button, Select, Space, Typography, message } from 'antd';
-import { ConfirmAction } from '@/components/common/ConfirmAction';
 import { fill } from '@/utils/format';
 import { OPERATION_LIMITS, PRODUCTION_TEXT } from '../constants';
 import { useSetOperationsGroup } from '../hooks/useOperations';
-import { useSubmitPieceRates } from '../hooks/usePieceRates';
 import type { OperationGroup } from '../types';
 
 const text = PRODUCTION_TEXT.operations.bulk;
@@ -13,8 +11,6 @@ type OperationGroupBulkBarProps = {
   productId: number;
   operationIds: number[];
   groups: OperationGroup[];
-  /** Đơn giá Nháp của các dòng đã chọn, gửi duyệt được một lần (chỉ Kế toán có). */
-  draftRateIds: number[];
   onDone: () => void;
 };
 
@@ -23,12 +19,10 @@ export function OperationGroupBulkBar({
   productId,
   operationIds,
   groups,
-  draftRateIds,
   onDone,
 }: OperationGroupBulkBarProps) {
   const [groupId, setGroupId] = useState<number>();
   const change = useSetOperationsGroup();
-  const submitRates = useSubmitPieceRates();
   const tooMany = operationIds.length > OPERATION_LIMITS.maxGroupChange;
 
   const apply = (operationGroupId: number | null) =>
@@ -43,14 +37,6 @@ export function OperationGroupBulkBar({
         },
       },
     );
-
-  const sendRates = () =>
-    submitRates.mutate(draftRateIds, {
-      onSuccess: (sent) => {
-        void message.success(fill(text.submitDone, sent));
-        onDone();
-      },
-    });
 
   return (
     <Alert
@@ -87,16 +73,6 @@ export function OperationGroupBulkBar({
           <Button disabled={tooMany || change.isPending} onClick={() => apply(null)}>
             {text.ungroup}
           </Button>
-          {draftRateIds.length > 0 && (
-            <ConfirmAction
-              title={fill(text.submitConfirm, draftRateIds.length)}
-              onConfirm={sendRates}
-            >
-              <Button loading={submitRates.isPending}>
-                {fill(text.submitRates, draftRateIds.length)}
-              </Button>
-            </ConfirmAction>
-          )}
           <Button disabled={change.isPending} onClick={onDone}>
             {text.clear}
           </Button>

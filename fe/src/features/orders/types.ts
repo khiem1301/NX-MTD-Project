@@ -152,6 +152,24 @@ export type OrderOverviewListItem = {
 
 export type OrderListItem = OrderOverviewListItem & { totalAmount: number };
 
+/** DEV-ALL-220: mã hàng chưa có công đoạn / có công đoạn nhưng chưa duyệt đơn giá / đã duyệt đơn giá. */
+export type OrderProductOperationState = 'None' | 'Unapproved' | 'Approved';
+
+export type OrderProductOperation = { productId: number; state: OrderProductOperationState };
+
+/** DEV-ALL-220: tiến độ tổng hợp của đơn theo số lượng (cùng nguồn với trang chủ). */
+export type OrderProgress = {
+  orderedQty: number;
+  cutQty: number;
+  issuedToSewingQty: number;
+  finishedQty: number;
+  deliveredQty: number;
+  /** Số NVL của đơn cần mua / đã mua về đủ; purchasePct = trung bình % đã mua về của các NVL đó. */
+  purchaseCount: number;
+  purchaseDoneCount: number;
+  purchasePct: number;
+};
+
 export type OrderOverviewLine = {
   orderLineId: number;
   productId: number;
@@ -183,6 +201,7 @@ export type OrderOverview = {
   note: string | null;
   createdAt: string;
   lines: OrderOverviewLine[];
+  productOperations?: OrderProductOperation[];
 };
 
 export type OrderDetail = {
@@ -206,6 +225,7 @@ export type OrderDetail = {
   hasOrderMarkers: boolean;
   hasOrderMaterials: boolean;
   lines: OrderLine[];
+  productOperations?: OrderProductOperation[];
   history: AuditEntry[];
 };
 

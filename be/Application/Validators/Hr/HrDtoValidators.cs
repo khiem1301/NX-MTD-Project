@@ -67,6 +67,8 @@ public sealed class ImportEmployeeFromRjDtoValidator : AbstractValidator<ImportE
         RuleFor(x => x.AttendanceCode).InclusiveBetween(1, 99_999_999);
         RuleFor(x => x.PayType).Must(HrRules.PayTypes.Contains).When(x => !string.IsNullOrWhiteSpace(x.PayType))
             .WithMessage("Kiểu lương không hợp lệ.");
+        RuleFor(x => x.GradeCode).Must(c => GradeCodes.IsWellFormed(c?.Trim().ToUpperInvariant()))
+            .When(x => !string.IsNullOrWhiteSpace(x.GradeCode)).WithMessage(Messages.GradeCodeMalformed);
     }
 }
 

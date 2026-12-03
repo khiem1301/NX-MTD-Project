@@ -29,6 +29,7 @@ public class MaterialColorValidationTests
         _materials.Add(Fabric(1, "V-0001", "Đen"));
         _orders.Add(new CustomerOrder { OrderId = 7, OrderCode = "DH-7", Status = OrderStatuses.New });
         Setup(_materials); Setup(_norms); Setup(_orderMaterials); Setup(_orders);
+        Setup(new List<MaterialIssueLine>()); Setup(new List<CuttingLayFabric>());
         Setup(new List<PurchaseOrderLine>()); Setup(new List<MaterialReceiptLine>()); Setup(new List<MaterialIssueLine>());
         Setup(new List<MaterialReceipt>());
         Setup(new List<StockBalance>()); Setup(new List<OrderLine>()); Setup(new List<VwOrderMaterialDelivery>());

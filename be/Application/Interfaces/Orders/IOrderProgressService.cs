@@ -7,6 +7,7 @@ namespace NX_MTD.Application.Interfaces;
 public interface IOrderProgressService
 {
     Task<Result<IReadOnlyList<OrderProgressDto>>> GetOverviewAsync(bool includeClosed, CancellationToken ct);
+    Task<Result<OrderProgressDto>> GetByOrderAsync(int orderId, CancellationToken ct);
     Task<Result<IReadOnlyList<OrderLineProgressDto>>> GetLinesAsync(int orderId, CancellationToken ct);
 
     /// <summary>JOB-04: đặt / gỡ cờ IsDelayRisk; trả số đơn mới bị gắn cờ.</summary>

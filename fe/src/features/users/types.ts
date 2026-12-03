@@ -52,6 +52,9 @@ export type EmployeeDetail = {
   history: AuditEntry[];
 };
 
+/** DEV-ALL-222: đặt bậc trực tiếp (Admin / Quản đốc); có hiệu lực từ hôm nay. */
+export type SetEmployeeGradePayload = { workerId: number; gradeCode: string; reason: string };
+
 export type EmployeeQuery = {
   page: number;
   pageSize: number;

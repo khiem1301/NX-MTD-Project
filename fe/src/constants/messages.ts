@@ -2,6 +2,10 @@ import { PASSWORD_MAX_LENGTH } from './limits';
 
 export const MESSAGES = {
   common: {
+    editedCell: {
+      hint: 'Đã sửa so với file Excel. Giá trị gốc: {0}',
+      empty: '(trống)',
+    },
     /** Ô "Thay thế dữ liệu cũ" của các hộp thoại nhập Excel. */
     importReplace: {
       label: 'Thay thế dữ liệu cũ: xóa các dòng không có trong file',
@@ -98,6 +102,8 @@ export const MESSAGES = {
     laySaved: 'Đã lưu bàn cắt.',
     layQtyRequired: 'Nhập số lượng sau cắt cho ít nhất một màu - size.',
     layFabricOverRemaining: 'Số mét vải đã dùng vượt vải còn lại của lệnh ({0} m).',
+    layFabricRatioWarn:
+      'Vải dùng {0} m/sản phẩm đã cắt, cao hơn định mức {1} m/sản phẩm quá mức sai lệch cho phép ({2}%). Kiểm tra lại số mét hoặc số lượng.',
     handoverCreated: 'Đã lập phiếu bàn giao BTP. Các bàn cắt của lệnh đã khóa.',
     handoverCancelled: 'Đã rút phiếu bàn giao BTP. Các bàn cắt đã mở lại để sửa.',
     confirmCancelHandover: 'Rút phiếu bàn giao này? Thủ kho sẽ không còn thấy phiếu để nhận.',
@@ -205,7 +211,9 @@ export const MESSAGES = {
     team: 'Tổ',
     payType: 'Kiểu lương',
     grade: 'Bậc thợ',
-    gradeHint: 'Đổi bậc ở màn đánh giá bậc (KH-14).',
+    gradeHint: 'Chọn bậc khác để đổi ngay (Admin / Quản đốc), có hiệu lực từ hôm nay và ghi vào lịch sử đánh giá bậc.',
+    gradeReason: 'Lý do đổi bậc',
+    gradeReasonRequired: 'Nhập lý do khi đổi bậc.',
     attendanceCode: 'Mã chấm công',
     /** NV trên máy Ronald Jack Pro: dùng ở màn chấm công và form nhân viên. */
     rj: {
@@ -403,6 +411,19 @@ export const MESSAGES = {
     cancelReason: 'Lý do hủy (không bắt buộc)',
     stopReason: 'Lý do dừng',
     gridTab: 'Màu × size',
+    operationState: {
+      None: 'Chưa có công đoạn',
+      Unapproved: 'Chưa duyệt đơn giá',
+      Approved: 'Đã duyệt đơn giá',
+    },
+    progressTitle: 'Tiến độ đơn hàng',
+    progressPurchase: 'Mua NVL: {0} / {1} loại đủ',
+    progressStages: {
+      cut: 'Cắt',
+      sew: 'Vào may',
+      qc: 'Hoàn thiện (QC)',
+      ship: 'Giao',
+    },
     materialsTab: 'NVL của đơn',
     markersTab: 'Bìa cắt',
     markers: {

@@ -40,6 +40,8 @@ export const API = {
     base: (role: RolePath) => v1(`${role}/employees`),
     byId: (role: RolePath, id: number) => v1(`${role}/employees/${id}`),
     fromRj: (role: RolePath) => v1(`${role}/employees/from-rj`),
+    /** Admin / Quản đốc đặt bậc trực tiếp cho công nhân (DEV-ALL-222). */
+    setGrade: (role: RolePath) => v1(`${role}/grade-evaluations/set`),
     resign: (role: RolePath, id: number) => v1(`${role}/employees/${id}/resign`),
     lock: (role: RolePath, id: number) => v1(`${role}/employees/${id}/account/lock`),
     unlock: (role: RolePath, id: number) => v1(`${role}/employees/${id}/account/unlock`),
@@ -67,6 +69,8 @@ export const API = {
   hrLookups: {
     teams: v1('common/hr-lookups/teams'),
     teamMembers: v1('common/hr-lookups/team-members'),
+    /** Bậc thợ đang dùng (DEV-ALL-222: chọn bậc khi tạo / sửa công nhân). */
+    gradeCodes: v1('common/grade-code-options'),
   },
   customers: {
     base: v1('admin/customers'),
@@ -109,6 +113,8 @@ export const API = {
     /** Quản đốc chỉ xem, không có đơn giá (GBR-02). */
     overviews: v1('manager/customer-orders'),
     overviewById: (id: number) => v1(`manager/customer-orders/${id}`),
+    /** DEV-ALL-220: tiến độ cắt – may – QC – giao của một đơn (Admin dùng chung API Quản đốc). */
+    progressById: (id: number) => v1(`manager/order-progress/${id}`),
   },
   /** Bìa cắt của đơn (DEV-ALL-85): Admin và Quản đốc dùng chung API manager. */
   orderMarkers: {
@@ -292,6 +298,8 @@ export const API = {
     operationImportPreview: (role: 'accountant' | 'admin') =>
       v1(`${role}/operations/import/preview`),
     operationImport: (role: 'accountant' | 'admin') => v1(`${role}/operations/import`),
+    /** DEV-ALL-213: hệ số quy đổi TGQĐ theo bậc, chỉ Admin. */
+    skillFactors: v1('admin/skill-factors'),
     /** Xem trước / nhập từ bảng công đoạn đã sửa trên popup (body JSON). */
     operationImportPreviewData: (role: 'accountant' | 'admin') =>
       v1(`${role}/operations/import/preview-data`),
@@ -307,12 +315,12 @@ export const API = {
     operationGroupMembers: (role: 'accountant' | 'admin') =>
       v1(`${role}/operation-groups/operations`),
     pieceRates: (role: 'accountant' | 'admin') => v1(`${role}/piece-rates`),
-    pieceRate: (id: number) => v1(`accountant/piece-rates/${id}`),
-    pieceRateSubmit: (id: number) => v1(`accountant/piece-rates/${id}/submit`),
-    pieceRateSubmitMany: v1('accountant/piece-rates/submit-many'),
-    pieceRateApprove: (id: number) => v1(`admin/piece-rates/${id}/approve`),
-    pieceRateApproveMany: v1('admin/piece-rates/approve-many'),
-    pieceRateReject: (id: number) => v1(`admin/piece-rates/${id}/reject`),
+    /** DEV-ALL-215: bảng giá theo mã hàng. */
+    productRates: (role: 'accountant' | 'admin') => v1(`${role}/product-rates`),
+    productRateItems: (role: 'accountant' | 'admin') => v1(`${role}/product-rates/items`),
+    productRateSubmit: v1('accountant/product-rates/submit'),
+    productRateApprove: v1('admin/product-rates/approve'),
+    productRateReject: v1('admin/product-rates/reject'),
     assignments: v1('team-leader/operation-assignments'),
     assignmentsBulk: v1('team-leader/operation-assignments/bulk'),
     assignmentOperations: v1('team-leader/operation-assignments/operations'),

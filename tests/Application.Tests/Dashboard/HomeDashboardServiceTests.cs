@@ -70,10 +70,10 @@ public class HomeDashboardServiceTests : ProductionTestBase
         // Arrange — 3 đơn giá PENDING, 1 bảng lương chờ duyệt, doanh thu/chi phí T11 và T10, 4 đơn đang chạy
         SetupQueryable(new List<PieceRate>
         {
-            new() { PieceRateId = 1, Status = PieceRateStatuses.PendingApproval },
-            new() { PieceRateId = 2, Status = PieceRateStatuses.PendingApproval },
-            new() { PieceRateId = 3, Status = PieceRateStatuses.PendingApproval },
-            new() { PieceRateId = 4, Status = PieceRateStatuses.Approved },
+            new() { PieceRateId = 1, Status = PieceRateStatuses.PendingApproval, Operation = new Operation { ProductId = 1 } },
+            new() { PieceRateId = 2, Status = PieceRateStatuses.PendingApproval, Operation = new Operation { ProductId = 2 } },
+            new() { PieceRateId = 3, Status = PieceRateStatuses.PendingApproval, Operation = new Operation { ProductId = 3 } },
+            new() { PieceRateId = 4, Status = PieceRateStatuses.Approved, Operation = new Operation { ProductId = 4 } },
         });
         SetupQueryable(new List<Payroll>
         {

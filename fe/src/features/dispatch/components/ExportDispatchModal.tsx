@@ -121,7 +121,23 @@ export function ExportDispatchModal({ note, onClose, onDone }: Props) {
             <Form.Item
               name="odometerStart"
               label={DISPATCH_LABELS.odometerStart}
-              rules={[{ required: true, message: DISPATCH_LABELS.odometerRequired }]}
+              rules={[
+                { required: true, message: DISPATCH_LABELS.odometerRequired },
+                {
+                  validator: async (_rule, value?: number | null) => {
+                    if (
+                      lastOdometer !== null &&
+                      lastOdometer !== undefined &&
+                      value !== null &&
+                      value !== undefined &&
+                      value < lastOdometer
+                    )
+                      throw new Error(
+                        fill(DISPATCH_LABELS.odometerBelowPrevious, formatQty(lastOdometer)),
+                      );
+                  },
+                },
+              ]}
               className={FORM_HINT_BELOW_CLASS}
               extra={
                 lastOdometer === null || lastOdometer === undefined

@@ -19,6 +19,7 @@ import type {
   OrderOverview,
   OrderOverviewListItem,
   OrderOverviewQuery,
+  OrderProgress,
   OrderMarkers,
   OrderQuery,
   ProductDetail,
@@ -234,6 +235,7 @@ export const orderApi = {
   overviews: (q: OrderOverviewQuery) =>
     get<Paginated<OrderOverviewListItem>>(API.customerOrders.overviews, q),
   overview: (id: number) => get<OrderOverview>(API.customerOrders.overviewById(id)),
+  progress: (id: number) => get<OrderProgress>(API.customerOrders.progressById(id)),
   create: (body: CreateOrderPayload) => post<OrderSaveResult>(API.customerOrders.base, body),
   update: (id: number, body: UpdateOrderPayload) =>
     put<OrderSaveResult>(API.customerOrders.byId(id), body),

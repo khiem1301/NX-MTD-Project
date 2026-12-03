@@ -59,10 +59,13 @@ export type OperationImportRow = {
   skillLevel: number | null;
   standardTimeSec: number | null;
   equipment: string | null;
+  /** DEV-ALL-213: TGQĐ = TGCT × hệ số bậc. */
+  convertedTime: number | null;
+  /** Phần của giá tổng; null khi chưa nhập giá tổng hoặc còn dòng lỗi. */
   rate: number | null;
   action: OperationImportAction;
   error: string | null;
-  /** Đơn giá từ cột TIỀN: None (không xử lý) | New | Update | Unchanged | Skipped. */
+  /** Cách xử lý đơn giá: None (chưa chia) | New | Update | Unchanged | Skipped. */
   rateAction: OperationImportRateAction;
   rateNote: string | null;
   /** DEV-ALL-116: cột NHÓM CÔNG ĐOẠN / CHI TIẾT (null khi file không có cột), và nhóm / chi tiết đổi thế nào. */
@@ -73,6 +76,11 @@ export type OperationImportRow = {
   warning: string | null;
 };
 
+/** DEV-ALL-213: hệ số quy đổi TGQĐ của một bậc (Admin cấu hình). */
+export type SkillFactor = { skillLevel: number; factor: number };
+
+export type SkillFactors = { factors: SkillFactor[] };
+
 export type OperationImportPreview = {
   sheetName: string;
   sheetNames: string[];
@@ -82,12 +90,15 @@ export type OperationImportPreview = {
   unchangedCount: number;
   errorCount: number;
   productHasFinalStep: boolean;
-  hasRateColumn: boolean;
   rateNewCount: number;
   rateUpdateCount: number;
   rateUnchangedCount: number;
   rateSkippedCount: number;
   rows: OperationImportRow[];
+  skillFactors: SkillFactor[];
+  totalConvertedTime: number;
+  /** Tổng đơn giá đã chia (sau làm tròn từng dòng); null khi chưa chia. */
+  rateSum: number | null;
   hasGroupColumn: boolean;
   hasComponentColumn: boolean;
   /** STT của dòng đánh x ở cột CUỐI: màn hình chọn sẵn làm công đoạn cuối. */
@@ -98,13 +109,16 @@ export type OperationImportPreview = {
   blocked: string[] | null;
   /** Số dòng có cảnh báo (chi tiết không gắn được). */
   warningCount: number;
+  /** DEV-ALL-215: công đoạn đang dùng không có trong file, cũng được chia giá tổng. */
+  outsideFile: string[] | null;
+  /** Lý do chưa đặt được bảng giá mới; có thì chưa nhập được. */
+  rateProblem: string | null;
 };
 
 export type OperationImportResult = {
   created: number;
   updated: number;
   unchanged: number;
-  skipped: number;
   rateCreated: number;
   rateUpdated: number;
   rateUnchanged: number;
@@ -116,8 +130,10 @@ export type OperationImportParams = {
   productId: number;
   sheetName?: string;
   finalStt?: number;
-  /** Có ngày này thì đọc luôn cột TIỀN thành đơn giá công đoạn hiệu lực từ ngày đó (yyyy-MM-dd). */
+  /** Ngày hiệu lực của đơn giá chia từ giá tổng (yyyy-MM-dd). */
   effectiveDate?: string;
+  /** DEV-ALL-213: giá tổng của toàn bộ công đoạn, bắt buộc khi nhập. */
+  totalPrice?: number;
   /** Gửi Admin duyệt luôn (Chờ duyệt) thay vì để Nháp. */
   submitRates?: boolean;
   /** Thay thế: công đoạn may đang dùng không có trong file bị ngừng dùng. */
@@ -132,7 +148,6 @@ export type OperationExcelRowBody = {
   skillLevel: number | null;
   standardTimeSec: number | null;
   equipment: string | null;
-  rate: number | null;
   /** Lỗi ô lúc đọc file (vd TGCT không phải số); sửa dòng thì bỏ, máy chủ kiểm lại nội dung. */
   parseError: string | null;
   groupName: string | null;
@@ -144,7 +159,6 @@ export type OperationExcelRowBody = {
 export type OperationExcelSheetBody = {
   sheetName: string;
   productText: string | null;
-  hasRateColumn: boolean;
   hasGroupColumn: boolean;
   hasComponentColumn: boolean;
   rows: OperationExcelRowBody[];
@@ -177,9 +191,6 @@ export type SaveOperationPayload = {
   isFinalStep: boolean;
   groupName?: string | null;
   componentIds?: number[];
-  /** Chỉ khi tạo mới: đơn giá bắt buộc (lưu Nháp) và ngày hiệu lực (mặc định hôm nay). */
-  rate?: number | null;
-  rateEffectiveDate?: string | null;
 };
 
 export type PieceRateStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Rejected';
@@ -206,7 +217,30 @@ export type PieceRateQuery = Pick<PageParams, 'page' | 'pageSize'> & {
   status?: PieceRateStatus;
 };
 
-export type SavePieceRatePayload = { operationId: number; rate: number; effectiveDate: string };
+/** DEV-ALL-215: bảng giá của mã hàng = mọi đơn giá cùng ngày hiệu lực. */
+export type ProductRate = {
+  productId: number;
+  productCode: string;
+  effectiveDate: string;
+  status: PieceRateStatus;
+  operationCount: number;
+  totalRate: number;
+  submittedAt: string | null;
+  approvedAt: string | null;
+  approvalNote: string | null;
+  rejectReason: string | null;
+};
+
+export type ProductRateQuery = Pick<PageParams, 'page' | 'pageSize'> & {
+  productId?: number;
+  status?: PieceRateStatus;
+};
+
+export type ProductRateKey = { productId: number; effectiveDate: string };
+export type ProductRateItemsQuery = ProductRateKey & { status: PieceRateStatus };
+export type SetProductRatePayload = ProductRateKey & { totalPrice: number; submit: boolean };
+export type ApproveProductRatePayload = ProductRateKey & { note?: string };
+export type RejectProductRatePayload = ProductRateKey & { reason: string };
 
 // ---------- KI-03: phân công ----------
 

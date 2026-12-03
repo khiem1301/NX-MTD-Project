@@ -11,7 +11,7 @@ using NX_MTD.Infrastructure.Excel;
 
 namespace Application.Tests;
 
-/// <summary>KI-01 (UC25, UC26): công đoạn của mã hàng và đơn giá công đoạn có duyệt.</summary>
+/// <summary>KI-01 (UC25, UC26): công đoạn của mã hàng và đọc đơn giá công đoạn.</summary>
 [Collection(ExcelTestCollection.Name)]
 public class OperationAndPieceRateServiceTests : ProductionTestBase
 {
@@ -32,7 +32,7 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
         SetupQueryable(_lines);
         SetupQueryable(_allocations);
         SetupQueryable(_caps);
-        _rateService = new PieceRateService(Uow, Audit, Notifier, Clock);
+        _rateService = new PieceRateService(Uow);
         _operationService = new OperationService(Uow, Audit, Clock, new ClosedXmlOperationParser(), Notifier);
     }
 
@@ -60,7 +60,7 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
     }
 
     private static SaveOperationDto OpDto(string code = "OP20", bool final = false, int productId = 1) =>
-        new(productId, code, "May cổ", 2, null, null, null, final, null, null, 1000m);
+        new(productId, code, "May cổ", 2, null, null, null, final, null, null);
 
     // ========== Công đoạn ==========
 
@@ -164,7 +164,7 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
     {
         var op = AddOperation(1, "OP90", final: true);
 
-        var result = await _operationService.UpdateAsync(1, OpDto("OP90", final: true, productId: 99), default);
+        var result = await _operationService.UpdateAsync(1, OpDto("OP90", final: true, productId: 99) with { StationSequence = 1 }, default);
 
         result.IsSuccess.Should().BeTrue();
         op.ProductId.Should().Be(1);   // mã hàng của công đoạn không đổi
@@ -253,174 +253,6 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
 
         item.CurrentRate.Should().Be(1_000m);
         item.UpcomingRate.Should().BeEquivalentTo(new OperationRateDto(3, 1_200m, Today.AddDays(5), "Approved", null));
-    }
-
-    // ========== Đơn giá ==========
-
-    [Fact]
-    public async Task ApproveMany_ApprovesOnlyPendingRatesAndNotifiesAccountantOnce()
-    {
-        AddOperation(1, "OP10");
-        AddRate(1, 1, 100m, Today.AddDays(1), PieceRateStatuses.PendingApproval);
-        AddRate(2, 1, 110m, Today.AddDays(2), PieceRateStatuses.PendingApproval);
-        AddRate(3, 1, 120m, Today.AddDays(3), PieceRateStatuses.Draft);
-
-        var result = await _rateService.ApproveManyAsync(new ApproveManyPieceRatesDto([1, 2, 3, 3], " ok "), default);
-
-        result.IsSuccess.Should().BeTrue();
-        result.Data.Should().Be(2);
-        _rates.Where(r => r.PieceRateId is 1 or 2).Should().OnlyContain(r => r.Status == PieceRateStatuses.Approved
-            && r.ApprovedAt == Now && r.DecisionNote == "ok");
-        _rates.Single(r => r.PieceRateId == 3).Status.Should().Be(PieceRateStatuses.Draft);
-        Audit.Received(2).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(PieceRate) && e.Action == AuditActions.Approve));
-        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Accountant, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ApproveMany_NothingPending_ReturnsInvalidStatus()
-    {
-        AddOperation(1, "OP10");
-        AddRate(1, 1, 100m, Today, PieceRateStatuses.Approved);
-
-        var result = await _rateService.ApproveManyAsync(new ApproveManyPieceRatesDto([1], null), default);
-
-        result.ErrorCode.Should().Be(ErrorCodes.PieceRateInvalidStatus);
-    }
-
-    [Fact]
-    public async Task ApproveMany_EmptySelection_ReturnsValidationError()
-    {
-        var result = await _rateService.ApproveManyAsync(new ApproveManyPieceRatesDto([], null), default);
-
-        result.Kind.Should().Be(ResultKind.Validation);
-    }
-
-    [Fact]
-    public async Task CreateRate_Valid_StartsAsDraftAndLogs()
-    {
-        AddOperation(1);
-        PieceRate? added = null;
-        Repo<PieceRate>().When(r => r.AddAsync(Arg.Any<PieceRate>())).Do(c => added = c.Arg<PieceRate>());
-
-        var result = await _rateService.CreateAsync(new SavePieceRateDto(1, 1_500m, Today), default);
-
-        result.IsSuccess.Should().BeTrue();
-        added!.Status.Should().Be(PieceRateStatuses.Draft);
-        Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(PieceRate) && e.Action == AuditActions.Insert));
-    }
-
-    [Fact]
-    public async Task CreateRate_DiscontinuedOperation_IsRejected()
-    {
-        AddOperation(1, status: OperationStatuses.Discontinued);
-
-        var result = await _rateService.CreateAsync(new SavePieceRateDto(1, 1_500m, Today), default);
-
-        result.ErrorCode.Should().Be(ErrorCodes.OperationNotActive);
-    }
-
-    [Fact]
-    public async Task CreateRate_SameEffectiveDateTwice_IsRejected()
-    {
-        AddOperation(1);
-        AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Draft);
-
-        var result = await _rateService.CreateAsync(new SavePieceRateDto(1, 1_500m, Today), default);
-
-        result.ErrorCode.Should().Be(ErrorCodes.PieceRateDuplicateDate);
-    }
-
-    [Theory]
-    [InlineData(PieceRateStatuses.Draft, true)]
-    [InlineData(PieceRateStatuses.Rejected, true)]
-    [InlineData(PieceRateStatuses.PendingApproval, false)]
-    [InlineData(PieceRateStatuses.Approved, false)]
-    public async Task UpdateRate_OnlyDraftOrRejectedIsEditable(string status, bool editable)
-    {
-        AddOperation(1);
-        var rate = AddRate(1, 1, 1_000m, Today, status);
-
-        var result = await _rateService.UpdateAsync(1, new SavePieceRateDto(1, 2_000m, Today), default);
-
-        result.IsSuccess.Should().Be(editable);
-        rate.Rate.Should().Be(editable ? 2_000m : 1_000m);
-        if (!editable) result.ErrorCode.Should().Be(ErrorCodes.PieceRateInvalidStatus);
-    }
-
-    [Fact]
-    public async Task UpdateRate_AfterRejection_GoesBackToDraftAndClearsReason()
-    {
-        AddOperation(1);
-        var rate = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Rejected);
-        rate.DecisionNote = "Giá cao";
-
-        await _rateService.UpdateAsync(1, new SavePieceRateDto(1, 900m, Today), default);
-
-        rate.Status.Should().Be(PieceRateStatuses.Draft);
-        rate.DecisionNote.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task Submit_Draft_BecomesPendingAndNotifiesAdmin()
-    {
-        AddOperation(1);
-        var rate = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Draft);
-
-        var result = await _rateService.SubmitAsync(1, default);
-
-        result.IsSuccess.Should().BeTrue();
-        rate.Status.Should().Be(PieceRateStatuses.PendingApproval);
-        rate.SubmittedAt.Should().Be(Now);
-        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Admin, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Submit_AlreadyPending_IsRejected()
-    {
-        AddOperation(1);
-        AddRate(1, 1, 1_000m, Today, PieceRateStatuses.PendingApproval);
-
-        (await _rateService.SubmitAsync(1, default)).ErrorCode.Should().Be(ErrorCodes.PieceRateInvalidStatus);
-    }
-
-    [Fact]
-    public async Task Approve_Pending_BecomesApprovedLogsApproveAndNotifiesAccountant()
-    {
-        AddOperation(1);
-        var rate = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.PendingApproval);
-
-        var result = await _rateService.ApproveAsync(1, new ApprovePieceRateDto(" ok "), default);
-
-        result.IsSuccess.Should().BeTrue();
-        rate.Status.Should().Be(PieceRateStatuses.Approved);
-        rate.ApprovedAt.Should().Be(Now);
-        rate.DecisionNote.Should().Be("ok");
-        Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.Action == AuditActions.Approve));
-        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Accountant, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Approve_AlreadyDecided_CannotBeChanged()
-    {
-        AddOperation(1);
-        AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Rejected);
-
-        (await _rateService.ApproveAsync(1, new ApprovePieceRateDto(null), default))
-            .ErrorCode.Should().Be(ErrorCodes.PieceRateInvalidStatus);   // GBR-05
-    }
-
-    [Fact]
-    public async Task Reject_Pending_StoresReasonAndLogsRejectWithReason()
-    {
-        AddOperation(1);
-        var rate = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.PendingApproval);
-
-        var result = await _rateService.RejectAsync(1, new RejectPieceRateDto("  Giá cao hơn thị trường "), default);
-
-        result.IsSuccess.Should().BeTrue();
-        rate.Status.Should().Be(PieceRateStatuses.Rejected);
-        rate.DecisionNote.Should().Be("Giá cao hơn thị trường");
-        Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.Action == AuditActions.Reject && e.Reason == "Giá cao hơn thị trường"));
     }
 
     // ========== Đơn giá hiệu lực (khóa vào sản lượng) ==========
@@ -553,105 +385,6 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
         result.ErrorCode.Should().Be(ErrorCodes.ProductNotActive);
     }
 
-    [Fact]
-    public async Task UpdateRate_OperationDiscontinued_IsRejected()
-    {
-        AddOperation(1, status: OperationStatuses.Discontinued);
-        var rate = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Draft);
-        Repo<PieceRate>().GetByIdAsync(1).Returns(rate);
-
-        var result = await _rateService.UpdateAsync(1, new SavePieceRateDto(1, 1_200m, Today), default);
-
-        result.ErrorCode.Should().Be(ErrorCodes.OperationNotActive);
-        rate.Rate.Should().Be(1_000m);
-    }
-
-    [Theory]
-    [InlineData(PieceRateStatuses.Draft)]
-    [InlineData(PieceRateStatuses.PendingApproval)]
-    public async Task SubmitAndApprove_OperationDiscontinued_AreRejected(string status)
-    {
-        AddOperation(1, status: OperationStatuses.Discontinued);
-        var rate = AddRate(1, 1, 1_000m, Today, status);
-
-        var result = status == PieceRateStatuses.Draft
-            ? await _rateService.SubmitAsync(1, default)
-            : await _rateService.ApproveAsync(1, new ApprovePieceRateDto(null), default);
-
-        result.ErrorCode.Should().Be(ErrorCodes.OperationNotActive);
-        rate.Status.Should().Be(status);
-    }
-
-    [Fact]
-    public async Task ApproveMany_SkipsDiscontinuedOperation()
-    {
-        AddOperation(1);
-        AddOperation(2, "OP20", status: OperationStatuses.Discontinued);
-        AddRate(1, 1, 1_000m, Today, PieceRateStatuses.PendingApproval);
-        AddRate(2, 2, 1_000m, Today, PieceRateStatuses.PendingApproval);
-
-        (await _rateService.ApproveManyAsync(new ApproveManyPieceRatesDto([1, 2], null), default)).Data.Should().Be(1);
-    }
-
-    [Fact]
-    public async Task SubmitMany_SubmitsOnlyDraftsOfActiveOperations_NotifiesAdminOnce()
-    {
-        AddOperation(1);
-        AddOperation(2, "OP20", status: OperationStatuses.Discontinued);
-        var draft = AddRate(1, 1, 1_000m, Today, PieceRateStatuses.Draft);
-        var other = AddRate(2, 2, 1_000m, Today, PieceRateStatuses.Draft);
-        var approved = AddRate(3, 1, 1_000m, Today.AddDays(-5));
-
-        var result = await _rateService.SubmitManyAsync(new SubmitPieceRatesDto([1, 2, 3]), default);
-
-        result.Data.Should().Be(1);
-        draft.Status.Should().Be(PieceRateStatuses.PendingApproval);
-        draft.SubmittedAt.Should().Be(Now);
-        other.Status.Should().Be(PieceRateStatuses.Draft);
-        approved.Status.Should().Be(PieceRateStatuses.Approved);
-        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Admin, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SubmitMany_NothingToSubmit_IsRejected()
-    {
-        AddOperation(1);
-        AddRate(1, 1, 1_000m, Today.AddDays(-5));
-
-        (await _rateService.SubmitManyAsync(new SubmitPieceRatesDto([1]), default)).ErrorCode.Should().Be(ErrorCodes.PieceRateInvalidStatus);
-    }
-
-    [Theory]
-    [InlineData("0", false)]
-    [InlineData("-1", false)]
-    [InlineData("0.01", true)]
-    [InlineData("1200.50", true)]
-    [InlineData("1200.555", false)]
-    [InlineData("100000000", true)]
-    [InlineData("100000000.01", false)]
-    public void PieceRateValidator_RateBounds(string rate, bool valid) =>
-        new SavePieceRateDtoValidator().Validate(new SavePieceRateDto(1, decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), Today))
-            .IsValid.Should().Be(valid);
-
-    [Fact]
-    public void PieceRateValidator_MissingDate_IsRejected() =>
-        new SavePieceRateDtoValidator().Validate(new SavePieceRateDto(1, 100m, default)).IsValid.Should().BeFalse();
-
-    public static TheoryData<int[], bool> SubmitManyIds => new()
-    {
-        { [], false },
-        { [0], false },
-        { [1, 1], false },
-        { [1, 2], true },
-        { Enumerable.Range(1, PieceRateLimits.MaxRatesPerSubmit).ToArray(), true },
-        { Enumerable.Range(1, PieceRateLimits.MaxRatesPerSubmit + 1).ToArray(), false },
-    };
-
-    [Theory]
-    [MemberData(nameof(SubmitManyIds))]
-    public void SubmitManyValidator_Bounds(int[] ids, bool valid) =>
-        new SubmitPieceRatesDtoValidator().Validate(new SubmitPieceRatesDto(ids)).IsValid.Should().Be(valid);
-
     [Theory]
     [InlineData("OP01", true)]
     [InlineData(" op-1.a_b ", true)]
@@ -716,14 +449,4 @@ public class ProductionOperationValidatorTests
         validator.Validate(new SaveOperationDto(1, "OP10", "May cổ", 0, null, null, null, false)).IsValid.Should().BeFalse();
         validator.Validate(new SaveOperationDto(1, "OP10", "May cổ", 1, null, null, "Office", false)).IsValid.Should().BeFalse();
     }
-
-    [Fact]
-    public void PieceRate_RejectNeedsReason_AndRateMustBePositive()
-    {
-        new RejectPieceRateDtoValidator().Validate(new RejectPieceRateDto(" ")).IsValid.Should().BeFalse();
-        new RejectPieceRateDtoValidator().Validate(new RejectPieceRateDto("Giá cao")).IsValid.Should().BeTrue();
-        new SavePieceRateDtoValidator().Validate(new SavePieceRateDto(1, -1, new DateOnly(2026, 10, 1))).IsValid.Should().BeFalse();
-        new SavePieceRateDtoValidator().Validate(new SavePieceRateDto(1, 0, new DateOnly(2026, 10, 1))).IsValid.Should().BeFalse();   // Excel cũng coi 0 là chưa có đơn giá
-    }
-
 }

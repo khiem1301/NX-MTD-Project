@@ -5,28 +5,26 @@ import { PRODUCTION_TEXT } from '../constants';
 const text = PRODUCTION_TEXT.operations;
 
 type OperationPageActionsProps = {
-  disabled: boolean;
   onManageGroups: () => void;
   onImport: () => void;
   onAdd: () => void;
 };
 
-/** Các nút đầu màn công đoạn, chỉ dùng được khi đã chọn mã hàng. */
+/** Các nút đầu màn công đoạn của Kế toán, chỉ dùng được khi đã chọn mã hàng. */
 export function OperationPageActions({
-  disabled,
   onManageGroups,
   onImport,
   onAdd,
 }: OperationPageActionsProps) {
   return (
     <Space wrap>
-      <Button icon={<ApartmentOutlined />} disabled={disabled} onClick={onManageGroups}>
+      <Button icon={<ApartmentOutlined />} onClick={onManageGroups}>
         {text.manageGroups}
       </Button>
-      <Button icon={<UploadOutlined />} disabled={disabled} onClick={onImport}>
+      <Button icon={<UploadOutlined />} onClick={onImport}>
         {text.importExcel}
       </Button>
-      <Button type="primary" icon={<PlusOutlined />} disabled={disabled} onClick={onAdd}>
+      <Button type="primary" icon={<PlusOutlined />} onClick={onAdd}>
         {text.add}
       </Button>
     </Space>

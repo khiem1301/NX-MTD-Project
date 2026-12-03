@@ -82,6 +82,8 @@ export function useExcelReview(
 
   return {
     draft,
+    /** Bản gốc đọc từ file Excel (không đổi khi sửa), để đánh dấu ô đã sửa. */
+    initial,
     check,
     /** Kết quả kiểm gần nhất (không mất khi đang kiểm lại). */
     data,

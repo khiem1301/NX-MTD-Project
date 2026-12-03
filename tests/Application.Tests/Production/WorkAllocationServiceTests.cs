@@ -104,7 +104,7 @@ public class WorkAllocationServiceTests
     }
 
     private WorkAllocationService Service() =>
-        new(_uow, _notifier, _audit, _locks, _clock, new PieceRateService(_uow, _audit, _notifier, _clock));
+        new(_uow, _notifier, _audit, _locks, _clock, new PieceRateService(_uow));
 
     private WorkAllocation Allocation(string type, string status, int qty, int? confirmed = null, int worker = WorkerId,
         int operationId = SewOpId, string? retrievalReason = null)

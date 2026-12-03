@@ -1,12 +1,6 @@
 import { useEffect } from 'react';
 import { useFormErrors } from '@/hooks/useFormErrors';
-import { AutoComplete, Col, Form, Input, Modal, Row, Select } from 'antd';
-import dayjs, { type Dayjs } from 'dayjs';
-import { AppDatePicker } from '@/components/common/DateInputs';
-import { MoneyInput } from '@/components/common/MoneyInput';
-import { QtyInput } from '@/components/common/QtyInput';
-import { toApiDate } from '@/utils/format';
-import { normalizeCode } from '@/utils/textInput';
+import { AutoComplete, Form, Input, Modal, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { useProductComponents } from '@/hooks/useOrderLookups';
 import { OPERATION_LIMITS, PRODUCTION_TEXT } from '../constants';
@@ -14,6 +8,8 @@ import { useSaveOperation } from '../hooks/useOperations';
 import type { Operation } from '../types';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { OperationFinalField } from './OperationFinalField';
+import { OperationIdentityFields } from './OperationIdentityFields';
+import { OperationLockedInfo } from './OperationLockedInfo';
 
 type Props = {
   open: boolean;
@@ -29,6 +25,7 @@ type Props = {
 };
 
 type FormValues = {
+  /** Mã, thứ tự, bậc, TG chuẩn chỉ có ô nhập khi thêm mới (DEV-ALL-216). */
   operationCode: string;
   operationName: string;
   stationSequence: number;
@@ -37,8 +34,6 @@ type FormValues = {
   isFinalStep: boolean;
   groupName?: string;
   componentIds: number[];
-  rate?: number | null;
-  rateEffectiveDate?: Dayjs;
 };
 
 const text = PRODUCTION_TEXT.operations;
@@ -46,7 +41,10 @@ const text = PRODUCTION_TEXT.operations;
 const COMPONENT_TYPE_PANEL = 'Panel';
 const required = [{ required: true, whitespace: true, message: PRODUCTION_TEXT.required }];
 
-/** UC25 — Kế toán, Admin sửa một công đoạn đã nhập từ Excel (vd. đánh dấu công đoạn cuối). Mỗi mã hàng đúng một công đoạn cuối đang dùng (BE kiểm). */
+/**
+ * UC25 — Kế toán thêm hoặc sửa công đoạn (vd. đánh dấu công đoạn cuối). Mỗi mã hàng đúng một công đoạn cuối đang dùng (BE kiểm).
+ * DEV-ALL-216: sửa thì mã, thứ tự, bậc, TG chuẩn chỉ xem, đổi bằng nhập Excel.
+ */
 export function OperationFormModal({
   open,
   productId,
@@ -67,16 +65,12 @@ export function OperationFormModal({
     form.setFieldsValue(
       operation
         ? {
-            operationCode: operation.operationCode,
             operationName: operation.operationName,
-            stationSequence: operation.stationSequence,
-            skillLevel: operation.skillLevel,
-            standardTimeSec: operation.standardTimeSec,
             isFinalStep: operation.isFinalStep,
             groupName: operation.groupName ?? undefined,
             componentIds: operation.componentIds,
           }
-        : { ...defaults, isFinalStep: false, componentIds: [], rateEffectiveDate: dayjs() },
+        : { ...defaults, isFinalStep: false, componentIds: [] },
     );
     // Chỉ điền lúc mở hộp thoại; danh sách tải lại sau đó không được ghi đè chỗ đang nhập.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,24 +80,24 @@ export function OperationFormModal({
     save.mutate(
       {
         productId,
-        operationCode: values.operationCode.trim(),
         operationName: values.operationName.trim(),
-        stationSequence: values.stationSequence,
-        skillLevel: values.skillLevel ?? null,
-        standardTimeSec: values.standardTimeSec ?? null,
+        ...(operation
+          ? {
+              operationCode: operation.operationCode,
+              stationSequence: operation.stationSequence,
+              skillLevel: operation.skillLevel,
+              standardTimeSec: operation.standardTimeSec,
+            }
+          : {
+              operationCode: values.operationCode.trim(),
+              stationSequence: values.stationSequence,
+              skillLevel: values.skillLevel ?? null,
+              standardTimeSec: values.standardTimeSec ?? null,
+            }),
         teamType: operation?.teamType ?? 'Sewing',
         isFinalStep: values.isFinalStep,
         groupName: values.groupName?.trim() || null,
         componentIds: values.componentIds,
-        // DEV-ALL-190: thêm công đoạn bằng tay cũng phải có đơn giá (lưu Nháp); sửa công đoạn thì đổi giá ở nút Đơn giá.
-        ...(operation
-          ? {}
-          : {
-              rate: values.rate ?? null,
-              rateEffectiveDate: values.rateEffectiveDate
-                ? toApiDate(values.rateEffectiveDate)
-                : null,
-            }),
       },
       {
         onSuccess: onClose,
@@ -131,75 +125,10 @@ export function OperationFormModal({
         onFinish={handleFinish}
         disabled={save.isPending}
       >
-        <Row gutter={12}>
-          <Col xs={24} sm={8}>
-            <Form.Item
-              name="operationCode"
-              label={text.form.code}
-              normalize={normalizeCode}
-              rules={[
-                ...required,
-                { pattern: OPERATION_LIMITS.codePattern, message: text.form.codeFormat },
-              ]}
-            >
-              <Input maxLength={OPERATION_LIMITS.maxCode} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={16}>
-            <Form.Item name="operationName" label={text.form.name} rules={required}>
-              <Input maxLength={OPERATION_LIMITS.maxName} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Form.Item
-              name="stationSequence"
-              label={text.form.sequence}
-              rules={[{ required: true, message: PRODUCTION_TEXT.required }]}
-            >
-              <QtyInput min={1} max={OPERATION_LIMITS.maxSequence} style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Form.Item name="skillLevel" label={text.form.skill}>
-              <QtyInput
-                min={OPERATION_LIMITS.minSkill}
-                max={OPERATION_LIMITS.maxSkill}
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={8}>
-            <Form.Item name="standardTimeSec" label={text.form.standardTime}>
-              <QtyInput
-                min={0.01}
-                max={OPERATION_LIMITS.maxStandardTimeSec}
-                decimals={2}
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
-        {!operation && (
-          <Row gutter={12}>
-            <Col xs={24} sm={12}>
-              <Form.Item
-                name="rate"
-                label={text.form.rate}
-                extra={text.form.rateHint}
-                rules={[
-                  { required: true, type: 'number', min: 0.01, message: text.form.rateRequired },
-                ]}
-              >
-                <MoneyInput style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="rateEffectiveDate" label={text.form.rateEffective}>
-                <AppDatePicker allowClear={false} />
-              </Form.Item>
-            </Col>
-          </Row>
-        )}
+        {operation ? <OperationLockedInfo operation={operation} /> : <OperationIdentityFields />}
+        <Form.Item name="operationName" label={text.form.name} rules={required}>
+          <Input maxLength={OPERATION_LIMITS.maxName} />
+        </Form.Item>
         <Form.Item name="groupName" label={text.form.group} extra={text.form.groupHint}>
           <AutoComplete
             allowClear

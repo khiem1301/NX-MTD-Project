@@ -34,6 +34,7 @@ export const ROUTES = {
   vehicleStatus: '/admin/vehicles',
   notifications: '/notifications',
   grades: '/hr/grades',
+  gradeLevels: '/admin/grade-levels',
   auditLogs: '/admin/audit-logs',
   materialReturns: '/warehouse/material-returns',
   pieceMovements: '/warehouse/piece-movements',
@@ -89,7 +90,7 @@ export const KPI_ROUTES = {
 
 export const PRODUCTION_ROUTES = {
   operations: '/operations',
-  adminPieceRates: '/admin/piece-rates',
+  skillFactors: '/admin/skill-factors',
   assignments: '/operation-assignments',
   orderLineTeams: '/order-line-teams',
   output: '/output-records',

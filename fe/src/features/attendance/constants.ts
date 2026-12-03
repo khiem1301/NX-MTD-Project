@@ -26,6 +26,8 @@ export const ATTENDANCE_TEXT = {
     importSuccess: 'Đã tạo công nhân từ Ronald Jack Pro.',
     importConfirm:
       'Tạo tài khoản công nhân cho {0} (mã chấm công {1})? Mật khẩu tạm chỉ hiện một lần.',
+    gradeLabel: 'Bậc thợ (không bắt buộc)',
+    gradePlaceholder: 'Chưa đặt bậc',
     sync: 'Đồng bộ từ RJ',
     syncSuccess: 'Đã gửi yêu cầu đồng bộ. Agent sẽ cập nhật nhân viên và lượt quẹt trong vài giây.',
     syncHealthyToast: 'Đồng bộ lượt quẹt bình thường. Đồng bộ gần nhất: {0}',
