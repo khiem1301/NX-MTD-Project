@@ -3,9 +3,9 @@ import { fill, formatDate } from '@/utils/format';
 import { HOME_TEXT, ORDER_DELAY, ORDER_DELAY_TEXT } from '../../constants';
 import type { OrderProgress } from '../../types';
 import { orderDelayOf } from '../../utils/orderDelay';
-import { PIE_COLOR, orderPieSlices, pieGradient, type PieStage } from '../../utils/orderPie';
+import { LazyDonutChart } from './LazyDonutChart';
+import { PIE_COLOR, orderPieSlices, type PieStage } from '../../utils/orderPie';
 
-const PIE_SIZE = 88;
 // Có cả 'Chưa cắt' để các phần trên chú thích cộng lại đúng 100%.
 const LEGEND_STAGES: PieStage[] = ['rest', 'cut', 'sew', 'qc', 'stock', 'ship'];
 
@@ -25,17 +25,7 @@ export function OrderProgressPie({
   return (
     <Card size="small" hoverable onClick={() => onOpen(order)} style={{ height: '100%' }}>
       <Space align="start" size={14}>
-        <div
-          aria-label={order.orderCode}
-          style={{
-            width: PIE_SIZE,
-            height: PIE_SIZE,
-            flex: 'none',
-            borderRadius: '50%',
-            background: pieGradient(slices),
-            boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.04)',
-          }}
-        />
+        <LazyDonutChart label={order.orderCode} slices={slices} names={HOME_TEXT.stage} />
         <div style={{ minWidth: 0 }}>
           <Typography.Text strong>{order.orderCode}</Typography.Text>
           <div>

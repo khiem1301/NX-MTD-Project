@@ -20,7 +20,7 @@ import './layout.css';
 const COLLAPSED_KEY = 'nxmtd.sider.collapsed';
 const SIDER_WIDTH = 240;
 const SIDER_COLLAPSED_WIDTH = 72;
-const SIDER_BG = '#001529';
+const SIDER_BG = '#111827';
 
 function readCollapsed(): boolean {
   try {
@@ -140,7 +140,10 @@ export function MainLayout() {
           onToggleMenu={toggleMenu}
         />
         <Layout.Content className="app-content">
-          <Outlet />
+          {/* Khoá theo mục menu: chỉ hiện dần khi đổi màn, không dựng lại khi đi giữa các trang con. */}
+          <div key={active?.path ?? location.pathname} className="app-page">
+            <Outlet />
+          </div>
         </Layout.Content>
         {isWorkshopMobile && (
           <MobileTabBar
