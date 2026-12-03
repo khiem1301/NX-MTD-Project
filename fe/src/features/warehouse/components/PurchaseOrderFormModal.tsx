@@ -16,6 +16,7 @@ import {
 } from '../utils/purchaseOrderForm';
 import { PurchaseOrderLineRow } from './PurchaseOrderLineRow';
 import { useConfirmPurchaseOrder } from '../hooks/useConfirmPurchaseOrder';
+import { usePurchaseBudgetWarning } from '../hooks/usePurchaseBudgetWarning';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { formatCurrency } from '@/utils/format';
 import { purchaseOrderTotal } from '../utils/purchaseOrderTotal';
@@ -39,6 +40,7 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
   const linked = orderId !== undefined;
   const suppliers = useSupplierOptions(open);
   const lines = Form.useWatch('lines', form);
+  const isOverBudget = usePurchaseBudgetWarning(orderId, purchaseOrderTotal(lines));
   const handleFinish = useConfirmPurchaseOrder((values) =>
     create.mutate(toPurchaseOrderPayload(values), { onSuccess: onClose }),
   );
@@ -185,6 +187,7 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
         <Typography.Paragraph strong style={{ marginTop: 16 }} data-testid="purchase-order-total">
           {`${LABELS.purchaseOrderTotal}: ${formatCurrency(purchaseOrderTotal(lines))}`}
         </Typography.Paragraph>
+        {isOverBudget && <Alert type="warning" showIcon message={LABELS.overBudgetTitle} />}
         <Form.Item name="note" label={LABELS.note} style={{ marginTop: 16 }}>
           <Input.TextArea rows={2} maxLength={1000} />
         </Form.Item>

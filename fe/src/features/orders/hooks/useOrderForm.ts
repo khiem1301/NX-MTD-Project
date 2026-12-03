@@ -468,4 +468,5 @@ const LINE_ERROR_CODES: string[] = [
   ERROR_CODES.OrderLineKeyLocked,
   ERROR_CODES.ProductNotActive,
   ERROR_CODES.CommonDuplicate,
+  ERROR_CODES.OrderLimitExceeded,
 ];

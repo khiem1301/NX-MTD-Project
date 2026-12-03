@@ -121,6 +121,11 @@ public static class Messages
     public const string OrderLinesRequired = "Vui lòng nhập ít nhất một dòng màu × size.";
     public const string OrderQtyInvalid = "Số lượng đặt phải từ 1 đến 1.000.000.";
     public const string OrderBudgetPercentInvalid = "Tỷ lệ phải từ 0 đến 100%.";
+    // DEV-ALL-228: trần nhập liệu
+    public const string OrderQtyAboveLimit = "Số lượng {0} - size {1} vượt trần {2:#,0} sản phẩm.";
+    public const string OrderPriceAboveLimit = "Đơn giá {0} - size {1} vượt trần {2:#,0.##} đ.";
+    public const string OrderLimitInvalid = "Trần nhập liệu phải là số không âm.";
+    public const string ProductRateAboveValue = "Tổng tiền trả công phải nhỏ hơn giá trị thực tế của mã hàng.";
     public const string OrderDueBeforeReceived = "Ngày giao phải sau hoặc bằng ngày nhận.";
     public const string StagedProductUnused = "Mã hàng mới không có dòng nào trong đơn.";
     public const string OrderQtyBelowCut = "Số lượng đặt không được nhỏ hơn số đã cắt ({0}).";
