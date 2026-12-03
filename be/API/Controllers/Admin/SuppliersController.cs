@@ -20,6 +20,10 @@ public sealed class SuppliersController : AdminBaseController
     public async Task<IActionResult> Get(int id, CancellationToken ct) =>
         this.ToResponse(await _suppliers.GetAsync(id, ct));
 
+    [HttpGet("{id:int}/purchase-orders")]
+    public async Task<IActionResult> PurchaseOrders(int id, [FromQuery] SupplierQuery query, CancellationToken ct) =>
+        this.ToResponse(await _suppliers.ListPurchaseOrdersAsync(id, query, ct));
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveSupplierDto dto, CancellationToken ct) =>
         this.ToResponse(await _suppliers.CreateAsync(dto, ct));

@@ -12,6 +12,8 @@ import { newBlock } from '../utils/orderGrid';
 import { useOrderForm, type HeaderValues } from '../hooks/useOrderForm';
 import { CustomerFormModal } from './CustomerFormModal';
 import { OrderHeaderFields } from './OrderHeaderFields';
+import { BUDGET_FIELD_NAMES, type BudgetErrors } from '../utils/budgetFields';
+import { OrderBudgetFields } from './OrderBudgetFields';
 import { NormColorWarning } from './NormColorWarning';
 import { ProductBlockEditor } from './ProductBlockEditor';
 import { OrderImportButton } from './OrderImportButton';
@@ -69,6 +71,7 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
   // Khối đang mở lại mã hàng mới khai (chưa lưu) để xem / sửa.
   const [editStagedBlock, setEditStagedBlock] = useState<string>();
   const editingStaged = editStagedBlock === undefined ? undefined : stagedOfBlock(editStagedBlock);
+  const [budgetErrors, setBudgetErrors] = useState<BudgetErrors>({});
   const saving = create.isPending || update.isPending;
   const goBack = () => navigate(isEdit ? ROUTES.orderDetail(orderId as number) : ROUTES.orders);
   const saveError =
@@ -120,6 +123,21 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
             onAddCustomer={() => setCustomerOpen(true)}
             onCustomerChange={fillAddressFromCustomer}
           />
+          {/* Ô nhập nằm ở thanh đáy (OrderBudgetFields); field ẩn giữ giá trị trong form. */}
+          {BUDGET_FIELD_NAMES.map((name) => (
+            <Form.Item
+              key={name}
+              name={name}
+              hidden
+              noStyle
+              rules={[{ required: true, message: MESSAGES.orders.budgetPercentRequired }]}
+              onMetaChange={({ errors }) =>
+                setBudgetErrors((prev) => ({ ...prev, [name]: errors[0] }))
+              }
+            >
+              <input type="hidden" />
+            </Form.Item>
+          ))}
         </Form>
 
         {editable && (
@@ -190,6 +208,14 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
             saving={saving}
             onCancel={goBack}
             onSave={handleSave}
+            budgetFields={
+              <OrderBudgetFields
+                form={form}
+                disabled={!editable || saving}
+                onDirty={() => setDirty(true)}
+                errors={budgetErrors}
+              />
+            }
           />
 
           <UnsavedChangesModal

@@ -831,7 +831,7 @@ public class CustomerOrderServiceTests
 public class OrderValidatorTests
 {
     private static CreateOrderDto Dto(DateOnly due, params OrderLineInput[] lines) =>
-        new("DH2610-001", 1, new DateOnly(2026, 10, 1), due, "125 Nguyễn Văn Linh", null, lines);
+        new("DH2610-001", 1, new DateOnly(2026, 10, 1), due, "125 Nguyễn Văn Linh", null, lines, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
     [Fact]
     public void DuplicateLineKey_IgnoringCase_Fails()
@@ -899,7 +899,7 @@ public class OrderValidatorTests
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", false)]   // 31 ký tự
     public void OrderCode_MaxLength_AfterTrim(string code, bool expected)
     {
-        var dto = new CreateOrderDto(code, 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) });
+        var dto = new CreateOrderDto(code, 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }
@@ -909,7 +909,7 @@ public class OrderValidatorTests
     [InlineData(1001, false)]
     public void Note_MaxLength(int length, bool expected)
     {
-        var dto = new CreateOrderDto("DH1", 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", new string('x', length), new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) });
+        var dto = new CreateOrderDto("DH1", 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", new string('x', length), new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }
@@ -947,7 +947,7 @@ public class OrderValidatorTests
     [Fact]
     public void MissingDates_Fail()
     {
-        var dto = new CreateOrderDto("DH2610-001", 1, default, default, "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) });
+        var dto = new CreateOrderDto("DH2610-001", 1, default, default, "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         var errors = new CreateOrderDtoValidator().Validate(dto).Errors;
 

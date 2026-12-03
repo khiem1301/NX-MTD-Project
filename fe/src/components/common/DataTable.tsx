@@ -13,6 +13,7 @@ import {
 } from '@/utils/tableSort';
 import { CARD_TABLE_CLASS, withCardLabels } from './cardTable';
 import { PageSizeSelect } from './PageSizeSelect';
+import { useSingleExpand } from './useSingleExpand';
 
 type Columns<T> = NonNullable<TableProps<T>['columns']>;
 
@@ -58,6 +59,7 @@ const usePaging = (pagination: TablePaginationConfig | undefined) => {
  * và ô chọn số dòng mỗi trang ở góc trên bên phải. Mọi thuộc tính của antd Table vẫn truyền được và ghi đè mặc định.
  * Cột có `dataIndex` bấm tiêu đề để sắp xếp: bảng phân trang ở máy chủ (`useTableQuery.pagination`) sắp ở máy chủ trên toàn bộ dữ liệu,
  * bảng khác sắp trong các dòng đang có. Khai báo `sorter` riêng hoặc `sorter: false` ở cột để đổi.
+ * Dòng mở rộng chỉ mở một dòng một lúc (useSingleExpand).
  * Dùng `DataTable.Summary` cho dòng tổng. Text khi trống lấy từ ConfigProvider (app/providers.tsx).
  */
 export function DataTable<T extends object>({
@@ -66,8 +68,10 @@ export function DataTable<T extends object>({
   title,
   className,
   onChange,
+  expandable,
   ...props
 }: TableProps<T>) {
+  const singleExpand = useSingleExpand(expandable);
   const paging = usePaging(pagination === false ? undefined : pagination);
   const paged = pagination !== false;
   const serverSort = paged
@@ -99,6 +103,7 @@ export function DataTable<T extends object>({
       }}
       pagination={paged ? paging.config : false}
       title={header}
+      expandable={singleExpand}
       {...props}
     />
   );

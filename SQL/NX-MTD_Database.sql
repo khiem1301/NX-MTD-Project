@@ -564,6 +564,8 @@ CREATE TABLE dbo.CustomerOrder (
     FinalAmountSetAt DATETIME2(0)   NULL,     -- lúc nhập giá trị chốt lần đầu; sửa được trong 24 giờ kể từ lúc này (25/11/2026, DEV-ALL-185)
     DeliveryAddress  NVARCHAR(500)  NOT NULL CONSTRAINT DF_CustomerOrder_DeliveryAddress DEFAULT N'', -- địa chỉ giao hàng của đơn (DEV-ALL-147), BE bắt buộc nhập khi tạo / sửa đơn
     Note             NVARCHAR(1000) NULL,
+    MaterialBudgetPercent DECIMAL(5,2) NULL CONSTRAINT CK_CustomerOrder_MaterialPct CHECK (MaterialBudgetPercent BETWEEN 0 AND 100), -- % tiền gia công cho mua NVL (DEV-ALL-224)
+    LaborBudgetPercent    DECIMAL(5,2) NULL CONSTRAINT CK_CustomerOrder_LaborPct CHECK (LaborBudgetPercent BETWEEN 0 AND 100),       -- % đơn giá CMT cho trả công (DEV-ALL-224)
     CustomerDeliveryCount  SMALLINT NULL,     -- số lần khách dự kiến giao NVL của cả đơn (11/11/2026, DEV-ALL-95); số lần đã nhận xem vw_OrderMaterialDelivery
     CustomerDeliveryDate   DATE     NULL,     -- ngày khách dự kiến giao; giao >= 2 lần: ngày giao từ
     CustomerDeliveryDateTo DATE     NULL,     -- giao >= 2 lần: ngày giao đến

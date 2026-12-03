@@ -41,6 +41,12 @@ public partial class CustomerOrder
 
     public string? Note { get; set; }
 
+    /// <summary>DEV-ALL-224: % tiền gia công của đơn được chi mua NVL; null = không đặt ngưỡng.</summary>
+    public decimal? MaterialBudgetPercent { get; set; }
+
+    /// <summary>DEV-ALL-224: % đơn giá CMT được chi trả công, áp cho mọi mã hàng của đơn; null = không đặt.</summary>
+    public decimal? LaborBudgetPercent { get; set; }
+
     /// <summary>Số lần khách dự kiến giao NVL của cả đơn (DEV-ALL-95); một phiếu khách cấp thường đã xác nhận là một lần.</summary>
     public short? CustomerDeliveryCount { get; set; }
 

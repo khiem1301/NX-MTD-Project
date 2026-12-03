@@ -120,6 +120,7 @@ public static class Messages
     public const string OrderNotEditable = "Đơn hàng ở trạng thái này không sửa được.";
     public const string OrderLinesRequired = "Vui lòng nhập ít nhất một dòng màu × size.";
     public const string OrderQtyInvalid = "Số lượng đặt phải từ 1 đến 1.000.000.";
+    public const string OrderBudgetPercentInvalid = "Tỷ lệ phải từ 0 đến 100%.";
     public const string OrderDueBeforeReceived = "Ngày giao phải sau hoặc bằng ngày nhận.";
     public const string StagedProductUnused = "Mã hàng mới không có dòng nào trong đơn.";
     public const string OrderQtyBelowCut = "Số lượng đặt không được nhỏ hơn số đã cắt ({0}).";

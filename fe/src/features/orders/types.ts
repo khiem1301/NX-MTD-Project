@@ -217,6 +217,9 @@ export type OrderDetail = {
   stopReason: string | null;
   deliveryAddress: string;
   note: string | null;
+  /** DEV-ALL-224: % tiền gia công của đơn cho mua NVL / trả công; null = không đặt. */
+  materialBudgetPercent: number | null;
+  laborBudgetPercent: number | null;
   createdAt: string;
   updatedAt: string | null;
   /** byte[] → base64; gửi nguyên chuỗi khi sửa / hủy / dừng. */
@@ -263,6 +266,8 @@ export type CreateOrderPayload = {
   dueDate: string;
   deliveryAddress: string;
   note?: string | null;
+  materialBudgetPercent?: number | null;
+  laborBudgetPercent?: number | null;
   lines: OrderLineInput[];
   stagedProducts?: StagedProductInput[];
 };

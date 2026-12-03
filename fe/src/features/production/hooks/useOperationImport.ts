@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
+import { insertByNumber, useRowChanges } from '@/components/common/rowChanges';
 import { fill, toApiDate } from '@/utils/format';
 import {
   useImportOperations,
@@ -56,9 +57,11 @@ export function useOperationImport(productId: number, onClose: () => void) {
   // Bản nháp sửa được: bắt đầu từ kết quả xem trước file (đọc file / đổi sheet mới thì bắt đầu lại).
   const [rows, setRows] = useState<OperationDraftRow[]>([]);
   const [edited, setEdited] = useState(false);
+  const rowEdits = useRowChanges<OperationDraftRow>();
   const [seenBase, setSeenBase] = useState(base);
   if (base !== seenBase) {
     setSeenBase(base);
+    rowEdits.reset();
     setRows(base ? draftFromPreview(base.rows) : []);
     setEdited(false);
   }
@@ -175,9 +178,27 @@ export function useOperationImport(productId: number, onClose: () => void) {
       change(
         rows.map((r) => (r.rowNumber === rowNumber ? { ...r, ...patch, parseError: null } : r)),
       ),
-    remove: (rowNumber: number) => change(rows.filter((r) => r.rowNumber !== rowNumber)),
-    add: () => change([...rows, blankDraftRow(rows)]),
+    remove: (rowNumber: number) => {
+      const row = rows.find((r) => r.rowNumber === rowNumber);
+      if (row) rowEdits.markRemoved(row);
+      change(rows.filter((r) => r.rowNumber !== rowNumber));
+    },
+    rowChanges: {
+      added: rowEdits.added,
+      removed: rowEdits.removed.map((r) => r.rowNumber),
+      onUndo: () => {
+        const row = rowEdits.takeRemoved();
+        if (row) change(insertByNumber(rows, row));
+      },
+    },
+    add: () => {
+      // Tính cả dòng đã xóa để hoàn tác không bị trùng số dòng / STT.
+      const row = blankDraftRow([...rows, ...rowEdits.removed]);
+      rowEdits.markAdded(row.rowNumber);
+      change([...rows, row]);
+    },
     reset: () => {
+      rowEdits.reset();
       if (base) {
         setRows(draftFromPreview(base.rows));
         setEdited(false);

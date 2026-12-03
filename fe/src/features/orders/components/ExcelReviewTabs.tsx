@@ -88,7 +88,11 @@ export function ExcelReviewTabs({
   };
 
   const tableOf = (table: ReviewTable) => {
-    const props = { onlyErrors, onAdd: () => review.addRow(table) };
+    const props = {
+      onlyErrors,
+      onAdd: () => review.addRow(table),
+      changes: review.rowChangesOf(table),
+    };
     switch (table) {
       case 'products':
         return (

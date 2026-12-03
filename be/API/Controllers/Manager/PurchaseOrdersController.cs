@@ -10,7 +10,18 @@ public sealed class PurchaseOrdersController : ManagerBaseController
 {
     private readonly IPurchaseOrderService _purchaseOrders;
 
-    public PurchaseOrdersController(IPurchaseOrderService purchaseOrders) => _purchaseOrders = purchaseOrders;
+    private readonly IPurchaseBudgetService _budget;
+
+    public PurchaseOrdersController(IPurchaseOrderService purchaseOrders, IPurchaseBudgetService budget)
+    {
+        _purchaseOrders = purchaseOrders;
+        _budget = budget;
+    }
+
+    /// <summary>DEV-ALL-224: thêm số tiền này thì tiền mua NVL của đơn hàng có vượt ngưỡng không.</summary>
+    [HttpGet("budget-check")]
+    public async Task<IActionResult> CheckBudget([FromQuery] int orderId, [FromQuery] decimal amount, CancellationToken ct) =>
+        this.ToResponse(await _budget.CheckAsync(orderId, amount, ct));
 
     [HttpGet]
     public async Task<IActionResult> GetPaged([FromQuery] PurchaseOrderQuery query, CancellationToken ct) =>

@@ -142,6 +142,7 @@ export const LABELS = {
   resolveShortage: 'Xử lý thiếu',
   replenish: 'Giao bù',
   noReplenish: 'Chốt không bù',
+  noReplenishReason: 'Lý do không bù',
   createSupplementary: 'Lập phiếu bổ sung',
   openShortage: 'Xem yêu cầu thiếu NVL',
   addMaterial: 'Thêm NVL mới',
@@ -256,6 +257,7 @@ export const LABELS = {
   confirmCreateContent:
     'Tạo xong là đặt hàng luôn; sửa được trong 24 giờ nếu chưa nhận hàng và chưa thanh toán.',
   purchaseOrderTotal: 'Tổng tiền',
+  overBudgetTitle: 'Cảnh báo giá: vượt mức chi mua NVL của đơn hàng',
   supplier: 'Nhà cung cấp',
   orderDate: 'Ngày đặt hàng',
   orderDateRequired: 'Vui lòng chọn ngày đặt hàng.',

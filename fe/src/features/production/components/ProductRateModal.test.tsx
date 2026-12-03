@@ -7,6 +7,12 @@ jest.mock('../hooks/useProductRates', () => ({
   useSetProductRate: () => ({ mutate: mockSave, isPending: false }),
 }));
 
+// Không vượt mức trả công: lưu luôn.
+jest.mock('../hooks/useConfirmRateBudget', () => ({
+  useConfirmRateBudget: () => (_productId: number, _total: number, onConfirm: () => void) =>
+    onConfirm(),
+}));
+
 const open = () => render(<ProductRateModal productId={7} productLabel="AO" onClose={jest.fn()} />);
 const priceInput = () => screen.getByLabelText('Giá tổng của toàn bộ công đoạn (đ)');
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));

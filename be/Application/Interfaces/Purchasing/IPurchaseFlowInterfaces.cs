@@ -13,6 +13,10 @@ public interface ISupplierService
     Task<Result> DiscontinueAsync(int supplierId, DiscontinueSupplierDto dto, CancellationToken ct);
     Task<Result> ReactivateAsync(int supplierId, CancellationToken ct);
 
+    /// <summary>DEV-ALL-227: các đơn mua của nhà cung cấp (mới nhất trước), kèm NVL và trạng thái.</summary>
+    Task<Result<PagedResult<SupplierPurchaseOrderDto>>> ListPurchaseOrdersAsync(int supplierId, PageQuery query,
+        CancellationToken ct);
+
     /// <summary>Chỉ nhà cung cấp đang hợp tác, sắp theo tên (ô chọn khi đặt hàng).</summary>
     Task<Result<IReadOnlyList<SupplierOptionDto>>> GetActiveOptionsAsync(CancellationToken ct);
 }

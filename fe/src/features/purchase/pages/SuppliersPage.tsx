@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Space } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined, EditOutlined, PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, EyeOutlined, PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { IconAction } from '@/components/common/IconAction';
 import { NoteModal } from '@/components/common/NoteModal';
 import { QueryError } from '@/components/common/QueryError';
@@ -10,6 +10,7 @@ import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { MESSAGES } from '@/constants/messages';
 import { useTableQuery } from '@/hooks/useTableQuery';
 import { SupplierFormModal } from '../components/SupplierFormModal';
+import { SupplierHistoryModal } from '../components/SupplierHistoryModal';
 import { PURCHASE_TEXT, SUPPLIER_STATUS_LABEL, SUPPLIER_STATUS_OPTIONS } from '../constants';
 import { useSuppliers, useToggleSupplier } from '../hooks/usePurchase';
 import type { Supplier, SupplierStatus } from '../types';
@@ -30,6 +31,7 @@ export function SuppliersPage() {
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [stopping, setStopping] = useState<Supplier | null>(null);
+  const [viewing, setViewing] = useState<Supplier | null>(null);
 
   const openForm = (supplier: Supplier | null) => {
     setEditing(supplier);
@@ -62,6 +64,11 @@ export function SuppliersPage() {
       key: 'action',
       render: (_, row) => (
         <Space size={0} wrap>
+          <IconAction
+            title={MESSAGES.common.view}
+            icon={<EyeOutlined />}
+            onClick={() => setViewing(row)}
+          />
           <IconAction
             title={MESSAGES.common.edit}
             icon={<EditOutlined />}
@@ -131,6 +138,7 @@ export function SuppliersPage() {
           toggle.mutate({ id: stopping.supplierId, reason }, { onSuccess: () => setStopping(null) })
         }
       />
+      {viewing && <SupplierHistoryModal supplier={viewing} onClose={() => setViewing(null)} />}
       <SupplierFormModal open={formOpen} supplier={editing} onClose={() => setFormOpen(false)} />
     </PageCard>
   );

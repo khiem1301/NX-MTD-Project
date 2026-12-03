@@ -269,6 +269,10 @@
 | DEV-ALL-221 | 02/12/2026 | AI theo yêu cầu của người dùng | Các popup nhập Excel (đơn hàng, định mức mã hàng, công đoạn) | Ô đã sửa khác với file Excel được đánh dấu màu tím kèm giá trị gốc | Mở |
 | DEV-ALL-222 | 03/12/2026 | AI theo yêu cầu của người dùng | UC16 / UC17, GBR-22, tạo công nhân từ RJ, form sửa nhân viên | Admin / Quản đốc đặt bậc cho công nhân ngay khi tạo từ RJ và đổi bậc ngay trên form sửa nhân viên | Mở |
 | DEV-ALL-223 | 03/12/2026 | AI theo yêu cầu của người dùng | UC25, UC26, màn Công đoạn và đơn giá | Danh sách bảng giá của mọi mã hàng không hiện bảng bị từ chối | Mở |
+| DEV-ALL-224 | 03/12/2026 | AI | UC09, UC mua NVL, `CustomerOrder` | % tiền gia công cho NVL / trả công, cảnh báo giá khi mua NVL | Mở |
+| DEV-ALL-225 | 03/12/2026 | AI | UC nhập Excel | Báo dòng thêm / xóa trong popup Excel, hoàn tác xóa | Mở |
+| DEV-ALL-226 | 03/12/2026 | AI | UC08/UC39 | Chốt không bù bắt buộc nhập lý do | Mở |
+| DEV-ALL-227 | 03/12/2026 | AI | UC14 | Xem đơn mua đã đặt với nhà cung cấp | Mở |
 
 ---
 
@@ -4032,4 +4036,59 @@
 - **Lý do:** người dùng yêu cầu danh sách gọn, chỉ còn bảng đang có hiệu lực hoặc đang xử lý.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: màn Công đoạn và đơn giá (UC25, UC26)
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-224 · Ngưỡng chi mua NVL / trả công theo đơn hàng
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC09 (tạo / sửa đơn), tạo đơn mua NVL, UC25 (đặt đơn giá), GBR-02. Cột mới `CustomerOrder.MaterialBudgetPercent`, `CustomerOrder.LaborBudgetPercent`; patch `SQL/patches/2026-12-03_order_budget_percent.sql`. API mới `GET manager/purchase-orders/budget-check`, `GET accountant/product-rates/budget-check`.
+- **Tài liệu gốc ghi:** đơn hàng chỉ có đơn giá CMT; đơn mua không có ngưỡng giá.
+- **Code đang làm:**
+  - Admin đặt cho cả đơn (bắt buộc nhập khi tạo và sửa đơn, 0–100%; cột DB vẫn cho NULL vì đơn cũ), nhập ở thanh đáy form đơn: % NVL trên tổng tiền gia công; % trả công trên đơn giá CMT, áp cho mọi mã hàng của đơn.
+  - Kế toán đặt giá tổng của mã hàng cao hơn đơn giá CMT × % trả công (mã ở nhiều đơn chưa đóng: lấy mức thấp nhất) thì hộp xác nhận cảnh báo; vẫn cho lưu. API chỉ trả cờ vượt / không. Chưa cảnh báo khi gửi duyệt bảng nháp và khi Admin duyệt.
+  - Tạo đơn mua gắn đơn hàng: tổng các đơn mua của đơn (trừ khách cấp, bị từ chối) cộng đơn mới vượt tỷ lệ NVL thì hộp xác nhận cảnh báo; vẫn cho tạo. API chỉ trả cờ vượt / không, không trả số tiền gia công.
+  - Chưa cảnh báo khi sửa đơn mua, đặt hàng đơn mua dựng sẵn (NVL lỗi) hay chốt lại giá.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC09, UC25, UC tạo đơn mua, GBR-02
+  - [ ] `NX-MTD_Database_Giai_thich.md`: cột mới của `CustomerOrder`
+- **Trạng thái:** Mở
+
+### DEV-ALL-225 · Báo dòng thêm / xóa trong popup nhập Excel
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** popup nhập dòng hàng đơn, kiểm tra Excel mã hàng / NVL của đơn, nhập công đoạn, nhập chi phí tháng.
+- **Tài liệu gốc ghi:** popup chỉ cho sửa, thêm, xóa dòng.
+- **Code đang làm:** dòng thêm tay có nhãn "Mới thêm"; phía trên bảng báo số dòng đã thêm / đã xóa (kèm số dòng); nút "Hoàn tác xóa" lấy lại dòng xóa gần nhất.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mô tả popup nhập Excel
+- **Trạng thái:** Mở
+
+### DEV-ALL-226 · Chốt không bù bắt buộc lý do
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC08 / UC39, `POST short-deliveries/{id}/resolve`, `Request.ResultNote`
+- **Tài liệu gốc ghi:** ghi chú khi xử lý là tùy chọn.
+- **Code đang làm:** chọn không bù phải nhập lý do (tối đa 500 ký tự); danh sách và chi tiết "Thiếu NVL khi nhập" hiện lý do cho Admin / Quản đốc. Đơn chốt trước đây không có lý do.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC08, UC39
+- **Trạng thái:** Mở
+
+### DEV-ALL-227 · Xem lịch sử cung cấp của nhà cung cấp
+
+- **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC14, API mới `GET admin/suppliers/{id}/purchase-orders`
+- **Tài liệu gốc ghi:** màn nhà cung cấp chỉ thêm / sửa / ngừng hợp tác.
+- **Code đang làm:** nút Xem mở danh sách đơn mua (phân trang) kèm trạng thái hàng, thanh toán; mở dòng thấy NVL, số đặt, đã nhận, không bù. Không hiện tiền.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC14
 - **Trạng thái:** Mở

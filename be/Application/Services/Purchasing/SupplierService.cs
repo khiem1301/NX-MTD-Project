@@ -51,6 +51,38 @@ public sealed class SupplierService : ISupplierService
         return Result<SupplierDetailDto>.Success(new SupplierDetailDto(WithPascalStatus(dto), history));
     }
 
+    public async Task<Result<PagedResult<SupplierPurchaseOrderDto>>> ListPurchaseOrdersAsync(int supplierId,
+        PageQuery query, CancellationToken ct)
+    {
+        if (!await Suppliers.AsNoTracking().AnyAsync(s => s.SupplierId == supplierId, ct))
+            return Fail.NotFound<PagedResult<SupplierPurchaseOrderDto>>();
+
+        var page = await _uow.Repository<PurchaseOrder>().Query().AsNoTracking()
+            .Where(p => p.SupplierId == supplierId)
+            .OrderByDescending(p => p.PurchaseOrderId)
+            .ToPagedAsync(p => new SupplierPurchaseOrderDto(p.PurchaseOrderId, p.PoCode,
+                p.Order == null ? null : p.Order.OrderCode, p.OrderDate, p.GoodsStatus, p.PaymentStatus,
+                p.PurchaseOrderLines.OrderBy(l => l.PurchaseOrderLineId).Select(l => new SupplierPurchaseLineDto(
+                    l.PurchaseOrderLineId,
+                    l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialCode : l.Material!.MaterialCode,
+                    l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialName : l.Material!.MaterialName,
+                    l.OrderMaterial != null ? l.OrderMaterial.Material.Unit : l.Material!.Unit,
+                    l.OrderMaterial != null ? l.OrderMaterial.Material.Color : l.Material!.Color,
+                    l.OrderedQty,
+                    l.MaterialReceiptLines.Where(r => r.MaterialReceipt.Status == ReceiptStatuses.Confirmed)
+                        .Sum(r => r.AcceptedQty),
+                    l.NotReplenishedQty)).ToList()), query, ct);
+
+        return Result<PagedResult<SupplierPurchaseOrderDto>>.Success(page with
+        {
+            Items = page.Items.Select(o => o with
+            {
+                GoodsStatus = CodeText.ToPascal(o.GoodsStatus),
+                PaymentStatus = CodeText.ToPascal(o.PaymentStatus),
+            }).ToList(),
+        });
+    }
+
     public async Task<Result<int>> CreateAsync(SaveSupplierDto dto, CancellationToken ct)
     {
         var name = dto.SupplierName.Trim();

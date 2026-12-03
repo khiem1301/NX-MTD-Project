@@ -15,7 +15,7 @@ import {
   type PurchaseOrderLineValues,
 } from '../utils/purchaseOrderForm';
 import { PurchaseOrderLineRow } from './PurchaseOrderLineRow';
-import { confirmDialog } from '@/utils/confirmDialog';
+import { useConfirmPurchaseOrder } from '../hooks/useConfirmPurchaseOrder';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { formatCurrency } from '@/utils/format';
 import { purchaseOrderTotal } from '../utils/purchaseOrderTotal';
@@ -39,6 +39,9 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
   const linked = orderId !== undefined;
   const suppliers = useSupplierOptions(open);
   const lines = Form.useWatch('lines', form);
+  const handleFinish = useConfirmPurchaseOrder((values) =>
+    create.mutate(toPurchaseOrderPayload(values), { onSuccess: onClose }),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -94,13 +97,7 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
         onFieldsChange={formErrors.onFieldsChange}
         form={form}
         layout="vertical"
-        onFinish={(values) =>
-          confirmDialog({
-            title: LABELS.confirmCreateTitle,
-            content: `${LABELS.purchaseOrderTotal}: ${formatCurrency(purchaseOrderTotal(values.lines))}. ${LABELS.confirmCreateContent}`,
-            onOk: () => create.mutate(toPurchaseOrderPayload(values), { onSuccess: onClose }),
-          })
-        }
+        onFinish={handleFinish}
         disabled={create.isPending}
       >
         <Form.Item name="supplierId" label={LABELS.supplier} rules={required}>

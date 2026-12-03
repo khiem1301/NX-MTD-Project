@@ -62,6 +62,11 @@ export function ShortDeliveryListPage() {
           <Typography.Text type="secondary">Chưa xử lý</Typography.Text>
         ),
     },
+    {
+      title: LABELS.noReplenishReason,
+      dataIndex: 'noReplenishReason',
+      render: (v: string | null) => v ?? '—',
+    },
     { title: LABELS.submittedAt, dataIndex: 'createdAt', render: formatDateTime },
     {
       title: MESSAGES.common.actions,

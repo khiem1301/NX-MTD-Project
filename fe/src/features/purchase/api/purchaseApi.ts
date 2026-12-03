@@ -16,6 +16,7 @@ import type {
   Supplier,
   SupplierDetail,
   SupplierOption,
+  SupplierPurchaseOrder,
   SupplierQuery,
   UpdatePaymentPayload,
 } from '../types';
@@ -36,6 +37,8 @@ export const purchaseApi = {
   // ---------- Nhà cung cấp (Admin) ----------
   listSuppliers: (query: SupplierQuery) => get<Paginated<Supplier>>(API.purchase.suppliers, query),
   getSupplier: (id: number) => get<SupplierDetail>(API.purchase.supplier(id)),
+  listSupplierOrders: (id: number, query: { page?: number; pageSize?: number }) =>
+    get<Paginated<SupplierPurchaseOrder>>(API.purchase.supplierPurchaseOrders(id), query),
   createSupplier: (body: SaveSupplierPayload) => post<number>(API.purchase.suppliers, body),
   updateSupplier: (id: number, body: SaveSupplierPayload) =>
     put<void>(API.purchase.supplier(id), body),

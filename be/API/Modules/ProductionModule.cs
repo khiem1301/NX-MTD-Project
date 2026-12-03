@@ -19,6 +19,7 @@ public static class ProductionModule
         services.AddScoped<ProductionGuard>();
         services.AddScoped<IPieceRateService, PieceRateService>();
         services.AddScoped<IProductRateService, ProductRateService>();
+        services.AddScoped<IProductRateBudgetService, ProductRateBudgetService>();
         services.AddSingleton<IExcelOperationParser, ClosedXmlOperationParser>();
         services.AddScoped<IOperationService, OperationService>();
         services.AddScoped<ISkillFactorService, SkillFactorService>();

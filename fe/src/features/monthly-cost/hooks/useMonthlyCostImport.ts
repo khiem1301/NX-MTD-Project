@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { MESSAGES } from '@/constants/messages';
+import { insertByNumber, useRowChanges } from '@/components/common/rowChanges';
 import type { ApiError } from '@/types/api';
 import { confirmDialog } from '@/utils/confirmDialog';
 import { monthlyCostApi } from '../api/monthlyCostApi';
@@ -27,6 +28,7 @@ export function useMonthlyCostImport(periodMonth: string, onClose: () => void) {
 
   const [rows, setRows] = useState<MonthlyCostDraftRow[]>([]);
   const [edited, setEdited] = useState(false);
+  const changes = useRowChanges<MonthlyCostDraftRow>();
   const [checked, setChecked] = useState<MonthlyCostExcelPreview>();
   // Đã sửa mà chưa kiểm lại xong: chưa cho nhập (kết quả đang hiện là của bản sửa trước).
   const [stale, setStale] = useState(false);
@@ -34,6 +36,7 @@ export function useMonthlyCostImport(periodMonth: string, onClose: () => void) {
   if (base !== seenBase) {
     // Kết quả xem trước mới (chọn file mới): bản nháp bắt đầu lại từ đó.
     setSeenBase(base);
+    changes.reset();
     setRows(base ? draftFromPreview(base.rows) : []);
     setEdited(false);
     setChecked(undefined);
@@ -101,9 +104,27 @@ export function useMonthlyCostImport(periodMonth: string, onClose: () => void) {
       change(
         rows.map((r) => (r.rowNumber === rowNumber ? { ...r, ...patch, parseError: null } : r)),
       ),
-    remove: (rowNumber: number) => change(rows.filter((r) => r.rowNumber !== rowNumber)),
-    add: () => change([...rows, blankDraftRow(rows)]),
+    remove: (rowNumber: number) => {
+      const row = rows.find((r) => r.rowNumber === rowNumber);
+      if (row) changes.markRemoved(row);
+      change(rows.filter((r) => r.rowNumber !== rowNumber));
+    },
+    rowChanges: {
+      added: changes.added,
+      removed: changes.removed.map((r) => r.rowNumber),
+      onUndo: () => {
+        const row = changes.takeRemoved();
+        if (row) change(insertByNumber(rows, row));
+      },
+    },
+    add: () => {
+      // Tính cả dòng đã xóa để hoàn tác không bị trùng số dòng / STT.
+      const row = blankDraftRow([...rows, ...changes.removed]);
+      changes.markAdded(row.rowNumber);
+      change([...rows, row]);
+    },
     reset: () => {
+      changes.reset();
       if (!base) return;
       setRows(draftFromPreview(base.rows));
       setEdited(false);

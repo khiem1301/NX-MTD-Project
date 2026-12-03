@@ -120,6 +120,12 @@ export const productionApi = {
     get<Paginated<ProductRate>>(P.productRates(role), query),
   listProductRateItems: (role: PieceRateRole, query: ProductRateItemsQuery) =>
     get<PieceRate[]>(P.productRateItems(role), query),
+  /** DEV-ALL-224: giá tổng này có vượt mức trả công của mã hàng không. */
+  checkProductRateBudget: (productId: number, totalPrice: number) =>
+    get<{ isOverBudget: boolean }>(`${P.productRates('accountant')}/budget-check`, {
+      productId,
+      totalPrice,
+    }),
   setProductRate: (body: SetProductRatePayload) => put<void>(P.productRates('accountant'), body),
   submitProductRate: (body: ProductRateKey) => post<void>(P.productRateSubmit, body),
   approveProductRate: (body: ApproveProductRatePayload) => post<void>(P.productRateApprove, body),

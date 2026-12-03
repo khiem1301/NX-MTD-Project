@@ -64,16 +64,21 @@ public interface IOrderInput
     string DeliveryAddress { get; }
     string? Note { get; }
     IReadOnlyList<OrderLineInput> Lines { get; }
+    /// <summary>DEV-ALL-224: % tiền gia công của đơn cho mua NVL / trả công (ngưỡng cảnh báo); null = không đặt.</summary>
+    decimal? MaterialBudgetPercent { get; }
+    decimal? LaborBudgetPercent { get; }
     /// <summary>DEV-ALL-151: mã hàng tạo trên form đơn. null = không tạo mã mới.</summary>
     IReadOnlyList<StagedProductDto>? StagedProducts { get; }
 }
 
 public sealed record CreateOrderDto(string OrderCode, int CustomerId, DateOnly ReceivedDate, DateOnly DueDate, string DeliveryAddress, string? Note,
-    IReadOnlyList<OrderLineInput> Lines, IReadOnlyList<StagedProductDto>? StagedProducts = null) : IOrderInput;
+    IReadOnlyList<OrderLineInput> Lines, IReadOnlyList<StagedProductDto>? StagedProducts = null,
+    decimal? MaterialBudgetPercent = null, decimal? LaborBudgetPercent = null) : IOrderInput;
 
 /// <summary>Gửi đủ mọi dòng muốn giữ (D27). Dòng cũ không có trong danh sách = xóa (chỉ khi NEW).</summary>
 public sealed record UpdateOrderDto(string OrderCode, int CustomerId, DateOnly ReceivedDate, DateOnly DueDate, string DeliveryAddress, string? Note,
-    IReadOnlyList<OrderLineInput> Lines, byte[] RowVer, IReadOnlyList<StagedProductDto>? StagedProducts = null) : IOrderInput;
+    IReadOnlyList<OrderLineInput> Lines, byte[] RowVer, IReadOnlyList<StagedProductDto>? StagedProducts = null,
+    decimal? MaterialBudgetPercent = null, decimal? LaborBudgetPercent = null) : IOrderInput;
 
 public sealed record CancelOrderDto(string? Reason, byte[] RowVer);
 public sealed record StopOrderDto(string Reason, byte[] RowVer);
@@ -108,6 +113,8 @@ public sealed record OrderDetailDto
     public string? StopReason { get; init; }
     public string DeliveryAddress { get; init; } = string.Empty;
     public string? Note { get; init; }
+    public decimal? MaterialBudgetPercent { get; init; }
+    public decimal? LaborBudgetPercent { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
     public byte[] RowVer { get; init; } = Array.Empty<byte>();

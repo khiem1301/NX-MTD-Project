@@ -30,6 +30,17 @@ export const useSuppliers = (query: SupplierQuery) =>
   });
 
 /** Nhà cung cấp đang hợp tác cho ô chọn của Quản đốc. */
+/** DEV-ALL-227: đơn mua đã đặt với một nhà cung cấp. */
+export const useSupplierOrders = (
+  supplierId: number | undefined,
+  query: { page?: number; pageSize?: number },
+) =>
+  useQuery({
+    queryKey: [...suppliersKey, 'orders', supplierId, query],
+    queryFn: () => purchaseApi.listSupplierOrders(supplierId as number, query),
+    enabled: supplierId !== undefined,
+  });
+
 export const useSupplierOptions = (enabled: boolean) =>
   useQuery({
     queryKey: [...suppliersKey, 'options'],
