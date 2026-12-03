@@ -7,6 +7,12 @@ export const MESSAGES = {
       empty: '(trống)',
     },
     /** Ô "Thay thế dữ liệu cũ" của các hộp thoại nhập Excel. */
+    rowChanges: {
+      newTag: 'Mới thêm',
+      added: 'Đã thêm {0} dòng',
+      removed: 'Đã xóa {0} dòng (dòng {1})',
+      undo: 'Hoàn tác xóa',
+    },
     importReplace: {
       label: 'Thay thế dữ liệu cũ: xóa các dòng không có trong file',
       hint: 'Bật: dòng cũ không có trong file sẽ bị xóa (trừ dòng đã dùng ở bảng khác).',
@@ -211,7 +217,8 @@ export const MESSAGES = {
     team: 'Tổ',
     payType: 'Kiểu lương',
     grade: 'Bậc thợ',
-    gradeHint: 'Chọn bậc khác để đổi ngay (Admin / Quản đốc), có hiệu lực từ hôm nay và ghi vào lịch sử đánh giá bậc.',
+    gradeHint:
+      'Chọn bậc khác để đổi ngay (Admin / Quản đốc), có hiệu lực từ hôm nay và ghi vào lịch sử đánh giá bậc.',
     gradeReason: 'Lý do đổi bậc',
     gradeReasonRequired: 'Nhập lý do khi đổi bậc.',
     attendanceCode: 'Mã chấm công',
@@ -338,6 +345,9 @@ export const MESSAGES = {
     addSize: 'Thêm size',
     color: 'Màu',
     unitPrice: 'Đơn giá CMT',
+    materialBudgetPercent: '% tiền mua NVL',
+    laborBudgetPercent: '% tiền trả công',
+    budgetPercentRequired: 'Vui lòng nhập tỷ lệ.',
     selectProduct: 'Chọn mã hàng',
     unitPriceExample: 'VD: 15.000',
     productValidation: {

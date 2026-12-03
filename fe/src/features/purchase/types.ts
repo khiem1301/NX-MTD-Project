@@ -206,3 +206,25 @@ export type EditOrderPayload = {
   reason: string;
   lines: { purchaseOrderLineId: number; orderedQty: number; unitPrice: number }[];
 };
+
+/** DEV-ALL-227: đơn mua đã đặt với nhà cung cấp, kèm NVL (khớp SupplierPurchaseOrderDto). */
+export type SupplierPurchaseOrder = {
+  purchaseOrderId: number;
+  poCode: string;
+  orderCode: string | null;
+  orderDate: string | null;
+  goodsStatus: PoGoodsStatus;
+  paymentStatus: PoPaymentStatus;
+  lines: SupplierPurchaseLine[];
+};
+
+export type SupplierPurchaseLine = {
+  purchaseOrderLineId: number;
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  color: string | null;
+  orderedQty: number;
+  receivedQty: number;
+  notReplenishedQty: number;
+};

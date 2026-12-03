@@ -46,6 +46,8 @@ export type HeaderValues = {
   dueDate: Dayjs;
   deliveryAddress?: string;
   note?: string;
+  materialBudgetPercent?: number | null;
+  laborBudgetPercent?: number | null;
 };
 
 /** Trạng thái và xử lý của OrderForm; component chỉ lo giao diện. */
@@ -282,6 +284,8 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
       dueDate: toApiDate(values.dueDate),
       deliveryAddress: values.deliveryAddress?.trim() ?? '',
       note: values.note?.trim() || null,
+      materialBudgetPercent: values.materialBudgetPercent ?? null,
+      laborBudgetPercent: values.laborBudgetPercent ?? null,
       lines,
       ...(stagedProducts.length > 0 ? { stagedProducts } : {}),
     };
@@ -345,6 +349,8 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
         dueDate: dayjs(detail.dueDate),
         deliveryAddress: detail.deliveryAddress,
         note: detail.note ?? undefined,
+        materialBudgetPercent: detail.materialBudgetPercent,
+        laborBudgetPercent: detail.laborBudgetPercent,
       }
     : copyFrom
       ? {
@@ -352,6 +358,8 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
           receivedDate: dayjs(),
           deliveryAddress: copyFrom.deliveryAddress,
           note: copyFrom.note ?? undefined,
+          materialBudgetPercent: copyFrom.materialBudgetPercent,
+          laborBudgetPercent: copyFrom.laborBudgetPercent,
         }
       : { receivedDate: dayjs() };
 
@@ -452,6 +460,8 @@ const HEADER_FIELDS = [
   'dueDate',
   'deliveryAddress',
   'note',
+  'materialBudgetPercent',
+  'laborBudgetPercent',
 ];
 const LINE_ERROR_CODES: string[] = [
   ERROR_CODES.OrderLineRemoveNotAllowed,

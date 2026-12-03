@@ -761,7 +761,8 @@ public class MaterialReceiptFlowTests
         var validator = new ResolveShortDeliveryDtoValidator();
 
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 1, [Today])).IsValid.Should().BeTrue();
-        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.NoReplenish, null, null)).IsValid.Should().BeTrue();
+        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.NoReplenish, null, null)).IsValid.Should().BeFalse();   // DEV-ALL-226
+        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.NoReplenish, null, "Hết hàng")).IsValid.Should().BeTrue();
         validator.Validate(new ResolveShortDeliveryDto("MAYBE", null, null)).IsValid.Should().BeFalse();
     }
 

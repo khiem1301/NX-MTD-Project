@@ -48,7 +48,8 @@ public sealed class ShortDeliveryService : IShortDeliveryService
             .ToPagedAsync(q => new ShortDeliveryListItemDto(q.RequestId, q.RequestCode, q.Status, q.ShortageResolution,
                 q.MaterialReceiptId!.Value, q.MaterialReceipt!.ReceiptCode, q.MaterialReceipt.Source!,
                 q.MaterialReceipt.PurchaseOrder == null ? null : q.MaterialReceipt.PurchaseOrder.PoCode,
-                q.Order == null ? null : q.Order.OrderCode, q.CreatedAt), query, ct);
+                q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
+                q.ShortageResolution == ShortageResolutions.NoReplenish ? q.ResultNote : null), query, ct);
         return Result<PagedResult<ShortDeliveryListItemDto>>.Success(page);
     }
 

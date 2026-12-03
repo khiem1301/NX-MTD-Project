@@ -124,6 +124,12 @@ export const warehouseApi = {
   /** Nhà cung cấp đang hợp tác cho ô chọn khi Quản đốc tạo đơn mua. */
   getSupplierOptions: () =>
     get<{ supplierId: number; supplierName: string }[]>(API.purchase.supplierOptions),
+  /** DEV-ALL-224: mua thêm số tiền này có vượt ngưỡng NVL của đơn hàng không. */
+  checkPurchaseBudget: (role: RolePath, orderId: number, amount: number) =>
+    get<{ isOverBudget: boolean }>(`${API.warehouse.purchaseOrders(role)}/budget-check`, {
+      orderId,
+      amount,
+    }),
   createPurchaseOrder: (role: RolePath, body: CreatePurchaseOrderPayload) =>
     post<PurchaseOrder>(API.warehouse.purchaseOrders(role), body),
 

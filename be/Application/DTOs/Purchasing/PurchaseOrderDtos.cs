@@ -37,6 +37,9 @@ public sealed record UpdatePurchaseOrderLineDto(int PurchaseOrderLineId, decimal
 public sealed record UpdatePurchaseOrderDto(DateOnly OrderDate, short ExpectedDeliveryCount, string? Note,
     IReadOnlyList<UpdatePurchaseOrderLineDto> Lines, string Reason, IReadOnlyList<DateOnly>? ExpectedDeliveryDates = null);
 
+/// <summary>DEV-ALL-224: chỉ trả cờ vượt ngưỡng, không trả tiền gia công / ngưỡng (tầng mật).</summary>
+public sealed record PurchaseBudgetCheckDto(bool IsOverBudget);
+
 public sealed record PurchaseOrderQuery : PageQuery
 {
     public string? GoodsStatus { get; init; }

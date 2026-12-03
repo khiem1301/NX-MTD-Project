@@ -19,6 +19,15 @@ public sealed record SupplierQuery : PageQuery
     public string? Status { get; init; }
 }
 
+/// <summary>DEV-ALL-227: một đơn mua đã đặt với nhà cung cấp, kèm NVL và trạng thái.</summary>
+public sealed record SupplierPurchaseOrderDto(
+    int PurchaseOrderId, string PoCode, string? OrderCode, DateOnly? OrderDate, string GoodsStatus, string PaymentStatus,
+    IReadOnlyList<SupplierPurchaseLineDto> Lines);
+
+public sealed record SupplierPurchaseLineDto(
+    int PurchaseOrderLineId, string MaterialCode, string MaterialName, string Unit, string? Color,
+    decimal OrderedQty, decimal ReceivedQty, decimal NotReplenishedQty);
+
 /// <summary>Ô chọn nhà cung cấp: chỉ nhà cung cấp đang hợp tác.</summary>
 public sealed record SupplierOptionDto(int SupplierId, string SupplierName);
 

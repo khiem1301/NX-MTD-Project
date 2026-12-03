@@ -162,6 +162,7 @@ export const API = {
   purchase: {
     suppliers: v1('admin/suppliers'),
     supplier: (id: number) => v1(`admin/suppliers/${id}`),
+    supplierPurchaseOrders: (id: number) => v1(`admin/suppliers/${id}/purchase-orders`),
     supplierDiscontinue: (id: number) => v1(`admin/suppliers/${id}/discontinue`),
     supplierReactivate: (id: number) => v1(`admin/suppliers/${id}/reactivate`),
     supplierOptions: v1('manager/suppliers'),

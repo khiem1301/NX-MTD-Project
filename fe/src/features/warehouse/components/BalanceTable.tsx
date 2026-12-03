@@ -11,7 +11,6 @@ import { LABELS, WAREHOUSE_TYPE } from '../constants';
 import { useBalances } from '@/hooks/useStockBalances';
 import type { MaterialOrderScope, StockBalance } from '@/types/stock';
 import type { StockCardQuery } from '../types';
-import { MaterialIdentityCell } from './MaterialIdentityCell';
 import { StockCardModal } from './StockCardModal';
 import { StockOrderFilter } from './StockOrderFilter';
 import { DebouncedSearch } from '@/components/common/DebouncedSearch';
@@ -30,16 +29,22 @@ const qty = (title: string, dataIndex: keyof StockBalance) => ({
 
 const materialColumns: TableColumnsType<StockBalance> = [
   {
-    title: LABELS.material,
+    title: LABELS.materialCode,
     key: 'materialCode',
     sorter: true,
+    render: (_, b) => b.materialCode ?? '',
+  },
+  {
+    title: LABELS.materialName,
+    key: 'materialName',
+    sorter: true,
     render: (_, b) => (
-      <MaterialIdentityCell
-        code={b.materialCode ?? ''}
-        name={b.materialName ?? ''}
-        color={b.materialColor}
-        unit={b.unit}
-      />
+      <div>
+        <div>{b.materialName ?? ''}</div>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          {[b.materialColor || '—', b.unit].filter(Boolean).join(' · ')}
+        </Typography.Text>
+      </div>
     ),
   },
 ];

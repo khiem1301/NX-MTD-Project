@@ -1,3 +1,4 @@
+import { insertByNumber } from '@/components/common/rowChanges';
 import { MATERIAL_TYPE } from '@/constants/warehouse';
 import type { SaveMaterialPayload } from '@/types/material';
 import {
@@ -184,11 +185,18 @@ export const removeRow = (bundle: ExcelBundle, table: ReviewTable, rowNumber: nu
   mapRows(bundle, table, (rows) => rows.filter((r) => r.rowNumber !== rowNumber));
 
 /** Thêm dòng trống; số dòng mới lớn hơn mọi số dòng đang có để không trùng kết quả kiểm. */
-export const addRow = (bundle: ExcelBundle, table: ReviewTable) => {
+export const nextRowNumber = (bundle: ExcelBundle, reserved: readonly number[] = []) => {
   const used = REVIEW_TABLES.flatMap((t) => rowsOf(bundle, t).map((r) => r.rowNumber));
-  const next = Math.max(0, ...used) + 1;
+  return Math.max(0, ...used, ...reserved) + 1;
+};
+
+export const addRow = (bundle: ExcelBundle, table: ReviewTable, next = nextRowNumber(bundle)) => {
   return mapRows(bundle, table, (rows) => [...rows, BLANK[table](next)]);
 };
+
+/** DEV-ALL-225: trả dòng đã xóa về bảng. Bảng Mã hàng chỉ nhận một dòng nên dòng lấy lại thay dòng đang có. */
+export const restoreRow = <T extends ReviewTable>(bundle: ExcelBundle, table: T, row: RowOf<T>) =>
+  mapRows(bundle, table, (rows) => (table === 'products' ? [row] : insertByNumber(rows, row)));
 
 /** Kết quả kiểm của từng dòng, theo bảng và rowNumber. */
 export const statusMaps = (

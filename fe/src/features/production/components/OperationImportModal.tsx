@@ -6,6 +6,8 @@ import { ImportFileBar } from '@/components/common/ImportFileBar';
 import { ImportTemplateLink } from '@/components/common/ImportTemplateLink';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { ReplaceImportOption } from '@/components/common/ReplaceImportOption';
+import { RowChangeNotice } from '@/components/common/RowChangeNotice';
+import { markAddedColumns } from '@/components/common/rowChanges';
 import { MESSAGES } from '@/constants/messages';
 import { PRODUCTION_TEXT } from '../constants';
 import { useOperationImport } from '../hooks/useOperationImport';
@@ -103,18 +105,26 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
             />
             <OperationImportSummary data={data} />
             <OperationImportIssues data={data} checkError={state.checkError} />
+            <RowChangeNotice
+              addedCount={state.rows.filter((r) => state.rowChanges.added.has(r.rowNumber)).length}
+              removed={state.rowChanges.removed}
+              onUndo={state.rowChanges.onUndo}
+            />
             <Table<OperationDraftRow>
               rowKey="rowNumber"
               size="small"
               pagination={false}
-              columns={markEditedColumns(
-                operationImportEditColumns({
-                  data,
-                  update: state.update,
-                  remove: state.remove,
-                  componentOptions,
-                }),
-                originals,
+              columns={markAddedColumns(
+                markEditedColumns(
+                  operationImportEditColumns({
+                    data,
+                    update: state.update,
+                    remove: state.remove,
+                    componentOptions,
+                  }),
+                  originals,
+                ),
+                state.rowChanges.added,
               )}
               dataSource={state.rows}
               scroll={{ x: 'max-content', y: TABLE_SCROLL_Y }}

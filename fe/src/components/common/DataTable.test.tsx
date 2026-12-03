@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MESSAGES } from '@/constants/messages';
 import { TABLE_SORT, type SortablePagination } from '@/utils/tableSort';
 import { DataTable } from './DataTable';
@@ -69,5 +70,25 @@ describe('DataTable', () => {
       .slice(1)
       .map((r) => r.textContent);
     expect(body).toEqual(['Dòng 2', 'Dòng 1']);
+  });
+});
+
+describe('DataTable dòng mở rộng', () => {
+  it('chỉ mở chi tiết của một dòng một lúc', async () => {
+    const { container } = render(
+      <DataTable<{ id: number }>
+        rowKey="id"
+        pagination={false}
+        columns={[{ title: 'Mã', dataIndex: 'id' }]}
+        dataSource={[{ id: 1 }, { id: 2 }]}
+        expandable={{ expandedRowRender: (r) => <span>{`chi tiết ${r.id}`}</span> }}
+      />,
+    );
+    const buttons = () => container.querySelectorAll<HTMLElement>('.ant-table-row-expand-icon');
+    await userEvent.click(buttons()[0]!);
+    expect(screen.getByText('chi tiết 1')).toBeVisible();
+    await userEvent.click(buttons()[1]!);
+    expect(screen.getByText('chi tiết 2')).toBeVisible();
+    expect(screen.getByText('chi tiết 1')).not.toBeVisible();
   });
 });

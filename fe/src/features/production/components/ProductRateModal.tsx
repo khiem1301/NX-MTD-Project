@@ -7,6 +7,7 @@ import { MESSAGES } from '@/constants/messages';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { fill, toApiDate } from '@/utils/format';
 import { PIECE_RATE_LIMITS, PRODUCTION_TEXT } from '../constants';
+import { useConfirmRateBudget } from '../hooks/useConfirmRateBudget';
 import { useSetProductRate } from '../hooks/useProductRates';
 
 const text = PRODUCTION_TEXT.productRates;
@@ -23,18 +24,21 @@ export function ProductRateModal({ productId, productLabel, onClose }: ProductRa
   const [form] = Form.useForm<FormValues>();
   const formErrors = useFormErrors(form);
   const save = useSetProductRate();
+  const confirmBudget = useConfirmRateBudget();
 
   const handleFinish = (values: FormValues) =>
-    save.mutate(
-      {
-        body: {
-          productId,
-          totalPrice: values.totalPrice,
-          effectiveDate: toApiDate(values.effectiveDate),
-          submit: values.submit,
+    confirmBudget(productId, values.totalPrice, () =>
+      save.mutate(
+        {
+          body: {
+            productId,
+            totalPrice: values.totalPrice,
+            effectiveDate: toApiDate(values.effectiveDate),
+            submit: values.submit,
+          },
         },
-      },
-      { onSuccess: onClose },
+        { onSuccess: onClose },
+      ),
     );
 
   return (
