@@ -83,6 +83,8 @@ public sealed class ProductRateService : IProductRateService
         if (product.Status != RecordStatus.Active)
             return Result.Failure(ErrorCodes.ProductNotActive, string.Format(Messages.ProductNotActive, product.ProductCode));
 
+        if (await ProductPriceCeiling.CheckAsync(_uow, dto.ProductId, dto.TotalPrice, ct) is { } tooHigh) return tooHigh;
+
         var priced = await PriceOperationsAsync(dto.ProductId, dto.TotalPrice, ct);
         if (!priced.IsSuccess) return Fail.As<bool>(priced);
         var targets = priced.Data!;

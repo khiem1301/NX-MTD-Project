@@ -122,7 +122,7 @@ export const productionApi = {
     get<PieceRate[]>(P.productRateItems(role), query),
   /** DEV-ALL-224: giá tổng này có vượt mức trả công của mã hàng không. */
   checkProductRateBudget: (productId: number, totalPrice: number) =>
-    get<{ isOverBudget: boolean }>(`${P.productRates('accountant')}/budget-check`, {
+    get<{ isOverBudget: boolean; isAboveValue: boolean }>(`${P.productRates('accountant')}/budget-check`, {
       productId,
       totalPrice,
     }),

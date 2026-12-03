@@ -12,6 +12,7 @@ export const ROUTES = {
   accountantProducts: '/accounting/products',
   customers: '/admin/customers',
   orders: '/admin/orders',
+  orderLimits: '/admin/order-limits',
   orderNew: '/admin/orders/new',
   orderDetail: (id: number | string) => `/admin/orders/${id}`,
   orderEdit: (id: number | string) => `/admin/orders/${id}/edit`,

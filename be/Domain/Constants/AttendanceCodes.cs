@@ -48,6 +48,9 @@ public static class SettingKeys
     public const string LunchStartTime = "LUNCH_START_TIME";
     public const string LunchEndTime = "LUNCH_END_TIME";
     public const string WorkdayStandardHours = "WORKDAY_STANDARD_HOURS";
+    /// <summary>DEV-ALL-228: trần nhập liệu khi tạo / sửa đơn hàng; 0 hoặc không có khóa = không giới hạn.</summary>
+    public const string OrderMaxQtyPerSize = "ORDER_MAX_QTY_PER_SIZE";
+    public const string OrderMaxUnitPrice = "ORDER_MAX_UNIT_PRICE";
     public const string DuplicatePunchMinutes = "DUPLICATE_PUNCH_MINUTES";
     public const string MealReminderTime = "MEAL_REMINDER_TIME";
     public const string MealCutoffTime = "MEAL_CUTOFF_TIME";

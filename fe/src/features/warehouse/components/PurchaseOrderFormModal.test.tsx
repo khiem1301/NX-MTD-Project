@@ -9,6 +9,7 @@ jest.mock('../hooks/usePurchaseOrders', () => ({
   useCreatePurchaseOrder: () => ({ mutate: jest.fn(), isPending: false }),
   useSupplierOptions: () => mockSuppliers,
 }));
+jest.mock('../hooks/usePurchaseBudgetWarning', () => ({ usePurchaseBudgetWarning: () => false }));
 jest.mock('@/services/env', () => ({ env: { apiBaseUrl: '' } }));
 jest.mock('../hooks/useOrderMaterials', () => ({ useOrderMaterials: () => mockMaterials }));
 jest.mock('@/components/common/OrderSelect', () => ({ OrderSelect: () => null }));

@@ -106,6 +106,7 @@ public sealed class CustomerOrderService : ICustomerOrderService
             return Result<OrderSaveResultDto>.Failure(ErrorCodes.OrderCodeDuplicate, Messages.OrderCodeDuplicate);
         var check = await CheckReferencesAsync(dto.CustomerId, dto.Lines.Select(l => l.ProductId).Where(id => id > 0), ct);
         if (!check.IsSuccess) return Fail.As<OrderSaveResultDto>(check);
+        if (await OrderLimits.CheckAsync(_uow, dto.Lines, [], ct) is { } overLimit) return Fail.As<OrderSaveResultDto>(overLimit);
 
         return await _uow.InTransactionAsync(async () =>   // D17: log cần OrderId; mã hàng mới cùng giao dịch (DEV-ALL-151)
         {
@@ -184,6 +185,8 @@ public sealed class CustomerOrderService : ICustomerOrderService
         if (!variants.IsSuccess) return Fail.As<OrderSaveResultDto>(variants);
         var floor = await CheckOrderedQtyFloorAsync(lines, ct);
         if (floor is not null) return Fail.As<OrderSaveResultDto>(floor);
+        if (await OrderLimits.CheckAsync(_uow, lines, order.OrderLines, ct) is { } overLimit)
+            return Fail.As<OrderSaveResultDto>(overLimit);
 
         _orders.SetOriginalRowVersion(order, dto.RowVer);
         if (RowVerMismatch(order.RowVer, dto.RowVer) is { } stale) return Fail.As<OrderSaveResultDto>(stale);

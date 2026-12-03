@@ -45,6 +45,7 @@ public class OperationImportTests : ProductionTestBase
                 _operations.Add(op);
             }
         });
+        SetupQueryable(new List<OrderLine>());
         _sut = new OperationService(Uow, Audit, Clock, new ClosedXmlOperationParser(), Notifier);
     }
 

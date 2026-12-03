@@ -27,6 +27,7 @@ public static class OrderModule
         services.AddScoped<IImportTemplateService, ImportTemplateService>();
         services.AddScoped<IProductImageCleanupService, ProductImageCleanupService>();
         services.AddScoped<ICustomerOrderService, CustomerOrderService>();
+        services.AddScoped<IOrderLimitService, OrderLimitService>();
         services.AddScoped<IOrderLookupService, OrderLookupService>();
         services.AddScoped<IOrderProgressService, OrderProgressService>();
         return services;

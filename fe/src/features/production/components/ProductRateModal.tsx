@@ -7,8 +7,8 @@ import { MESSAGES } from '@/constants/messages';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { fill, toApiDate } from '@/utils/format';
 import { PIECE_RATE_LIMITS, PRODUCTION_TEXT } from '../constants';
-import { useConfirmRateBudget } from '../hooks/useConfirmRateBudget';
 import { useSetProductRate } from '../hooks/useProductRates';
+import { RateBudgetAlert } from './RateBudgetAlert';
 
 const text = PRODUCTION_TEXT.productRates;
 
@@ -24,21 +24,19 @@ export function ProductRateModal({ productId, productLabel, onClose }: ProductRa
   const [form] = Form.useForm<FormValues>();
   const formErrors = useFormErrors(form);
   const save = useSetProductRate();
-  const confirmBudget = useConfirmRateBudget();
+  const totalPrice = Form.useWatch('totalPrice', form);
 
   const handleFinish = (values: FormValues) =>
-    confirmBudget(productId, values.totalPrice, () =>
-      save.mutate(
-        {
-          body: {
-            productId,
-            totalPrice: values.totalPrice,
-            effectiveDate: toApiDate(values.effectiveDate),
-            submit: values.submit,
-          },
+    save.mutate(
+      {
+        body: {
+          productId,
+          totalPrice: values.totalPrice,
+          effectiveDate: toApiDate(values.effectiveDate),
+          submit: values.submit,
         },
-        { onSuccess: onClose },
-      ),
+      },
+      { onSuccess: onClose },
     );
 
   return (
@@ -77,6 +75,7 @@ export function ProductRateModal({ productId, productLabel, onClose }: ProductRa
         >
           <QtyInput style={{ width: '100%' }} decimals={2} max={PIECE_RATE_LIMITS.max} />
         </Form.Item>
+        <RateBudgetAlert productId={productId} totalPrice={totalPrice} />
         <Form.Item
           name="effectiveDate"
           label={text.effectiveDate}

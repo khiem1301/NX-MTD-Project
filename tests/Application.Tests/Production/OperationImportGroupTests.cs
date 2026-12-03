@@ -50,6 +50,7 @@ public class OperationImportGroupTests : ProductionTestBase
         Repo<OperationGroup>().When(r => r.AddRangeAsync(Arg.Any<IEnumerable<OperationGroup>>()))
             .Do(c => _addedGroups.AddRange(c.Arg<IEnumerable<OperationGroup>>()));
         Repo<Operation>().When(r => r.AddRangeAsync(Arg.Any<IEnumerable<Operation>>())).Do(c => _operations.AddRange(c.Arg<IEnumerable<Operation>>()));
+        SetupQueryable(new List<OrderLine>());
         _sut = new OperationService(Uow, Audit, Clock, new ClosedXmlOperationParser(), Notifier);
     }
 

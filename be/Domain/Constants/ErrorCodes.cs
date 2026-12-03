@@ -73,6 +73,8 @@ public static class ErrorCodes
     public const string ProductInvalidStatus = "PRODUCT_INVALID_STATUS";
     public const string OrderCodeDuplicate = "ORDER_CODE_DUPLICATE";
     public const string OrderNotEditable = "ORDER_NOT_EDITABLE";
+    public const string OrderLimitExceeded = "ORDER_LIMIT_EXCEEDED";
+    public const string ProductRateAboveValue = "PRODUCT_RATE_ABOVE_VALUE";
     public const string OrderLineRemoveNotAllowed = "ORDER_LINE_REMOVE_NOT_ALLOWED";
     public const string OrderLineKeyLocked = "ORDER_LINE_KEY_LOCKED";
     public const string OrderInvalidStatus = "ORDER_INVALID_STATUS";

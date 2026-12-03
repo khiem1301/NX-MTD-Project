@@ -25,6 +25,7 @@ public class ProductRateServiceTests : ProductionTestBase
         SetupQueryable(_products);
         SetupQueryable(_operations);
         SetupQueryable(_rates);
+        SetupQueryable(new List<OrderLine>());
         Repo<PieceRate>().When(r => r.AddRangeAsync(Arg.Any<IEnumerable<PieceRate>>())).Do(c =>
         {
             foreach (var rate in c.Arg<IEnumerable<PieceRate>>())

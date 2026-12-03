@@ -608,6 +608,8 @@ public sealed class OperationService : IOperationService
     {
         var product = await CheckProductAsync(productId, ct);
         if (product is not null) return product;
+        if (request.TotalPrice is { } price && await ProductPriceCeiling.CheckAsync(_uow, productId, price, ct) is { } tooHigh)
+            return tooHigh;
         return request.TotalPrice is { } total
                && (total <= 0 || total > PieceRateLimits.MaxRate || decimal.Round(total, 2) != total)
             ? Result.Failure(ErrorCodes.OperationInvalid,
