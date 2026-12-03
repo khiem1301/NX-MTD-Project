@@ -12,9 +12,9 @@ export type StatTile = {
 };
 
 const TONE_COLOR: Record<StatTile['tone'], string> = {
-  primary: '#1677ff',
-  success: '#52c41a',
-  warning: '#fa8c16',
+  primary: '#4f46e5',
+  success: '#16a34a',
+  warning: '#ea580c',
   neutral: '#8c8c8c',
 };
 

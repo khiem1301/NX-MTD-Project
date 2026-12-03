@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 64px;
+  height: 56px;
   padding: 0 20px;
   flex: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -99,8 +99,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 64px;
-  padding: 0 24px;
+  height: 56px;
+  padding: 0 16px;
   line-height: normal;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: saturate(180%) blur(10px);
@@ -142,13 +142,13 @@
 
 .app-search .ant-input-affix-wrapper {
   border-radius: 20px;
-  background: #f5f7fa;
+  background: #f4f6fb;
   border-color: transparent;
 }
 
 .app-search .ant-input-affix-wrapper-focused {
   background: #fff;
-  border-color: #1677ff;
+  border-color: #4f46e5;
 }
 
 .app-kbd {
@@ -176,7 +176,7 @@
 
 .app-user:hover,
 .app-user:focus-visible {
-  background: #f0f5ff;
+  background: #eef2ff;
 }
 
 .app-user__text {
@@ -209,7 +209,7 @@
   place-items: center;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #4096ff 0%, #1677ff 60%, #0958d9 100%);
+  background: linear-gradient(135deg, #818cf8 0%, #4f46e5 60%, #3730a3 100%);
 }
 
 .app-user-pop {
@@ -227,7 +227,7 @@
   gap: 12px;
   align-items: center;
   padding: 16px;
-  background: linear-gradient(135deg, #e6f4ff 0%, #f0f5ff 100%);
+  background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
 }
 
 .app-user-pop__name {
@@ -247,8 +247,19 @@
 }
 
 .app-content {
-  padding: 24px;
+  padding: 16px;
   min-width: 0;
+}
+
+/* Chỉ đổi độ mờ: transform sẽ làm lệch các phần tử sticky/fixed bên trong trang. */
+.app-page {
+  animation: app-page-fade 0.2s ease-out;
+}
+
+@keyframes app-page-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 991px) {
