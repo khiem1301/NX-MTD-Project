@@ -164,10 +164,10 @@ export type OrderProgress = {
   issuedToSewingQty: number;
   finishedQty: number;
   deliveredQty: number;
-  /** Số NVL của đơn cần mua / đã mua về đủ; purchasePct = trung bình % đã mua về của các NVL đó. */
-  purchaseCount: number;
-  purchaseDoneCount: number;
-  purchasePct: number;
+  /** Số NVL đơn cần / đã nhập đủ (khách cấp + mua); materialPct = trung bình % đã nhập. */
+  materialCount: number;
+  materialDoneCount: number;
+  materialPct: number;
 };
 
 export type OrderOverviewLine = {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlusOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
+import { Button, Space } from 'antd';
 import { DataTable } from '@/components/common/DataTable';
 import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -14,12 +14,14 @@ import {
   useGradeLevels,
   useUpdateGradeCode,
 } from '../hooks/useGrade';
+import { useGradeCriteriaEditor } from '../hooks/useGradeCriteriaEditor';
 import type { GradeCode } from '../types';
 import { ChangeAmountModal } from './ChangeAmountModal';
 import { gradeCodeColumns } from './gradeCodeColumns';
 import { GradeCodeFormModal } from './GradeCodeFormModal';
 import { LevelHistoryModal } from './LevelHistoryModal';
 import { HintTip } from '@/components/common/HintTip';
+import { MESSAGES } from '@/constants/messages';
 
 /** Admin: bậc thợ và mức tiền bậc trong một bảng (mỗi dòng một bậc). Thêm bậc kèm luôn mức tiền đầu tiên. */
 export function GradeLevelTable() {
@@ -27,6 +29,7 @@ export function GradeLevelTable() {
   const levels = useGradeLevels();
   const update = useUpdateGradeCode();
   const remove = useDeleteGradeCode();
+  const criteria = useGradeCriteriaEditor();
   const [adding, setAdding] = useState(false);
   const [changing, setChanging] = useState<GradeCode | null>(null);
   const [viewing, setViewing] = useState<GradeCode | null>(null);
@@ -51,6 +54,8 @@ export function GradeLevelTable() {
       }),
     onRemove: (row) => remove.mutate(row.gradeCode),
   });
+  // Cột mốc % đứng trước cột thao tác.
+  columns.splice(columns.length - 1, 0, ...criteria.columns);
 
   return (
     <>
@@ -76,12 +81,24 @@ export function GradeLevelTable() {
           </>
         }
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-            {GR_LABELS.addCode}
-          </Button>
+          <Space>
+            <Button
+              disabled={!criteria.isDirty}
+              loading={criteria.isSaving}
+              onClick={criteria.save}
+            >
+              {MESSAGES.gradeCriteria.save}
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+              {GR_LABELS.addCode}
+            </Button>
+          </Space>
         }
       />
-      <QueryError error={codes.error ?? levels.error} onRetry={() => void codes.refetch()} />
+      <QueryError
+        error={codes.error ?? levels.error ?? criteria.error}
+        onRetry={() => void codes.refetch()}
+      />
       <DataTable
         rowKey="gradeCode"
         columns={columns}
@@ -91,6 +108,7 @@ export function GradeLevelTable() {
       />
       <div style={{ marginTop: 12 }}>
         <HintTip text={GR_LABELS.codeHint} />
+        <HintTip text={MESSAGES.gradeCriteria.hint} />
       </div>
       <GradeCodeFormModal open={adding} onClose={() => setAdding(false)} />
       <ChangeAmountModal code={changing} rows={all} onClose={() => setChanging(null)} />

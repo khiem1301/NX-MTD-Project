@@ -839,7 +839,7 @@ public class OrderValidatorTests
     [Fact]
     public void DuplicateLineKey_IgnoringCase_Fails()
     {
-        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 0), new OrderLineInput(null, 1, "đỏ", "m", 2, 0));
+        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 100), new OrderLineInput(null, 1, "đỏ", "m", 2, 100));
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().BeFalse();
     }
@@ -860,7 +860,7 @@ public class OrderValidatorTests
     [Fact]
     public void DueBeforeReceived_Fails()
     {
-        var dto = Dto(new DateOnly(2026, 9, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 0));
+        var dto = Dto(new DateOnly(2026, 9, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 100));
 
         new CreateOrderDtoValidator().Validate(dto).Errors.Should().Contain(e => e.ErrorMessage.Contains("Ngày giao"));
     }
@@ -877,7 +877,7 @@ public class OrderValidatorTests
     public void OrderedQty_Boundaries(int qty, bool expected) => LineIsValid("Đỏ", qty, 100).Should().Be(expected);
 
     [Theory]
-    [InlineData("0", true)]
+    [InlineData("0", false)]
     [InlineData("0.01", true)]
     [InlineData("100000000", true)]
     [InlineData("-0.01", false)]
@@ -902,7 +902,7 @@ public class OrderValidatorTests
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", false)]   // 31 ký tự
     public void OrderCode_MaxLength_AfterTrim(string code, bool expected)
     {
-        var dto = new CreateOrderDto(code, 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
+        var dto = new CreateOrderDto(code, 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 100) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }
@@ -912,7 +912,7 @@ public class OrderValidatorTests
     [InlineData(1001, false)]
     public void Note_MaxLength(int length, bool expected)
     {
-        var dto = new CreateOrderDto("DH1", 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", new string('x', length), new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
+        var dto = new CreateOrderDto("DH1", 1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), "125 Nguyễn Văn Linh", new string('x', length), new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 100) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }
@@ -945,12 +945,12 @@ public class OrderValidatorTests
 
     [Fact]
     public void DueOnReceivedDate_Passes() =>
-        new CreateOrderDtoValidator().Validate(Dto(new DateOnly(2026, 10, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 0))).IsValid.Should().BeTrue();
+        new CreateOrderDtoValidator().Validate(Dto(new DateOnly(2026, 10, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 100))).IsValid.Should().BeTrue();
 
     [Fact]
     public void MissingDates_Fail()
     {
-        var dto = new CreateOrderDto("DH2610-001", 1, default, default, "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 0) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
+        var dto = new CreateOrderDto("DH2610-001", 1, default, default, "125 Nguyễn Văn Linh", null, new[] { new OrderLineInput(null, 1, "Đỏ", "M", 1, 100) }, MaterialBudgetPercent: 50, LaborBudgetPercent: 20);
 
         var errors = new CreateOrderDtoValidator().Validate(dto).Errors;
 
@@ -980,7 +980,7 @@ public class OrderValidatorTests
     [InlineData("125 Nguyễn Văn Linh, Quận 7", true)]
     public void DeliveryAddress_IsRequired(string address, bool expected)
     {
-        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 0)) with { DeliveryAddress = address };
+        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 100)) with { DeliveryAddress = address };
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }
@@ -990,7 +990,7 @@ public class OrderValidatorTests
     [InlineData(501, false)]
     public void DeliveryAddress_MaxLength(int length, bool expected)
     {
-        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 0)) with { DeliveryAddress = new string('x', length) };
+        var dto = Dto(new DateOnly(2026, 11, 1), new OrderLineInput(null, 1, "Đỏ", "M", 1, 100)) with { DeliveryAddress = new string('x', length) };
 
         new CreateOrderDtoValidator().Validate(dto).IsValid.Should().Be(expected);
     }

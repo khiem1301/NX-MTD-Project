@@ -18,6 +18,7 @@ import { DataTable } from '@/components/common/DataTable';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { QtyInput } from '@/components/common/QtyInput';
 import { maxQtyRule } from '@/utils/qtyLimit';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type DispatchCreateModalProps = { open: boolean; onClose: () => void };
 type FormValues = {
@@ -109,8 +110,8 @@ export function DispatchCreateModal({ open, onClose }: DispatchCreateModalProps)
         >
           <Input maxLength={500} />
         </Form.Item>
-        <Form.Item name="note" label={DISPATCH_LABELS.note}>
-          <Input.TextArea rows={2} maxLength={1000} />
+        <Form.Item name="note" label={optionalLabel(DISPATCH_LABELS.note)}>
+          <Input.TextArea rows={2} maxLength={1000} showCount />
         </Form.Item>
         <DataTable<DispatchableLine>
           rowKey="orderLineId"

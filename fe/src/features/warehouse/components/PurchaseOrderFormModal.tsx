@@ -21,6 +21,7 @@ import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { formatCurrency } from '@/utils/format';
 import { purchaseOrderTotal } from '../utils/purchaseOrderTotal';
 import { PurchaseOrderTimingFields } from './PurchaseOrderTimingFields';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type PurchaseOrderFormModalProps = {
   open: boolean;
@@ -188,8 +189,8 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
           {`${LABELS.purchaseOrderTotal}: ${formatCurrency(purchaseOrderTotal(lines))}`}
         </Typography.Paragraph>
         {isOverBudget && <Alert type="warning" showIcon message={LABELS.overBudgetTitle} />}
-        <Form.Item name="note" label={LABELS.note} style={{ marginTop: 16 }}>
-          <Input.TextArea rows={2} maxLength={1000} />
+        <Form.Item name="note" label={optionalLabel(LABELS.note)} style={{ marginTop: 16 }}>
+          <Input.TextArea rows={2} maxLength={1000} showCount />
         </Form.Item>
       </Form>
     </Modal>

@@ -142,11 +142,8 @@ export const MENU_GROUPS: MenuGroup[] = [
     icon: <SettingOutlined />,
     // DEV-ALL-214: mọi màn cấu hình hệ số, thông số nằm ở nhóm này.
     entries: [
-      'skill-factors',
+      'system-settings',
       'grade-levels',
-      'grade-criteria',
-      'meal-settings',
-      'order-limits',
       'audit-logs',
       'notifications',
       'profile',

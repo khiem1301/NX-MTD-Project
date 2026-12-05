@@ -16,6 +16,7 @@ import { PURCHASE_TEXT } from '../constants';
 import { useEditOrder } from '../hooks/usePurchase';
 import type { PurchaseOrderDetail } from '../types';
 import { PlaceOrderLines } from './PlaceOrderLines';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { open: boolean; order: PurchaseOrderDetail; onClose: () => void };
 
@@ -140,7 +141,7 @@ export function EditOrderModal({ open, order, onClose }: Props) {
           />
         </Space>
         <PlaceOrderLines orderLines={order.lines} />
-        <Form.Item name="note" label={PURCHASE_TEXT.place.note}>
+        <Form.Item name="note" label={optionalLabel(PURCHASE_TEXT.place.note)}>
           <Input.TextArea rows={2} maxLength={1000} showCount />
         </Form.Item>
         <Form.Item

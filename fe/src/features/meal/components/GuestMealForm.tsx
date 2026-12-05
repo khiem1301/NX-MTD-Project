@@ -4,6 +4,7 @@ import { QtyInput } from '@/components/common/QtyInput';
 import { MEAL_TEXT } from '../constants';
 import { useSetGuestMeal } from '../hooks/useMeal';
 import type { DailyMealSummary } from '../types';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type FormValues = { guestCount: number; guestNote?: string };
 
@@ -51,8 +52,8 @@ export function GuestMealForm({ date, summary }: Props) {
           <QtyInput min={0} style={{ width: '100%' }} disabled={locked} />
         </Form.Item>
 
-        <Form.Item name="guestNote" label={MEAL_TEXT.guestForm.guestNote}>
-          <Input.TextArea rows={2} maxLength={300} disabled={locked} />
+        <Form.Item name="guestNote" label={optionalLabel(MEAL_TEXT.guestForm.guestNote)}>
+          <Input.TextArea rows={2} maxLength={300} disabled={locked} showCount />
         </Form.Item>
 
         <Button type="primary" htmlType="submit" loading={setGuestMeal.isPending} disabled={locked}>

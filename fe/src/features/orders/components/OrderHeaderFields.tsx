@@ -7,6 +7,7 @@ import { MESSAGES } from '@/constants/messages';
 import { zodRule } from '@/utils/zodRule';
 import type { CustomerOption } from '../types';
 import { deliveryAddressSchema, orderCodeSchema, orderNoteSchema } from '../utils/orderValidation';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type OrderHeaderFieldsProps = {
   customers: CustomerOption[];
@@ -114,7 +115,7 @@ export function OrderHeaderFields({
       </Col>
       <Col span={24}>
         <OptionalNoteField
-          label={MESSAGES.orders.note}
+          label={optionalLabel(MESSAGES.orders.note)}
           style={FIELD_STYLE}
           rules={[zodRule(orderNoteSchema)]}
         >

@@ -16,6 +16,7 @@ import {
   type SupplementaryValues,
 } from '../utils/supplementaryPayload';
 import { shortDeliveryColumns } from './shortDeliveryColumns';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type ReplenishReceiveModalProps = {
   requestId: number | undefined;
@@ -110,7 +111,7 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
             >
               <AppDatePicker />
             </Form.Item>
-            <Form.Item name="note" label={LABELS.note}>
+            <Form.Item name="note" label={optionalLabel(LABELS.note)}>
               <Input.TextArea rows={1} maxLength={1000} style={{ width: 420 }} />
             </Form.Item>
           </Space>

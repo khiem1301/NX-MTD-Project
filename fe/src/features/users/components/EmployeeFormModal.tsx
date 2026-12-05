@@ -191,7 +191,7 @@ export function EmployeeFormModal({
               { max: 500 },
             ]}
           >
-            <Input.TextArea rows={2} maxLength={500} />
+            <Input.TextArea rows={2} maxLength={500} showCount />
           </Form.Item>
         )}
         {employee && !canEditGrade && (
