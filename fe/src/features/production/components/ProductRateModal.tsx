@@ -63,6 +63,7 @@ export function ProductRateModal({ productId, productLabel, onClose }: ProductRa
         <Form.Item
           name="totalPrice"
           label={text.totalPrice}
+          extra={<RateBudgetAlert productId={productId} totalPrice={totalPrice} />}
           rules={[
             {
               required: true,
@@ -75,7 +76,6 @@ export function ProductRateModal({ productId, productLabel, onClose }: ProductRa
         >
           <QtyInput style={{ width: '100%' }} decimals={2} max={PIECE_RATE_LIMITS.max} />
         </Form.Item>
-        <RateBudgetAlert productId={productId} totalPrice={totalPrice} />
         <Form.Item
           name="effectiveDate"
           label={text.effectiveDate}

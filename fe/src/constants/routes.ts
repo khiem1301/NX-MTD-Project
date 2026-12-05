@@ -36,6 +36,7 @@ export const ROUTES = {
   notifications: '/notifications',
   grades: '/hr/grades',
   gradeLevels: '/admin/grade-levels',
+  gradeCriteria: '/admin/grade-criteria',
   auditLogs: '/admin/audit-logs',
   materialReturns: '/warehouse/material-returns',
   pieceMovements: '/warehouse/piece-movements',

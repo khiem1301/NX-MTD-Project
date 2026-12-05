@@ -144,6 +144,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     entries: [
       'skill-factors',
       'grade-levels',
+      'grade-criteria',
       'meal-settings',
       'order-limits',
       'audit-logs',

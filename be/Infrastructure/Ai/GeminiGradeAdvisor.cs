@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -29,19 +30,30 @@ public sealed class GeminiGradeAdvisor : IGradeAdvisor
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_options.ApiKey);
 
+    /// <summary>Chia công nhân thành nhiều lô; mỗi người được xét riêng theo mốc % nên chia lô không đổi cách đánh giá.</summary>
+    public GradeAdvisorFailure LastFailure { get; private set; }
+
     public async Task<IReadOnlyList<GradeAdvice>?> SuggestAsync(GradeAdvisorRequest request, CancellationToken ct)
     {
-        using var message = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{_options.Model}:generateContent")
+        LastFailure = GradeAdvisorFailure.Unknown;
+        var advice = new List<GradeAdvice>();
+        foreach (var batch in request.Workers.Chunk(Math.Max(1, _options.BatchSize)))
         {
-            Content = JsonContent.Create(BuildBody(request), options: Json),
-        };
-        message.Headers.Add(ApiKeyHeader, _options.ApiKey);
+            var part = await SendAsync(request with { Workers = batch }, ct);
+            if (part is null) return null;
+            advice.AddRange(part);
+        }
+        return advice;
+    }
+
+    private async Task<IReadOnlyList<GradeAdvice>?> SendAsync(GradeAdvisorRequest request, CancellationToken ct)
+    {
         try
         {
-            using var response = await _http.SendAsync(message, ct);
+            using var response = await PostWithRetryAsync(request, ct);
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Gemini trả HTTP {Status} khi gợi ý bậc thợ", (int)response.StatusCode);
+                LastFailure = FailureOf(response.StatusCode);
                 return null;
             }
             var body = await response.Content.ReadFromJsonAsync<GenerateResponse>(Json, ct);
@@ -54,6 +66,32 @@ public sealed class GeminiGradeAdvisor : IGradeAdvisor
         }
     }
 
+    private async Task<HttpResponseMessage> PostWithRetryAsync(GradeAdvisorRequest request, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{_options.Model}:generateContent")
+            {
+                Content = JsonContent.Create(BuildBody(request), options: Json),
+            };
+            message.Headers.Add(ApiKeyHeader, _options.ApiKey);
+            var response = await _http.SendAsync(message, ct);
+            if (response.IsSuccessStatusCode) return response;
+            _logger.LogWarning("Gemini trả HTTP {Status} khi gợi ý bậc thợ (lần {Attempt})", (int)response.StatusCode, attempt + 1);
+            // Chỉ lỗi phía máy chủ mới đáng thử lại; hết hạn mức hay yêu cầu sai thì thử lại cũng vậy.
+            if ((int)response.StatusCode < (int)HttpStatusCode.InternalServerError || attempt >= _options.RetryCount) return response;
+            response.Dispose();
+            await Task.Delay(TimeSpan.FromSeconds(_options.RetryDelaySeconds * (attempt + 1)), ct);
+        }
+    }
+
+    private static GradeAdvisorFailure FailureOf(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.ServiceUnavailable => GradeAdvisorFailure.Overloaded,
+        HttpStatusCode.TooManyRequests => GradeAdvisorFailure.QuotaExceeded,
+        _ => GradeAdvisorFailure.Unknown,
+    };
+
     private object BuildBody(GradeAdvisorRequest request) => new
     {
         systemInstruction = new { parts = new[] { new { text = GeminiGradePrompt.System } } },
@@ -64,6 +102,7 @@ public sealed class GeminiGradeAdvisor : IGradeAdvisor
             responseMimeType = JsonMimeType,
             responseSchema = GeminiGradePrompt.ResponseSchema(request.Grades.Select(g => g.Code)),
             thinkingConfig = new { thinkingBudget = _options.ThinkingBudget },
+            maxOutputTokens = _options.ThinkingBudget + request.Workers.Count * _options.OutputTokensPerWorker,
         },
     };
 

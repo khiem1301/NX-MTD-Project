@@ -50,7 +50,7 @@ public class GradeSuggestionServiceTests
         _employees.Add(new Employee { EmployeeId = 40, EmployeeCode = "CN1", FullName = "Công nhân 1", TeamId = TeamId, Status = RecordStatus.Active, Role = worker, CurrentGradeCode = "C", StartDate = new(2025, 11, 20) });
         _employees.Add(new Employee { EmployeeId = 41, EmployeeCode = "CN2", FullName = "Công nhân 2", TeamId = TeamId, Status = RecordStatus.Active, Role = worker, CurrentGradeCode = "B", StartDate = new(2026, 5, 1) });
         _employees.Add(new Employee { EmployeeId = Leader, EmployeeCode = "TT", FullName = "Tổ trưởng", TeamId = TeamId, Status = RecordStatus.Active, Role = new Role { RoleCode = RoleCodes.TeamLeader } });
-        Setup(_codes); Setup(_levels); Setup(_employees); Setup(_evals); Setup(_sheets); Setup(_outputs); Setup(_defects);
+        Setup(_codes); Setup(_levels); Setup(_employees); Setup(_evals); Setup(_sheets); Setup(_outputs); Setup(_defects); Setup(new List<SystemSetting>());
         _uow.Repository<GradeEvaluation>().AddAsync(Arg.Do<GradeEvaluation>(e => { e.GradeEvaluationId = _evals.Count + 100; _evals.Add(e); }));
     }
 
