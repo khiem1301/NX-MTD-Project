@@ -193,7 +193,7 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
             </Upload>
           )}
         </Form.Item>
-        <OptionalNoteField label={LABELS.note} defaultOpen={Boolean(receipt?.note)}>
+        <OptionalNoteField label={LABELS.note}>
           <Input.TextArea rows={2} maxLength={1000} />
         </OptionalNoteField>
       </Form>

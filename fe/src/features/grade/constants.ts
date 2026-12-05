@@ -157,6 +157,7 @@ export const AI_LABELS = {
   efficiency: 'Hiệu suất: {0}%',
   defects: 'Lỗi: sửa {0}, hỏng {1}',
   defectRate: ' ({0}%)',
+  absence: 'Nghỉ: {0}%',
   hours: 'Giờ làm: {0} (tăng ca {1})',
   tenure: 'Thâm niên: {0} tháng',
   skill: 'Độ khó TB: {0}',

@@ -274,6 +274,7 @@
 | DEV-ALL-226 | 03/12/2026 | AI | UC08/UC39 | Chốt không bù bắt buộc nhập lý do | Mở |
 | DEV-ALL-227 | 03/12/2026 | AI | UC14 | Xem đơn mua đã đặt với nhà cung cấp | Mở |
 | DEV-ALL-228 | 03/12/2026 | AI | UC09, UC25, `SystemSetting` | Trần nhập liệu đơn hàng; giá công phải nhỏ hơn đơn giá CMT | Mở |
+| DEV-ALL-229 | 04/12/2026 | AI | UC50, `SystemSetting` | AI gợi ý bậc theo mốc % do Admin đặt, không so với trung bình tổ | Mở |
 
 ---
 
@@ -4099,9 +4100,21 @@
 - **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
 - **Ảnh hưởng tới:** UC09, UC25, khóa mới `SystemSetting` `ORDER_MAX_QTY_PER_SIZE`, `ORDER_MAX_UNIT_PRICE` (không đổi schema), API mới `GET/PUT admin/order-limits`.
 - **Tài liệu gốc ghi:** không có trần cấu hình được; giá công không so với đơn giá CMT.
-- **Code đang làm:** Admin đặt trần số lượng mỗi dòng màu × size, đơn giá (trống = không giới hạn); vượt thì không lưu được đơn. Khi sửa đơn chỉ chặn phần mới / tăng thêm. Đặt giá tổng mã hàng và nhập công đoạn từ Excel bị chặn khi giá công >= đơn giá CMT thấp nhất trên đơn chưa đóng. Cảnh báo mức chi NVL (đơn mua) và mức trả công (đặt giá tổng, nhập Excel công đoạn) hiện ngay lúc nhập, thay cho hộp hỏi lại khi lưu của DEV-ALL-224. Chưa kiểm lại khi gửi duyệt bảng nháp, khi duyệt, và khi Admin hạ đơn giá đơn hàng sau đó.
+- **Code đang làm:** Admin đặt trần số lượng mỗi dòng màu × size, đơn giá (trống = không giới hạn); vượt thì không lưu được đơn. Khi sửa đơn chỉ chặn phần mới / tăng thêm. Đặt giá tổng mã hàng và nhập công đoạn từ Excel bị chặn khi giá công >= đơn giá CMT thấp nhất trên đơn chưa đóng. Cảnh báo mức chi NVL (đơn mua) và mức trả công (đặt giá tổng, nhập Excel công đoạn) hiện ngay lúc nhập, thay cho hộp hỏi lại khi lưu của DEV-ALL-224. Vượt trần Admin đặt thì ô số lượng / đơn giá báo đỏ ngay khi nhập (form đơn và popup Excel). Chưa kiểm lại khi gửi duyệt bảng nháp, khi duyệt, và khi Admin hạ đơn giá đơn hàng sau đó.
 - **Lý do:** người dùng yêu cầu.
 - **Ảnh hưởng người khác:** Admin, Kế toán.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: UC09, UC25
+- **Trạng thái:** Mở
+
+### DEV-ALL-229 · AI xét bậc thợ theo mốc %
+
+- **Ngày / Người / Task:** 04/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC50, DEV-ALL-148, khóa mới `SystemSetting` `GRADE_CRIT_<mã bậc>` (không đổi schema), API mới `GET/PUT admin/grade-criteria`, màn "Mốc % xét bậc".
+- **Tài liệu gốc ghi:** DEV-ALL-148: AI so sánh với mặt bằng chung của cả tổ.
+- **Code đang làm:** Admin đặt hiệu suất tối thiểu, tỉ lệ lỗi tối đa và tỉ lệ nghỉ tối đa cho từng bậc. Tỉ lệ nghỉ tính theo kỳ xét (từ ngày vào làm nếu muộn hơn) trên các ngày trong xưởng có người đi làm, trừ Chủ nhật; mọi ngày không có công đều tính, kể cả nghỉ có phép vì hệ thống không lưu nghỉ phép; prompt yêu cầu AI xét từng người theo mốc, không so với người khác. Gọi AI theo lô 20 công nhân, bỏ trường null và giới hạn token đầu ra. Gemini lỗi máy chủ thì thử lại 2 lần; quá tải và hết hạn mức có câu báo riêng. Màn mốc % cảnh báo (không chặn) giá trị bất thường và bậc thấp khắt khe hơn bậc cao theo thứ tự mã bậc. Mốc chỉ nằm trong prompt, máy chủ không tự kiểm lại bậc AI trả về. Vẫn giữ quy tắc đổi tối đa 1 bậc mỗi lần và giữ bậc khi ít dữ liệu.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Tổ trưởng.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC50
 - **Trạng thái:** Mở

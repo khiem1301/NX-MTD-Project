@@ -18,6 +18,10 @@ export function SuggestionMetrics({ metrics: m }: { metrics: GradeWorkerMetrics 
       ? null
       : fill(AI_LABELS.efficiency, formatNumber(m.efficiencyPercent)),
     fill(AI_LABELS.defects, m.reworkQty, m.scrapQty) + defectRate,
+    // Bản gợi ý lưu từ trước chưa có số này.
+    m.absenceRatePercent === null || m.absenceRatePercent === undefined
+      ? null
+      : fill(AI_LABELS.absence, formatNumber(m.absenceRatePercent)),
   ].filter((l): l is string => l !== null);
   const details = [
     fill(AI_LABELS.hours, formatNumber(m.workedHours), formatNumber(m.overtimeHours)),

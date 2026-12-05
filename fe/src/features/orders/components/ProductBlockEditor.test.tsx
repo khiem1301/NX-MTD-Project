@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { ProductBlock } from '../utils/orderGrid';
 import { ProductBlockEditor } from './ProductBlockEditor';
 
+// Trần nhập liệu gọi máy chủ riêng, không thuộc phạm vi test này.
+jest.mock('../hooks/useOrderLimits', () => ({ useOrderInputLimits: () => ({}) }));
 jest.mock('@/hooks/useOrderLookups', () => ({
   useProductLookup: () => ({
     data: { items: [{ productId: 1, productCode: 'AO-01' }] },

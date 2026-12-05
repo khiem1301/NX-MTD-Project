@@ -10,11 +10,12 @@ namespace NX_MTD.Application.DTOs;
 /// <param name="OperationCount">Số công đoạn khác nhau đã làm (mức đa năng).</param>
 /// <param name="AvgSkillLevel">Độ khó trung bình của công đoạn, theo sản lượng (null nếu công đoạn chưa có độ khó).</param>
 /// <param name="EfficiencyPercent">Giờ chuẩn làm ra (SL × thời gian chuẩn) / giờ làm thực × 100.</param>
+/// <param name="AbsenceRatePercent">DEV-ALL-229: % ngày làm việc của kỳ xét không có công (từ ngày vào làm nếu muộn hơn).</param>
 /// <param name="DefectRatePercent">(SL Rework + SL Scrap) / sản lượng × 100.</param>
 public sealed record GradeWorkerMetricsDto(
     int TenureMonths, int WorkDays, decimal WorkdayTotal, decimal WorkedHours, decimal OvertimeHours,
     int OutputQty, int OperationCount, decimal? AvgSkillLevel, decimal? EfficiencyPercent,
-    int ReworkQty, int ScrapQty, decimal? DefectRatePercent);
+    int ReworkQty, int ScrapQty, decimal? DefectRatePercent, decimal? AbsenceRatePercent = null);
 
 /// <summary>
 /// Một dòng gợi ý. <c>AiGradeCode</c> / <c>AiReason</c> là bản AI trả; <c>ProposedGradeCode</c> / <c>Reason</c> là bản tổ trưởng
@@ -46,7 +47,15 @@ public sealed record GradeSuggestionConfirmDto(int Created, int Replaced, int Un
 public sealed record GradeAdvisorWorker(string Key, string? CurrentGrade, GradeWorkerMetricsDto Metrics);
 
 /// <summary>Bậc gửi AI: mã + thứ hạng (1 = bậc cao nhất theo tiền bậc đang hiệu lực; không gửi số tiền).</summary>
-public sealed record GradeAdvisorGrade(string Code, int Rank);
+public sealed record GradeAdvisorGrade(string Code, int Rank, decimal? MinEfficiencyPercent = null, decimal? MaxDefectRatePercent = null,
+    decimal? MaxAbsenceRatePercent = null);
+
+public enum GradeAdvisorFailure
+{
+    Unknown,
+    Overloaded,
+    QuotaExceeded,
+}
 
 public sealed record GradeAdvisorRequest(int PeriodDays, IReadOnlyList<GradeAdvisorGrade> Grades, IReadOnlyList<GradeAdvisorWorker> Workers);
 

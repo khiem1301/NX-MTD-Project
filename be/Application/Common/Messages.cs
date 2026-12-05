@@ -125,6 +125,10 @@ public static class Messages
     public const string OrderQtyAboveLimit = "Số lượng {0} - size {1} vượt trần {2:#,0} sản phẩm.";
     public const string OrderPriceAboveLimit = "Đơn giá {0} - size {1} vượt trần {2:#,0.##} đ.";
     public const string OrderLimitInvalid = "Trần nhập liệu phải là số không âm.";
+    // DEV-ALL-229: mốc % xét bậc
+    public const string GradeAiOverloaded = "AI đang quá tải. Vui lòng thử tạo lại sau vài phút.";
+    public const string GradeAiQuotaExceeded = "Đã hết hạn mức gọi AI. Vui lòng thử lại sau hoặc báo quản trị kiểm tra hạn mức.";
+    public const string GradeCriteriaInvalid = "Hiệu suất từ 0 đến 1000%, tỉ lệ lỗi và tỉ lệ nghỉ từ 0 đến 100%.";
     public const string ProductRateAboveValue = "Tổng tiền trả công phải nhỏ hơn giá trị thực tế của mã hàng.";
     public const string OrderDueBeforeReceived = "Ngày giao phải sau hoặc bằng ngày nhận.";
     public const string StagedProductUnused = "Mã hàng mới không có dòng nào trong đơn.";

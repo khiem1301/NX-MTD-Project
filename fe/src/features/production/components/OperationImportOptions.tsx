@@ -4,6 +4,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { QtyInput } from '@/components/common/QtyInput';
 import { PIECE_RATE_LIMITS, PRODUCTION_TEXT } from '../constants';
+import { RateBudgetAlert } from './RateBudgetAlert';
 import type { OperationImportPreview } from '../types';
 
 const text = PRODUCTION_TEXT.operations.import;
@@ -43,6 +44,7 @@ function Field({ id, label, isRequired, error, children }: FieldProps) {
 
 type OperationImportOptionsProps = {
   data: OperationImportPreview;
+  productId: number;
   totalPrice: number | null;
   effectiveDate: Dayjs;
   submitRates: boolean;
@@ -81,6 +83,7 @@ export function OperationImportOptions(props: OperationImportOptionsProps) {
           value={props.totalPrice}
           onChange={props.onTotalPriceChange}
         />
+        <RateBudgetAlert productId={props.productId} totalPrice={props.totalPrice} />
       </Field>
       <Field id="operation-import-date" label={text.effectiveDate}>
         <AppDatePicker

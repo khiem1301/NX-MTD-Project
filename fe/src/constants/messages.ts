@@ -42,7 +42,6 @@ export const MESSAGES = {
     view: 'Xem',
     search: 'Tìm theo mã, tên...',
     reason: 'Lý do',
-    addNote: '+ Thêm ghi chú',
     reasonRequired: 'Vui lòng nhập lý do.', // MSG01
     required: 'Vui lòng nhập thông tin này.', // MSG01
     overMaxQty: 'Không được vượt quá {0}.',
@@ -284,6 +283,21 @@ export const MESSAGES = {
     noLeader: 'Chưa có',
     history: 'Lịch sử',
     all: 'Tất cả',
+  },
+  gradeCriteria: {
+    title: 'Mốc % xét bậc',
+    hint: 'AI gợi ý bậc cao nhất mà thợ đạt mọi mốc. Để trống nếu không đặt mốc.',
+    grade: 'Bậc',
+    minEfficiencyPercent: 'Hiệu suất tối thiểu',
+    maxDefectRatePercent: 'Tỉ lệ lỗi tối đa',
+    maxAbsenceRatePercent: 'Tỉ lệ nghỉ tối đa',
+    save: 'Lưu',
+    saved: 'Đã lưu mốc xét bậc.',
+    warnings: {
+      tooHigh: 'Cao bất thường (thường không quá {0}%).',
+      tooLow: 'Thấp bất thường (thường từ {0}%).',
+      stricter: 'Khắt khe hơn bậc {0}.',
+    },
   },
   orders: {
     productsTitle: 'Mã hàng',

@@ -54,10 +54,15 @@ public sealed class GradeSuggestionService : IGradeSuggestionService
             .ReadAsync(workers.Select(w => new GradeMetricsReader.WorkerRef(w.EmployeeId, w.StartDate)).ToList(), from, to, ct);
         var grades = await RankedGradesAsync(to, ct);
         if (grades.Count == 0) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeInvalid, Messages.GradeCodeInvalid);
+        var criteria = await GradeCriteria.LoadAsync(_uow, ct);
+        grades = grades.Select(g => criteria.TryGetValue(g.Code, out var c)
+            ? g with { MinEfficiencyPercent = c.MinEfficiencyPercent, MaxDefectRatePercent = c.MaxDefectRatePercent,
+                MaxAbsenceRatePercent = c.MaxAbsenceRatePercent }
+            : g).ToList();
         var keyed = workers.Select((w, i) => (Key: $"W{i + 1}", Worker: w)).ToList();
         var advice = await _advisor.SuggestAsync(new GradeAdvisorRequest(dto.LookbackDays, grades,
             keyed.Select(k => new GradeAdvisorWorker(k.Key, k.Worker.CurrentGradeCode, metrics[k.Worker.EmployeeId])).ToList()), ct);
-        if (advice is null) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeAiUnavailable, Messages.GradeAiFailed);
+        if (advice is null) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeAiUnavailable, FailureMessage(_advisor.LastFailure));
 
         var valid = grades.Select(g => g.Code).ToHashSet();
         var items = keyed.Select(k => ToItem(k.Worker, metrics[k.Worker.EmployeeId],
@@ -107,6 +112,13 @@ public sealed class GradeSuggestionService : IGradeSuggestionService
             await _store.SaveAsync(draft with { ConfirmedAt = _clock.Now }, ct);
         return result;
     }
+
+    private static string FailureMessage(GradeAdvisorFailure failure) => failure switch
+    {
+        GradeAdvisorFailure.Overloaded => Messages.GradeAiOverloaded,
+        GradeAdvisorFailure.QuotaExceeded => Messages.GradeAiQuotaExceeded,
+        _ => Messages.GradeAiFailed,
+    };
 
     // ---------- Xác nhận ----------
 

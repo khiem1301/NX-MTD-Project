@@ -11,6 +11,12 @@ export const gradeMenu: MenuEntry[] = [
     roles: [ROLES.TeamLeader, ROLES.TeamDeputy, ROLES.Admin, ROLES.Manager],
   },
   {
+    key: 'grade-criteria',
+    label: 'Mốc % xét bậc',
+    path: ROUTES.gradeCriteria,
+    roles: [ROLES.Admin],
+  },
+  {
     key: 'grade-levels',
     label: GR_LABELS.levelsTitle,
     path: ROUTES.gradeLevels,

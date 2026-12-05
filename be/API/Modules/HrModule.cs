@@ -38,6 +38,7 @@ public static class HrModule
         services.Configure<GeminiOptions>(config.GetSection("Gemini"));
         services.AddSingleton<IGradeSuggestionStore, LocalGradeSuggestionStore>();
         services.AddScoped<IGradeSuggestionService, GradeSuggestionService>();
+        services.AddScoped<IGradeCriteriaService, GradeCriteriaService>();
         services.AddHttpClient<IGradeAdvisor, GeminiGradeAdvisor>((sp, http) =>
         {
             var gemini = sp.GetRequiredService<IOptions<GeminiOptions>>().Value;

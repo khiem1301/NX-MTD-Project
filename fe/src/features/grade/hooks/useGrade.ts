@@ -18,6 +18,8 @@ import type {
 export const GRADE_KEY = ['grade'] as const;
 // Áp dụng bậc đổi CurrentGradeCode của nhân viên nên nạp lại cả danh sách nhân viên.
 const AFFECTED = [GRADE_KEY, ['users'], ['employees']];
+// Thêm / ngừng / xóa bậc còn đổi các ô chọn bậc ở màn khác.
+const CODES_AFFECTED = [GRADE_KEY, ['hr-lookups']];
 
 const useBase = () => {
   const { user } = useAuth();
@@ -74,7 +76,7 @@ export const useGradeCodes = () =>
 
 export const useCreateGradeCode = () =>
   useApiMutation((body: SaveGradeCodePayload) => gradeApi.createCode(body), {
-    invalidate: [GRADE_KEY],
+    invalidate: CODES_AFFECTED,
     successMessage: GR_MESSAGES.codeSaved,
   });
 
@@ -83,14 +85,14 @@ export const useUpdateGradeCode = () =>
     ({ code, body }: { code: string; body: UpdateGradeCodePayload }) =>
       gradeApi.updateCode(code, body),
     {
-      invalidate: [GRADE_KEY],
+      invalidate: CODES_AFFECTED,
       successMessage: GR_MESSAGES.codeSaved,
     },
   );
 
 export const useDeleteGradeCode = () =>
   useApiMutation((code: string) => gradeApi.deleteCode(code), {
-    invalidate: [GRADE_KEY],
+    invalidate: CODES_AFFECTED,
     successMessage: GR_MESSAGES.codeDeleted,
   });
 

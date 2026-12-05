@@ -87,6 +87,7 @@ export type GradeWorkerMetrics = {
   reworkQty: number;
   scrapQty: number;
   defectRatePercent: number | null;
+  absenceRatePercent?: number | null;
 };
 
 /** aiGradeCode / aiReason: bản AI trả; proposedGradeCode / reason: bản sẽ gửi (đổi khi tổ trưởng sửa). */
