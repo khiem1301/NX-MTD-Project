@@ -14,6 +14,7 @@ import { AppDatePicker } from '@/components/common/DateInputs';
 import { QtyInput } from '@/components/common/QtyInput';
 import { MATERIAL_QTY_DECIMALS, MAX_MATERIAL_QTY } from '@/constants/quantity';
 import { useReceiptForm } from '../hooks/useReceiptForm';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 export type ReceiptFormModalProps = {
   open: boolean;
@@ -193,8 +194,8 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
             </Upload>
           )}
         </Form.Item>
-        <OptionalNoteField label={LABELS.note}>
-          <Input.TextArea rows={2} maxLength={1000} />
+        <OptionalNoteField label={optionalLabel(LABELS.note)}>
+          <Input.TextArea rows={2} maxLength={1000} showCount />
         </OptionalNoteField>
       </Form>
     </Modal>

@@ -27,6 +27,7 @@ import { stocktakeMenu } from '@/features/stocktake/menu';
 import { vehicleLogMenu } from '@/features/vehicle-log/menu';
 import { vehicleStatusMenu } from '@/features/vehicle-status/menu';
 import { warehouseMenu } from '@/features/warehouse/menu';
+import { systemSettingsMenu } from './systemSettings';
 import type { MenuEntry } from '@/types/menu';
 
 const homeMenu: MenuEntry[] = [{ key: 'home', label: 'Trang chủ', path: '/', roles: 'all' }];
@@ -35,6 +36,7 @@ const homeMenu: MenuEntry[] = [{ key: 'home', label: 'Trang chủ', path: '/', r
 // Chỉ import menu.ts của feature: import index.ts sẽ kéo cả feature vào bundle chính.
 export const MENU_ENTRIES: MenuEntry[] = [
   ...homeMenu,
+  ...systemSettingsMenu, // DEV-ALL-230
   ...notificationMenu, // Khiêm (KH-12)
   ...gradeMenu, // Khiêm (KH-14)
   ...auditLogMenu, // Khiêm (KH-22)

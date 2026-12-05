@@ -126,6 +126,11 @@ export const AI_LABELS = {
   title: 'AI gợi ý bậc thợ cho cả tổ',
   generate: 'Tạo gợi ý',
   regenerate: 'Tạo lại',
+  generateMore: 'Tạo thêm ({0})',
+  generateMoreHint: 'Chỉ gợi ý cho công nhân chưa có trong bảng, giữ nguyên các dòng hiện có.',
+  noMissing: 'Mọi công nhân trong tổ đã có trong bảng.',
+  totals: 'Tổng {0} công nhân · {1} đổi bậc · {2} giữ nguyên',
+  totalsMissing: ' · {0} chưa có trong bảng',
   regenerateTitle: 'Tạo lại gợi ý?',
   regenerateBody:
     'AI sẽ phân tích lại số liệu {0} ngày gần nhất và thay toàn bộ gợi ý hiện tại, kể cả các dòng bạn đã sửa.',
@@ -168,6 +173,7 @@ export const AI_LABELS = {
 } as const;
 
 export const AI_MESSAGES = {
+  generatedMore: 'Đã gợi ý thêm cho công nhân còn thiếu.',
   generated: 'AI đã gợi ý bậc cho cả tổ.',
   confirmed: 'Đã gửi {0} đề xuất bậc ({1} mới, {2} thay đề xuất cũ).',
   noChange: 'Không có công nhân nào đổi bậc nên không có đề xuất nào được gửi.',

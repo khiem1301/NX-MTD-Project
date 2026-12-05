@@ -8,6 +8,7 @@ import { useApplyGrade } from '../hooks/useGrade';
 import type { GradeEvaluation } from '../types';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { REQUIRED_RULES } from '../constants';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 export function ApplyModal({
   evaluation,
@@ -59,8 +60,8 @@ export function ApplyModal({
           <Form.Item name="effectiveDate" label={GR_LABELS.effectiveDate} rules={REQUIRED_RULES}>
             <AppDatePicker />
           </Form.Item>
-          <Form.Item name="decisionNote" label={GR_LABELS.decisionNote}>
-            <Input.TextArea rows={2} maxLength={500} />
+          <Form.Item name="decisionNote" label={optionalLabel(GR_LABELS.decisionNote)}>
+            <Input.TextArea rows={2} maxLength={500} showCount />
           </Form.Item>
         </Form>
       )}

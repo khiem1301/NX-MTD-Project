@@ -12,7 +12,6 @@ export const ROUTES = {
   accountantProducts: '/accounting/products',
   customers: '/admin/customers',
   orders: '/admin/orders',
-  orderLimits: '/admin/order-limits',
   orderNew: '/admin/orders/new',
   orderDetail: (id: number | string) => `/admin/orders/${id}`,
   orderEdit: (id: number | string) => `/admin/orders/${id}/edit`,
@@ -36,8 +35,8 @@ export const ROUTES = {
   notifications: '/notifications',
   grades: '/hr/grades',
   gradeLevels: '/admin/grade-levels',
-  gradeCriteria: '/admin/grade-criteria',
   auditLogs: '/admin/audit-logs',
+  systemSettings: '/admin/system-settings',
   materialReturns: '/warehouse/material-returns',
   pieceMovements: '/warehouse/piece-movements',
   myPieceMovements: '/my-piece-movements',
@@ -62,7 +61,6 @@ export const MEAL_ROUTES = {
   teamMeal: '/team/meals',
   myMeal: '/my/meals',
   summary: '/meals/summary',
-  settings: '/admin/meal-settings',
 } as const;
 
 export const PAYROLL_ROUTES = {
@@ -92,7 +90,6 @@ export const KPI_ROUTES = {
 
 export const PRODUCTION_ROUTES = {
   operations: '/operations',
-  skillFactors: '/admin/skill-factors',
   assignments: '/operation-assignments',
   orderLineTeams: '/order-line-teams',
   output: '/output-records',

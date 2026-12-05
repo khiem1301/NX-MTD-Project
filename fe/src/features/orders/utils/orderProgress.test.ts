@@ -1,4 +1,4 @@
-import { orderProgressStages, purchaseProgress } from './orderProgress';
+import { orderProgressStages, materialProgress } from './orderProgress';
 
 const progress = {
   orderedQty: 2000,
@@ -6,23 +6,23 @@ const progress = {
   issuedToSewingQty: 600,
   finishedQty: 0,
   deliveredQty: 200,
-  purchaseCount: 4,
-  purchaseDoneCount: 1,
-  purchasePct: 62.5,
+  materialCount: 4,
+  materialDoneCount: 1,
+  materialPct: 62.5,
 };
 
-describe('purchaseProgress', () => {
-  it('số NVL đã mua đủ trên số NVL cần mua, % theo mức đã mua về', () => {
-    expect(purchaseProgress(progress)).toEqual({ done: 1, total: 4, percent: 63 });
+describe('materialProgress', () => {
+  it('số NVL đã nhập đủ trên số NVL cần, % theo mức đã nhập', () => {
+    expect(materialProgress(progress)).toEqual({ done: 1, total: 4, percent: 63 });
   });
 
-  it('chưa mua đủ thì không hiện 100%, mua đủ hết thì 100%', () => {
-    expect(purchaseProgress({ ...progress, purchasePct: 99.8 })?.percent).toBe(99);
-    expect(purchaseProgress({ ...progress, purchaseDoneCount: 4 })?.percent).toBe(100);
+  it('chưa nhập đủ thì không hiện 100%, đủ hết thì 100%', () => {
+    expect(materialProgress({ ...progress, materialPct: 99.8 })?.percent).toBe(99);
+    expect(materialProgress({ ...progress, materialDoneCount: 4 })?.percent).toBe(100);
   });
 
-  it('đơn không có NVL phải mua thì không có tiến độ mua', () => {
-    expect(purchaseProgress({ ...progress, purchaseCount: 0 })).toBeNull();
+  it('đơn chưa khai NVL thì không có tiến độ NVL', () => {
+    expect(materialProgress({ ...progress, materialCount: 0 })).toBeNull();
   });
 });
 

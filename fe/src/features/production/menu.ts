@@ -13,12 +13,6 @@ export const productionMenu: MenuEntry[] = [
     roles: [ROLES.Accountant, ROLES.Admin],
   },
   {
-    key: 'skill-factors',
-    label: PRODUCTION_TEXT.operations.skillFactors.menu,
-    path: PRODUCTION_ROUTES.skillFactors,
-    roles: [ROLES.Admin],
-  },
-  {
     key: 'order-line-teams',
     label: PRODUCTION_TEXT.orderLineTeams.title,
     path: PRODUCTION_ROUTES.orderLineTeams,

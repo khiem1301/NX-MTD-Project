@@ -48,8 +48,17 @@ public sealed class GradeSuggestionService : IGradeSuggestionService
         var workers = await TeamWorkersAsync(teamId, ct);
         if (workers.Count == 0) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeInvalid, Messages.GradeAiNoWorkers);
 
-        var to = _clock.Today;
-        var from = to.AddDays(1 - dto.LookbackDays);
+        var existing = dto.OnlyMissing ? await LoadAsync(teamId, ct) : null;
+        if (existing is not null)
+        {
+            workers = Missing(workers, existing);
+            if (workers.Count == 0) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeInvalid, Messages.GradeAiNothingMissing);
+        }
+
+        // Tạo thêm thì dùng đúng kỳ số liệu của bản đang lưu để các dòng so được với nhau.
+        var to = existing?.PeriodTo ?? _clock.Today;
+        var from = existing?.PeriodFrom ?? to.AddDays(1 - dto.LookbackDays);
+        var days = to.DayNumber - from.DayNumber + 1;
         var metrics = await new GradeMetricsReader(_uow)
             .ReadAsync(workers.Select(w => new GradeMetricsReader.WorkerRef(w.EmployeeId, w.StartDate)).ToList(), from, to, ct);
         var grades = await RankedGradesAsync(to, ct);
@@ -60,17 +69,45 @@ public sealed class GradeSuggestionService : IGradeSuggestionService
                 MaxAbsenceRatePercent = c.MaxAbsenceRatePercent }
             : g).ToList();
         var keyed = workers.Select((w, i) => (Key: $"W{i + 1}", Worker: w)).ToList();
-        var advice = await _advisor.SuggestAsync(new GradeAdvisorRequest(dto.LookbackDays, grades,
+        var advice = await _advisor.SuggestAsync(new GradeAdvisorRequest(days, grades,
             keyed.Select(k => new GradeAdvisorWorker(k.Key, k.Worker.CurrentGradeCode, metrics[k.Worker.EmployeeId])).ToList()), ct);
         if (advice is null) return Result<GradeSuggestionDto>.Failure(ErrorCodes.GradeAiUnavailable, FailureMessage(_advisor.LastFailure));
 
         var valid = grades.Select(g => g.Code).ToHashSet();
         var items = keyed.Select(k => ToItem(k.Worker, metrics[k.Worker.EmployeeId],
             advice.FirstOrDefault(a => a.Key == k.Key && valid.Contains(a.GradeCode)))).ToList();
-        var now = _clock.Now;
-        var draft = new GradeSuggestionDto(teamId, from, to, now, now.AddHours(_options.RetentionHours), await CurrentUserNameAsync(ct), null, items);
+        var draft = existing is null
+            ? await NewDraftAsync(teamId, from, to, items, ct)
+            : await AppendAsync(teamId, existing, items, ct);
         await _store.SaveAsync(draft, ct);
         return Result<GradeSuggestionDto>.Success(await WithLiveStatusAsync(draft, ct), Messages.GradeAiGenerated);
+    }
+
+    private static List<TeamWorker> Missing(List<TeamWorker> workers, GradeSuggestionDto draft)
+    {
+        var known = draft.Items.Select(i => i.WorkerId).ToHashSet();
+        return workers.Where(w => !known.Contains(w.EmployeeId)).ToList();
+    }
+
+    private async Task<GradeSuggestionDto> NewDraftAsync(int teamId, DateOnly from, DateOnly to,
+        List<GradeSuggestionItemDto> items, CancellationToken ct)
+    {
+        var now = _clock.Now;
+        return new GradeSuggestionDto(teamId, from, to, now, now.AddHours(_options.RetentionHours),
+            await CurrentUserNameAsync(ct), null, items);
+    }
+
+    /// <summary>Đọc lại bản đang lưu sau khi AI trả lời để không đè các dòng tổ trưởng vừa sửa trong lúc chờ.</summary>
+    private async Task<GradeSuggestionDto> AppendAsync(int teamId, GradeSuggestionDto fallback,
+        List<GradeSuggestionItemDto> added, CancellationToken ct)
+    {
+        var latest = await LoadAsync(teamId, ct) ?? fallback;
+        var ids = added.Select(i => i.WorkerId).ToHashSet();
+        return latest with
+        {
+            ConfirmedAt = null,
+            Items = latest.Items.Where(i => !ids.Contains(i.WorkerId)).Concat(added).OrderBy(i => i.WorkerCode).ToList(),
+        };
     }
 
     public async Task<Result<GradeSuggestionDto>> UpdateItemAsync(int teamId, int workerId, UpdateGradeSuggestionItemDto dto, CancellationToken ct)
@@ -256,6 +293,7 @@ public sealed class GradeSuggestionService : IGradeSuggestionService
         var ranks = (await RankedGradesAsync(_clock.Today, ct, activeOnly: false)).ToDictionary(g => g.Code, g => g.Rank);
         return draft with
         {
+            MissingCount = Missing(await TeamWorkersAsync(draft.TeamId, ct), draft).Count,
             Items = draft.Items.Select(i =>
             {
                 var currentGrade = current.TryGetValue(i.WorkerId, out var grade) ? grade : i.CurrentGradeCode;

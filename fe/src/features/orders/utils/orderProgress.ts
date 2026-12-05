@@ -5,12 +5,12 @@ export type OrderProgressStage = 'cut' | 'sew' | 'qc' | 'ship';
 /** Tối đa của chặng chưa đủ toàn bộ: không hiện 100% khi chưa xong hết. */
 const MAX_PARTIAL_PERCENT = 99;
 
-/** Tiến độ mua NVL của đơn: số NVL đã mua đủ / số NVL cần mua; null = đơn không có NVL phải mua. */
-export const purchaseProgress = (p: OrderProgress) => {
-  if (p.purchaseCount <= 0) return null;
-  const done = p.purchaseDoneCount >= p.purchaseCount;
-  const percent = done ? 100 : Math.min(MAX_PARTIAL_PERCENT, Math.round(p.purchasePct));
-  return { done: p.purchaseDoneCount, total: p.purchaseCount, percent };
+/** Tiến độ NVL của đơn: số NVL đã nhập đủ (khách cấp + mua) / số NVL cần; null = đơn chưa khai NVL. */
+export const materialProgress = (p: OrderProgress) => {
+  if (p.materialCount <= 0) return null;
+  const done = p.materialDoneCount >= p.materialCount;
+  const percent = done ? 100 : Math.min(MAX_PARTIAL_PERCENT, Math.round(p.materialPct));
+  return { done: p.materialDoneCount, total: p.materialCount, percent };
 };
 
 /** Số lượng và % của từng chặng so với số đặt; chặng chưa đủ không làm tròn lên 100%. */

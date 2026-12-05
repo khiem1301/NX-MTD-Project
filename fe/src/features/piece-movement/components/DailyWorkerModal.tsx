@@ -22,6 +22,7 @@ import {
 } from '../utils/dailyBoard';
 import { dailyModalColumns, type DailyTableRow } from './dailyModalColumns';
 import { HintTip } from '@/components/common/HintTip';
+import { RequiredLabel } from '@/components/common/RequiredLabel';
 
 const TABLE_SCROLL = { x: 560, y: 'calc(100vh - 520px)' };
 
@@ -182,15 +183,17 @@ export function DailyWorkerModal({
         onRow={(r) => (r.kind === 'group' ? accordion.groupRowProps(r.groupKey, r.isOpen) : {})}
       />
       {hasDecrease && (
-        <Input.TextArea
-          rows={2}
-          maxLength={REASON_MAX_LENGTH}
-          showCount
-          style={{ marginTop: 12 }}
-          placeholder={PM_LABELS.reasonLabel}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
+        <div style={{ marginTop: 12 }}>
+          <RequiredLabel text={PM_LABELS.reasonLabel} />
+          <Input.TextArea
+            rows={2}
+            maxLength={REASON_MAX_LENGTH}
+            showCount
+            placeholder={PM_LABELS.reasonLabel}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
       )}
     </Modal>
   );

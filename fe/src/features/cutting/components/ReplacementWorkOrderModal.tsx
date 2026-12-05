@@ -10,6 +10,7 @@ import { API_DATE } from '@/utils/format';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { DataTable } from '@/components/common/DataTable';
 import { AppDatePicker } from '@/components/common/DateInputs';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 /** `presetRequestId`: mở từ nút "Xử lý ngay" của đơn cắt bù đã duyệt, chọn sẵn đơn đó. */
 type ReplacementWorkOrderModalProps = {
@@ -131,7 +132,7 @@ export function ReplacementWorkOrderModal({
         <Form.Item name="dueDate" label={LABELS.dueDate} rules={required}>
           <AppDatePicker disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
         </Form.Item>
-        <Form.Item name="note" label={LABELS.note}>
+        <Form.Item name="note" label={optionalLabel(LABELS.note)}>
           <Input.TextArea rows={2} maxLength={WORK_ORDER_LIMITS.noteMax} showCount />
         </Form.Item>
       </Form>

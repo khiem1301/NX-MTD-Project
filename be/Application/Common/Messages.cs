@@ -126,6 +126,7 @@ public static class Messages
     public const string OrderPriceAboveLimit = "Đơn giá {0} - size {1} vượt trần {2:#,0.##} đ.";
     public const string OrderLimitInvalid = "Trần nhập liệu phải là số không âm.";
     // DEV-ALL-229: mốc % xét bậc
+    public const string GradeAiNothingMissing = "Mọi công nhân trong tổ đã có trong bản gợi ý.";
     public const string GradeAiOverloaded = "AI đang quá tải. Vui lòng thử tạo lại sau vài phút.";
     public const string GradeAiQuotaExceeded = "Đã hết hạn mức gọi AI. Vui lòng thử lại sau hoặc báo quản trị kiểm tra hạn mức.";
     public const string GradeCriteriaInvalid = "Hiệu suất từ 0 đến 1000%, tỉ lệ lỗi và tỉ lệ nghỉ từ 0 đến 100%.";

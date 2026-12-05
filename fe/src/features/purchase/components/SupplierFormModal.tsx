@@ -8,6 +8,7 @@ import { PARTNER_LIMITS, partnerRules } from '@/utils/partnerRules';
 import { PURCHASE_TEXT } from '../constants';
 import { useSaveSupplier } from '../hooks/usePurchase';
 import type { SaveSupplierPayload, Supplier } from '../types';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { open: boolean; supplier: Supplier | null; onClose: () => void };
 
@@ -107,7 +108,7 @@ export function SupplierFormModal({ open, supplier, onClose }: Props) {
         </Form.Item>
         <Form.Item
           name="note"
-          label={text.note}
+          label={optionalLabel(text.note)}
           rules={[partnerRules.optional(text.note, PARTNER_LIMITS.note)]}
         >
           <Input.TextArea rows={2} maxLength={500} showCount />

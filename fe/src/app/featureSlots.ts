@@ -19,3 +19,16 @@ export const PurchaseOrderFormModalSlot = lazy(() =>
 export const KpiMismatchModalSlot = lazy(() =>
   import('@/features/kpi').then((m) => ({ default: m.MismatchDetailModal })),
 );
+
+/** Thông số hệ thống (DEV-ALL-230) — mỗi khối cấu hình là màn của một feature. */
+export const OrderLimitsSlot = lazy(() =>
+  import('@/features/orders').then((m) => ({ default: m.OrderLimitsPage })),
+);
+
+export const MealSettingsSlot = lazy(() =>
+  import('@/features/meal').then((m) => ({ default: m.MealSettingsPage })),
+);
+
+export const SkillFactorsSlot = lazy(() =>
+  import('@/features/production').then((m) => ({ default: m.SkillFactorsPage })),
+);

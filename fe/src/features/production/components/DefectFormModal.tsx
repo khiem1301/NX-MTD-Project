@@ -23,6 +23,7 @@ import type { DefectReason, DefectType, ShiftCode } from '../types';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 /** onCreated: báo phiếu vừa ghi (id + loại) để trang mở luôn form đơn cắt bù khi là hàng hủy (Scrap). */
 type Props = {
@@ -238,7 +239,17 @@ export function DefectFormModal({ open, onClose, onCreated }: Props) {
         )}
         <Form.Item
           name="reasonNote"
-          label={isQcLoss ? text.qcLossNote : isOutputError ? text.outputErrorNote : text.note}
+          label={
+            needsNote || reasonCode === 'Other'
+              ? isQcLoss
+                ? text.qcLossNote
+                : isOutputError
+                  ? text.outputErrorNote
+                  : text.note
+              : optionalLabel(
+                  isQcLoss ? text.qcLossNote : isOutputError ? text.outputErrorNote : text.note,
+                )
+          }
           rules={[
             {
               required: needsNote || reasonCode === 'Other',

@@ -43,17 +43,19 @@ public sealed class OrderProgressService : IOrderProgressService
         var one = (await BuildAsync(o => o.OrderId == orderId, ct)).FirstOrDefault();
         if (one is null) return WarehouseFailures.NotFound<OrderProgressDto>();
 
+        // Cùng nguồn với MaterialSupplyUpdater: mọi NVL cần của đơn, nhận từ khách cấp lẫn mua (phiếu nhập đã xác nhận).
         var needs = await _uow.Repository<OrderMaterial>().Query().AsNoTracking()
-            .Where(m => m.OrderId == orderId && m.PurchaseQty > 0)
-            .Select(m => new { m.OrderMaterialId, Need = m.PurchaseQty!.Value }).ToListAsync(ct);
-        var bought = (await _uow.Repository<MaterialReceiptLine>().Query().AsNoTracking()
-                .Where(l => l.MaterialReceipt.OrderId == orderId && l.MaterialReceipt.Status == ReceiptStatuses.Confirmed
-                    && l.MaterialReceipt.PurchaseOrderId != null && l.OrderMaterialId != null)
+            .Where(m => m.OrderId == orderId && m.RequiredQty > 0)
+            .Select(m => new { m.OrderMaterialId, Need = m.RequiredQty }).ToListAsync(ct);
+        var ids = needs.Select(n => n.OrderMaterialId).ToList();
+        var received = (await _uow.Repository<MaterialReceiptLine>().Query().AsNoTracking()
+                .Where(l => l.OrderMaterialId != null && ids.Contains(l.OrderMaterialId.Value)
+                    && l.MaterialReceipt.Status == ReceiptStatuses.Confirmed)
                 .Select(l => new { Id = l.OrderMaterialId!.Value, l.AcceptedQty }).ToListAsync(ct))
             .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.Sum(x => x.AcceptedQty));
-        var ratios = needs.Select(n => Math.Min(bought.GetValueOrDefault(n.OrderMaterialId) / n.Need, 1m)).ToList();
+        var ratios = needs.Select(n => Math.Min(received.GetValueOrDefault(n.OrderMaterialId) / n.Need, 1m)).ToList();
         var pct = ratios.Count == 0 ? 0m : Math.Round(100m * ratios.Average(), 1);
-        return Result<OrderProgressDto>.Success(one with { PurchaseCount = needs.Count, PurchaseDoneCount = ratios.Count(r => r >= 1m), PurchasePct = pct });
+        return Result<OrderProgressDto>.Success(one with { MaterialCount = needs.Count, MaterialDoneCount = ratios.Count(r => r >= 1m), MaterialPct = pct });
     }
 
     private async Task<List<OrderProgressDto>> BuildAsync(System.Linq.Expressions.Expression<Func<CustomerOrder, bool>> filter, CancellationToken ct)

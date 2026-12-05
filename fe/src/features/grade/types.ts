@@ -116,6 +116,8 @@ export type GradeSuggestion = {
   generatedByName: string;
   confirmedAt: string | null;
   items: GradeSuggestionItem[];
+  /** Công nhân đang trong tổ nhưng chưa có trong bản gợi ý. */
+  missingCount?: number;
 };
 
 export type UpdateSuggestionItemPayload = { proposedGradeCode: string; reason: string };

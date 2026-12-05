@@ -30,10 +30,11 @@ public sealed record GradeSuggestionItemDto(
 /// <summary>Bản gợi ý AI của một tổ, lưu tạm đến <c>ExpiresAt</c> để tổ trưởng xem lại / sửa / xác nhận.</summary>
 public sealed record GradeSuggestionDto(
     int TeamId, DateOnly PeriodFrom, DateOnly PeriodTo, DateTime GeneratedAt, DateTime ExpiresAt, string GeneratedByName,
-    DateTime? ConfirmedAt, IReadOnlyList<GradeSuggestionItemDto> Items);
+    DateTime? ConfirmedAt, IReadOnlyList<GradeSuggestionItemDto> Items, int MissingCount = 0);
 
 /// <summary>Tạo / tạo lại gợi ý: tổ trưởng chọn số ngày gần nhất lấy số liệu (công, sản lượng, lỗi).</summary>
-public sealed record GenerateGradeSuggestionDto(int LookbackDays);
+/// <param name="OnlyMissing">DEV-ALL-229: chỉ gợi ý cho công nhân chưa có trong bản đang lưu, giữ nguyên các dòng cũ và kỳ số liệu.</param>
+public sealed record GenerateGradeSuggestionDto(int LookbackDays, bool OnlyMissing = false);
 
 /// <summary>Tổ trưởng sửa bậc / lý do của một dòng gợi ý.</summary>
 public sealed record UpdateGradeSuggestionItemDto(string ProposedGradeCode, string Reason);

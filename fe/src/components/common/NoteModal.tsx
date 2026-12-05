@@ -1,6 +1,7 @@
 import { Form, Input, Modal } from 'antd';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { MESSAGES } from '@/constants/messages';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type NoteModalProps = {
   open: boolean;
@@ -62,7 +63,7 @@ export function NoteModal({
       >
         <Form.Item
           name="note"
-          label={label}
+          label={required ? label : optionalLabel(label)}
           rules={
             required
               ? [{ required: true, whitespace: true, message: MESSAGES.common.reasonRequired }]

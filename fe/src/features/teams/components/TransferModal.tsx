@@ -7,6 +7,7 @@ import { useTeamLookup } from '@/hooks/useHrLookups';
 import { toApiDate } from '@/utils/format';
 import { useTransferIn } from '../hooks/useTeams';
 import { AppDatePicker } from '@/components/common/DateInputs';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type TransferModalProps = {
   open: boolean;
@@ -83,10 +84,10 @@ export function TransferModal({ open, fromTeamId, employeeIds, onClose }: Transf
         </Form.Item>
         <Form.Item
           name="reason"
-          label={MESSAGES.hr.transferReason}
+          label={optionalLabel(MESSAGES.hr.transferReason)}
           rules={[{ max: REASON_MAX_LENGTH }]}
         >
-          <Input.TextArea rows={2} />
+          <Input.TextArea rows={2} maxLength={REASON_MAX_LENGTH} showCount />
         </Form.Item>
         <Typography.Text type="secondary">{MESSAGES.hr.transferSettleHint}</Typography.Text>
       </Form>
