@@ -47,7 +47,7 @@ public sealed record StockCardEntryDto(
 
 /// <summary>BTP tổ may theo dòng đơn (26/10): số bộ đã nhận từ kho, đã QC đạt, hàng hủy và còn trên chuyền.</summary>
 public sealed record TeamPieceHoldingDto(
-    int SewingTeamId, string TeamCode, int OrderLineId, string OrderCode, string ProductCode, string Color,
+    int SewingTeamId, string TeamCode, int OrderLineId, int OrderId, string OrderCode, string ProductCode, string Color,
     string SizeCode, int ReceivedQty, int FinishedQty, int ScrapQty, int OnLineQty);
 
 /// <summary>Bộ lọc báo cáo nhập xuất tồn tổng hợp theo đơn và kỳ.</summary>

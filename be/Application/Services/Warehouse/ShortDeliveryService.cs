@@ -48,7 +48,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
             .ToPagedAsync(q => new ShortDeliveryListItemDto(q.RequestId, q.RequestCode, q.Status, q.ShortageResolution,
                 q.MaterialReceiptId!.Value, q.MaterialReceipt!.ReceiptCode, q.MaterialReceipt.Source!,
                 q.MaterialReceipt.PurchaseOrder == null ? null : q.MaterialReceipt.PurchaseOrder.PoCode,
-                q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
+                q.OrderId, q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
                 q.ShortageResolution == ShortageResolutions.NoReplenish ? q.ResultNote : null), query, ct);
         return Result<PagedResult<ShortDeliveryListItemDto>>.Success(page);
     }
@@ -62,7 +62,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
                 q.ExpectedDeliveryCount, q.TargetDate, q.TargetDateTo,
                 ReceiptCode = q.MaterialReceipt!.ReceiptCode, Source = q.MaterialReceipt.Source!,
                 PoCode = q.MaterialReceipt.PurchaseOrder == null ? null : q.MaterialReceipt.PurchaseOrder.PoCode,
-                OrderCode = q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
+                q.OrderId, OrderCode = q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
                 Lines = q.RequestLines.OrderBy(l => l.RequestLineId).Select(l => new
                 {
                     l.RequestLineId, l.MaterialReceiptLineId, MaterialId = l.MaterialId!.Value,
@@ -76,7 +76,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
         var deliveredCount = await _deliveries.ReplenishCountAsync(requestId, ct);
         return Result<ShortDeliveryDto>.Success(new ShortDeliveryDto(head.RequestId, head.RequestCode, head.Status,
             head.ShortageResolution, head.ResultNote, head.ReceiptId!.Value, head.ReceiptCode, head.Source, head.PoCode,
-            head.OrderCode, head.CreatedAt,
+            head.OrderId, head.OrderCode, head.CreatedAt,
             head.Lines.Select(l => new ShortDeliveryLineDto(l.RequestLineId, l.MaterialReceiptLineId, l.MaterialId,
                 l.MaterialCode, l.MaterialName, l.Unit, l.Color, l.Quantity, l.ReplenishQty,
                 done.GetValueOrDefault(l.RequestLineId))).ToList(),

@@ -133,7 +133,7 @@ public sealed class StockRepository : IStockRepository
         var teams = await _context.Teams.AsNoTracking().Where(t => teamIds.Contains(t.TeamId))
             .ToDictionaryAsync(t => t.TeamId, t => t.TeamCode, ct);
         var lines = await _context.OrderLines.AsNoTracking().Where(l => lineIds.Contains(l.OrderLineId))
-            .Select(l => new { l.OrderLineId, l.Order.OrderCode, l.ProductVariant.Product.ProductCode, l.ProductVariant.ProductColor.Color, l.ProductVariant.SizeCode })
+            .Select(l => new { l.OrderLineId, l.OrderId, l.Order.OrderCode, l.ProductVariant.Product.ProductCode, l.ProductVariant.ProductColor.Color, l.ProductVariant.SizeCode })
             .ToDictionaryAsync(l => l.OrderLineId, ct);
 
         return received
@@ -143,7 +143,7 @@ public sealed class StockRepository : IStockRepository
                 var qty = (int)r.Qty;
                 var done = finished.Where(f => f.SewingTeamId == r.TeamId && f.OrderLineId == r.OrderLineId).Sum(f => f.Qty);
                 var lost = scrap.Where(f => f.SewingTeamId == r.TeamId && f.OrderLineId == r.OrderLineId).Sum(f => f.Qty);
-                return new TeamPieceHoldingDto(r.TeamId, teams.GetValueOrDefault(r.TeamId, "?"), r.OrderLineId, l.OrderCode,
+                return new TeamPieceHoldingDto(r.TeamId, teams.GetValueOrDefault(r.TeamId, "?"), r.OrderLineId, l.OrderId, l.OrderCode,
                     l.ProductCode, l.Color, l.SizeCode, qty, done, lost, Math.Max(0, qty - done - lost));
             })
             .OrderBy(x => x.TeamCode).ThenBy(x => x.OrderCode).ThenBy(x => x.ProductCode).ThenBy(x => x.Color).ThenBy(x => x.SizeCode)

@@ -45,8 +45,9 @@ public sealed class CutHandoverService : ICutHandoverService
                         || h.WorkOrder.WorkOrderCode.Contains(keyword) || h.WorkOrder.Order.OrderCode.Contains(keyword))
             .OrderByDescending(h => h.CutHandoverId)
             .ToPagedAsync(h => new CutHandoverListItemDto(h.CutHandoverId, h.HandoverCode, h.WorkOrderId,
-                h.WorkOrder.WorkOrderCode, h.WorkOrder.Order.OrderCode, h.WorkOrder.CuttingTeamId, h.WorkOrder.CuttingTeam.TeamCode,
-                h.HandedAt, h.Status, h.ConfirmedByNavigation == null ? null : h.ConfirmedByNavigation.FullName,
+                h.WorkOrder.WorkOrderCode, h.WorkOrder.OrderId, h.WorkOrder.Order.OrderCode, h.WorkOrder.CuttingTeamId,
+                h.WorkOrder.CuttingTeam.TeamCode, h.HandedAt, h.Status,
+                h.ConfirmedByNavigation == null ? null : h.ConfirmedByNavigation.FullName,
                 h.ConfirmedAt, h.CutHandoverLines.Sum(l => l.HandedQty)), query, ct);
         return Result<PagedResult<CutHandoverListItemDto>>.Success(page);
     }

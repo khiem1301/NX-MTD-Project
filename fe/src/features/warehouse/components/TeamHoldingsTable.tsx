@@ -6,10 +6,15 @@ import { LABELS } from '../constants';
 import { useTeamHoldings } from '../hooks/useInventory';
 import type { TeamPieceHolding } from '../types';
 import { DataTable } from '@/components/common/DataTable';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const columns: TableColumnsType<TeamPieceHolding> = [
   { title: LABELS.team, dataIndex: 'teamCode' },
-  { title: LABELS.order, dataIndex: 'orderCode' },
+  {
+    title: LABELS.order,
+    dataIndex: 'orderCode',
+    render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+  },
   { title: LABELS.product, dataIndex: 'productCode' },
   { title: LABELS.garmentColor, dataIndex: 'color' },
   { title: LABELS.sizeCode, dataIndex: 'sizeCode' },

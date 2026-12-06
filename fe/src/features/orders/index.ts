@@ -1,4 +1,5 @@
 export { CustomersPage } from './pages/CustomersPage';
+export { OrderDetailModal } from './components/OrderDetailModal';
 export { OrderDetailPage } from './pages/OrderDetailPage';
 export { OrderFormPage } from './pages/OrderFormPage';
 export { OrderLimitsPage } from './pages/OrderLimitsPage';

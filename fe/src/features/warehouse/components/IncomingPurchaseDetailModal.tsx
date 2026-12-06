@@ -7,6 +7,7 @@ import { formatDeliveryDates } from '@/utils/expectedDelivery';
 import { INCOMING_TEXT, PO_GOODS_STATUS_LABEL } from '../constants';
 import type { IncomingSupplierMaterial } from '../types';
 import type { PurchaseOrderGroup } from '../utils/groupByPurchaseOrder';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = INCOMING_TEXT;
 
@@ -41,7 +42,11 @@ export function IncomingPurchaseDetailModal({ order, onClose }: IncomingPurchase
         <>
           <DetailDescriptions>
             <Descriptions.Item label={text.order}>
-              {order.orderCode ?? text.stockPurchase}
+              {order.orderCode ? (
+                <OrderCodeLink orderId={order.orderId} code={order.orderCode} />
+              ) : (
+                text.stockPurchase
+              )}
             </Descriptions.Item>
             <Descriptions.Item label={text.supplier}>{order.supplierName ?? '—'}</Descriptions.Item>
             <Descriptions.Item label={text.goodsStatus}>

@@ -14,6 +14,7 @@ import { useConfirmIssue, useDownloadIssue, useIssue, useRejectIssue } from '../
 import type { ConfirmIssuePayload } from '../types';
 import { IssueLinesTable } from './IssueLinesTable';
 import { DetailModal, DetailDescriptions } from '@/components/common/DetailModal';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type IssueDetailModalProps = { issueId: number | undefined; onClose: () => void };
 
@@ -91,7 +92,8 @@ export function IssueDetailModal({ issueId, onClose }: IssueDetailModalProps) {
             <Descriptions.Item label={LABELS.status}>
               <StatusTag status={i.status} labels={ISSUE_STATUS_LABEL} />
             </Descriptions.Item>
-            <Descriptions.Item label={LABELS.order}>{i.orderCode}</Descriptions.Item>
+            <Descriptions.Item label={LABELS.order}><OrderCodeLink orderId={i.orderId} code={i.orderCode} />
+            </Descriptions.Item>
             <Descriptions.Item label={LABELS.workOrder}>{i.workOrderCode ?? '—'}</Descriptions.Item>
             <Descriptions.Item label={LABELS.receivingTeam}>
               {i.receivingTeamCode}

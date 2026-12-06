@@ -60,7 +60,7 @@ public sealed class SupplierService : ISupplierService
         var page = await _uow.Repository<PurchaseOrder>().Query().AsNoTracking()
             .Where(p => p.SupplierId == supplierId)
             .OrderByDescending(p => p.PurchaseOrderId)
-            .ToPagedAsync(p => new SupplierPurchaseOrderDto(p.PurchaseOrderId, p.PoCode,
+            .ToPagedAsync(p => new SupplierPurchaseOrderDto(p.PurchaseOrderId, p.PoCode, p.OrderId,
                 p.Order == null ? null : p.Order.OrderCode, p.OrderDate, p.GoodsStatus, p.PaymentStatus,
                 p.PurchaseOrderLines.OrderBy(l => l.PurchaseOrderLineId).Select(l => new SupplierPurchaseLineDto(
                     l.PurchaseOrderLineId,
