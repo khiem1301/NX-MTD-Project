@@ -271,6 +271,13 @@ public static class WarehouseMessages
     public const string ReplenishRoundShortTitle = "Giao bù chưa đủ";
     public const string NotifyReplenishTitle = "Chờ nhận hàng giao bù";
     public const string NotifyReplenishBody = "Quản đốc chọn giao bù cho {0} ({1} lần, {2}), lập phiếu bổ sung khi hàng về.";
+    public const string NotifyShortageReplenishTitle = "Thiếu NVL: chọn giao bù";
+    public const string NotifyShortageReplenishBody = "{0} được chốt giao bù ({1} lần, {2}).";
+    public const string NotifyShortageClosedTitle = "Thiếu NVL: chốt không bù";
+    public const string NotifyShortageClosedBody = "Đơn mua {0} ({1}): chốt không bù {2}.";
+    public const string NotifyShortageCustomerClosedTitle = "Khách không cấp bù NVL: cần mua thêm";
+    public const string NotifyShortageCustomerClosedBody = "Đơn {0} ({1}): khách không cấp bù, xưởng cần mua thêm: {2}.";
+    public const string ShortageMoreItems = "và {0} NVL khác";
     public const string DeliveryWindowSingle = "{0:dd/MM/yyyy}";
     public const string DeliveryWindowRange = "{0:dd/MM/yyyy} – {1:dd/MM/yyyy}";
     public const string ReplenishCompletedNote = "Đã nhận đủ hàng bù.";
