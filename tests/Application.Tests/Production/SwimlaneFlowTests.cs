@@ -30,7 +30,7 @@ public class SwimlaneFlowTests : ProductionTestBase
         SetupQueryable(_issues); SetupQueryable(_orders); SetupQueryable(_workOrders);
         SetupQueryable(new List<OrderLine>()); SetupQueryable(new List<Operation>()); SetupQueryable(new List<OperationAssignment>());
         SetupQueryable(_handovers); SetupQueryable(_handoverLines); SetupQueryable(_lays);
-        SetupQueryable(new List<MaterialIssueLine>()); SetupQueryable(new List<MaterialReturnLine>()); SetupQueryable(new List<Material>());
+        SetupQueryable(new List<MaterialIssueLine>()); SetupQueryable(new List<MaterialReturnLine>()); SetupQueryable(new List<Material>()); SetupQueryable(new List<CuttingLayFabric>());
         Uow.SaveChangesAsync().Returns(Task.FromResult(1));
         _stock.PostAsync(Arg.Any<IReadOnlyList<StockMovement>>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
     }

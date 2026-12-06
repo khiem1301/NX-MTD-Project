@@ -277,6 +277,9 @@
 | DEV-ALL-229 | 04/12/2026 | AI | UC50, `SystemSetting` | AI gợi ý bậc theo mốc % do Admin đặt, không so với trung bình tổ | Mở |
 | DEV-ALL-230 | 05/12/2026 | AI | Màn cấu hình của Admin | Gộp trần nhập liệu, giờ chốt suất ăn, hệ số TGQĐ vào màn "Thông số hệ thống" | Mở |
 | DEV-ALL-231 | 05/12/2026 | AI | UC09 | Đơn giá CMT khi tạo / sửa đơn hàng phải lớn hơn 0 | Mở |
+| DEV-ALL-232 | 05/12/2026 | AI | UC09, đơn mua NVL | Form tạo đơn mua hiện đơn vị, số đơn cần, số còn cần mua; điền sẵn NVL còn phải mua | Mở |
+| DEV-ALL-233 | 05/12/2026 | AI | UC08 / UC39 | Chốt giao bù hoặc không bù NVL thiếu thì báo Quản đốc và Admin | Mở |
+| DEV-ALL-234 | 05/12/2026 | AI | UC40, UC51 | Vải "thực dùng" của lệnh cắt = tổng số mét nhập ở bàn cắt | Mở |
 
 ---
 
@@ -4142,3 +4145,34 @@
   - [ ] Report-3: UC09
   - [ ] Report 5.1 / 5.2: biên đơn giá 0
 - **Trạng thái:** Mở
+
+### DEV-ALL-232 · Tạo đơn mua NVL: chỉ NVL còn cần mua
+
+- **Code cũ:** điền sẵn mọi NVL có số phải mua > 0, kể cả đã đặt đủ.
+- **Code làm:** còn cần mua = số phải mua − số đang đặt trên đơn mua (bỏ đơn mua bị từ chối / chuyển khách cấp và phần chốt không bù). Điền sẵn các NVL còn > 0 với đúng số đó; NVL đã đặt đủ (ghi "đã đặt đủ") vẫn chọn thêm được từ danh sách; thêm cột đơn vị, đơn cần, còn cần mua. `OrderMaterialDto.toBuyQty` mới. Nhập số mua vượt số còn cần thì cảnh báo ngay dưới ô nhưng vẫn cho lưu. Không đổi schema.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn tạo đơn mua NVL
+- **Trạng thái:** Mở
+
+### DEV-ALL-233 · Thông báo khi xử lý thiếu NVL
+
+- **Code cũ:** chọn giao bù chỉ báo Thủ kho; chốt không bù không báo riêng.
+- **Code làm:** cả hai lựa chọn gửi thông báo cho mọi Quản đốc và Admin; Thủ kho vẫn được báo khi giao bù. Chốt không bù nêu đơn mua / đơn hàng và NVL còn thiếu (tối đa 5 loại); phiếu khách cấp dùng tiêu đề "Khách không cấp bù NVL: cần mua thêm".
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC08 / UC39 (thông báo)
+- **Trạng thái:** Mở
+
+### DEV-ALL-234 · Vải thực dùng lấy theo bàn cắt
+
+- **Code cũ:** thực dùng = vải tổ đã nhận − đã trả kho.
+- **Code làm:** thực dùng = tổng số mét tổ cắt nhập khi tạo bàn cắt của lệnh (chi tiết lệnh cắt và thông báo lệnh hoàn thành), thống nhất với tab NVL của đơn. Bàn cũ chưa có số mét không cộng được.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Quản đốc, tổ cắt.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC40 / UC51
+- **Trạng thái:** Mở
+

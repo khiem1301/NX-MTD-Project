@@ -65,28 +65,27 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
     if (!orderMaterials.data) return;
     form.setFieldsValue({
       lines: orderMaterials.data
-        .filter((om) => (om.purchaseQty ?? 0) > 0)
+        .filter((om) => om.toBuyQty > 0)
         .map<PurchaseOrderLineValues>((om) => ({
           material: om.materialId,
-          orderedQty: om.purchaseQty ?? 0,
+          orderedQty: om.toBuyQty,
           unitPrice: 0,
         })),
     });
   }, [linked, orderMaterials.data, form]);
 
   // Đơn hàng không bắt buộc mua hết NVL: dòng nào chưa mua thì xóa, cần lại thì chọn thêm từ NVL của đơn.
+  // DEV-ALL-232: điền sẵn NVL còn cần mua; NVL đã đặt đủ vẫn chọn lại được để mua thêm.
   const buyable = (orderMaterials.data ?? []).filter((om) => (om.purchaseQty ?? 0) > 0);
   const addable = buyable.filter((om) => !(lines ?? []).some((l) => l.material === om.materialId));
   const nothingToBuy =
-    linked &&
-    orderMaterials.data !== undefined &&
-    !orderMaterials.data.some((om) => (om.purchaseQty ?? 0) > 0);
+    linked && orderMaterials.data !== undefined && !buyable.some((om) => om.toBuyQty > 0);
   const required = [{ required: true, message: MESSAGES.common.required }];
 
   return (
     <Modal
       open={open}
-      width={MODAL_WIDTH.lg}
+      width={linked ? MODAL_WIDTH.xl : MODAL_WIDTH.lg}
       title={LABELS.stockPurchase}
       okText={MESSAGES.common.save}
       cancelText={MESSAGES.common.cancel}
@@ -147,6 +146,7 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
                   key={field.key}
                   name={field.name}
                   linked={linked}
+                  info={buyable.find((om) => om.materialId === lines?.[field.name]?.material)}
                   canRemove={fields.length > 1}
                   onRemove={() => remove(field.name)}
                 />
@@ -160,14 +160,14 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
                     style={{ width: 380 }}
                     options={addable.map((om) => ({
                       value: om.materialId,
-                      label: `${om.materialCode} - ${om.materialName}`,
+                      label: `${om.materialCode} - ${om.materialName}${om.toBuyQty > 0 ? '' : ` (${LABELS.fullyOrdered})`}`,
                     }))}
                     onChange={(materialId: number) => {
                       const om = addable.find((x) => x.materialId === materialId);
                       if (om)
                         add({
                           material: om.materialId,
-                          orderedQty: om.purchaseQty ?? 1,
+                          orderedQty: om.toBuyQty || 1,
                           unitPrice: 0,
                         });
                     }}

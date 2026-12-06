@@ -21,6 +21,7 @@ public class WorkOrderFinishCuttingTests : ProductionTestBase
     private readonly List<MaterialReturnLine> _returnLines = [];
     private readonly List<MaterialReturn> _returns = [];
     private readonly List<ProductComponentMaterial> _norms = [];
+    private readonly List<CuttingLayFabric> _layFabrics = [];
     private readonly WorkOrder _wo;
 
     public WorkOrderFinishCuttingTests()
@@ -29,6 +30,7 @@ public class WorkOrderFinishCuttingTests : ProductionTestBase
         SetupQueryable(_issueLines); SetupQueryable(_returnLines); SetupQueryable(_returns); SetupQueryable(_norms);
         SetupQueryable(new List<Material> { _fabric });
         SetupQueryable(new List<CuttingLay>());
+        SetupQueryable(_layFabrics);
         Uow.SaveChangesAsync().Returns(Task.FromResult(1));
         _wo = new WorkOrder
         {
@@ -134,7 +136,9 @@ public class WorkOrderFinishCuttingTests : ProductionTestBase
         Cut(100); Handover(HandoverStatuses.Confirmed, 100, 100);
         Norm();
         var issue = IssueReceived(120);             // nhận 120 m
-        Return(issue, 15, HandoverStatuses.Confirmed);   // trả 15 m → dùng 105 m
+        // DEV-ALL-234: thực dùng lấy theo số mét nhập ở bàn cắt.
+        _layFabrics.Add(new CuttingLayFabric { MaterialId = 100, UsedM = 105, CuttingLay = new CuttingLay { WorkOrderId = 7 } });
+        Return(issue, 15, HandoverStatuses.Confirmed);   // trả 15 m
         Return(issue, 40, HandoverStatuses.Pending);     // phiếu trả chưa xác nhận không tính
 
         var completed = await new WorkOrderCompletion(Uow, new FabricPlanner(Uow), Notifier, Clock).CompleteIfFullyReceivedAsync(7, default);
