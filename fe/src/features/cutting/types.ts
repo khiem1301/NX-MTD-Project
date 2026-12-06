@@ -156,6 +156,7 @@ export type CutHandoverListItem = {
   handoverCode: string;
   workOrderId: number;
   workOrderCode: string;
+  orderId: number;
   orderCode: string;
   cuttingTeamId: number;
   cuttingTeamCode: string;

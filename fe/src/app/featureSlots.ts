@@ -32,3 +32,8 @@ export const MealSettingsSlot = lazy(() =>
 export const SkillFactorsSlot = lazy(() =>
   import('@/features/production').then((m) => ({ default: m.SkillFactorsPage })),
 );
+
+/** Mã đơn bấm được (OrderCodeLink) — mở nhanh chi tiết đơn của feature đơn hàng ngay trên màn đang xem. */
+export const OrderDetailModalSlot = lazy(() =>
+  import('@/features/orders').then((m) => ({ default: m.OrderDetailModal })),
+);

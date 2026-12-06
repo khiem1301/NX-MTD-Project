@@ -63,7 +63,7 @@ public sealed record ShortDeliveryLineDto(
 
 public sealed record ShortDeliveryListItemDto(
     int RequestId, string RequestCode, string Status, string? Resolution, int ReceiptId, string ReceiptCode,
-    string Source, string? PoCode, string? OrderCode, DateTime CreatedAt, string? NoReplenishReason);
+    string Source, string? PoCode, int? OrderId, string? OrderCode, DateTime CreatedAt, string? NoReplenishReason);
 
 /// <param name="ExpectedDeliveryCount">Tổng số lần giao bù dự kiến (cộng dồn qua các lần Quản đốc chọn giao bù).</param>
 /// <param name="ReplenishDeliveryCount">Số lần đã giao bù (phiếu bổ sung đã xác nhận).</param>
@@ -71,7 +71,7 @@ public sealed record ShortDeliveryListItemDto(
 /// <param name="ExpectedDeliveryDateTo">Giao bù từ 2 lần: ngày đến.</param>
 public sealed record ShortDeliveryDto(
     int RequestId, string RequestCode, string Status, string? Resolution, string? ResultNote, int ReceiptId,
-    string ReceiptCode, string Source, string? PoCode, string? OrderCode, DateTime CreatedAt,
+    string ReceiptCode, string Source, string? PoCode, int? OrderId, string? OrderCode, DateTime CreatedAt,
     IReadOnlyList<ShortDeliveryLineDto> Lines, short? ExpectedDeliveryCount = null, int ReplenishDeliveryCount = 0,
     DateOnly? ExpectedDeliveryDate = null, DateOnly? ExpectedDeliveryDateTo = null,
     IReadOnlyList<DateOnly>? ExpectedDeliveryDates = null);

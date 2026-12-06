@@ -21,6 +21,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; status?: string };
 
@@ -50,7 +51,11 @@ export function WorkOrderListPage() {
       title: LABELS.workOrderCode,
       dataIndex: 'workOrderCode',
     },
-    { title: LABELS.order, dataIndex: 'orderCode' },
+    {
+      title: LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: LABELS.product, dataIndex: 'productCode' },
     { title: LABELS.cuttingTeam, dataIndex: 'cuttingTeamCode' },
     { title: LABELS.totalPlannedQty, dataIndex: 'totalPlannedQty', align: 'right' },

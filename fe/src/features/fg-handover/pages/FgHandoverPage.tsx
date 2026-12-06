@@ -19,6 +19,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; status?: string };
 
@@ -39,7 +40,11 @@ export function FgHandoverPage() {
       title: FG_LABELS.code,
       dataIndex: 'handoverCode',
     },
-    { title: FG_LABELS.order, dataIndex: 'orderCode' },
+    {
+      title: FG_LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: FG_LABELS.product, dataIndex: 'productCode' },
     { title: FG_LABELS.inspector, dataIndex: 'inspectorName' },
     { title: FG_LABELS.totalHandedQty, dataIndex: 'totalHandedQty', align: 'right' },

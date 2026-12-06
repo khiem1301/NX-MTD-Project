@@ -14,6 +14,7 @@ import { OrderLineTeamSelect } from '../components/OrderLineTeamSelect';
 import { PRODUCTION_TEXT, SEWING_TEAM_TYPE } from '../constants';
 import { useOrderLineTeams } from '../hooks/useOrderLineTeams';
 import type { OrderLineTeamRow } from '../types';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = PRODUCTION_TEXT.orderLineTeams;
 /** Bề rộng tối thiểu của bảng: màn hẹp hơn thì cuộn ngang, ô chọn tổ không bị cắt. */
@@ -36,7 +37,11 @@ export function OrderLineTeamsPage() {
   };
 
   const columns: ColumnsType<OrderLineTeamRow> = [
-    { title: text.columns.order, dataIndex: 'orderCode' },
+    {
+      title: text.columns.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     {
       title: text.columns.dueDate,
       dataIndex: 'dueDate',

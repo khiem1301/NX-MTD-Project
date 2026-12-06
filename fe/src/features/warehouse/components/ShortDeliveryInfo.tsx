@@ -5,6 +5,7 @@ import { fill, formatDateTime } from '@/utils/format';
 import { formatDeliveryDates } from '@/utils/expectedDelivery';
 import { LABELS, SHORTAGE_RESOLUTION_LABEL, SHORTAGE_STATUS_LABEL } from '../constants';
 import type { ShortDelivery } from '../types';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 /** Thông tin chung của yêu cầu giao thiếu NVL: phiếu nhập, trạng thái, đơn, hướng xử lý, ngày gửi, ghi chú kết quả. */
 export function ShortDeliveryInfo({ detail: d }: { detail: ShortDelivery }) {
@@ -14,7 +15,7 @@ export function ShortDeliveryInfo({ detail: d }: { detail: ShortDelivery }) {
       <Descriptions.Item label={LABELS.status}>
         <StatusTag status={d.status} labels={SHORTAGE_STATUS_LABEL} />
       </Descriptions.Item>
-      <Descriptions.Item label={LABELS.order}>{d.orderCode ?? '—'}</Descriptions.Item>
+      <Descriptions.Item label={LABELS.order}><OrderCodeLink orderId={d.orderId} code={d.orderCode} /></Descriptions.Item>
       <Descriptions.Item label={LABELS.purchaseOrder}>{d.poCode ?? '—'}</Descriptions.Item>
       <Descriptions.Item label={LABELS.shortageResolution}>
         {d.resolution ? (

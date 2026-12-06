@@ -9,6 +9,7 @@ import { formatCurrency, formatDate } from '@/utils/format';
 import { GOODS_STATUS_LABEL, PAYMENT_STATUS_LABEL, PURCHASE_TEXT } from '../constants';
 import type { PurchaseOrderListItem } from '../types';
 import { DataTable } from '@/components/common/DataTable';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Props = {
   data: Paginated<PurchaseOrderListItem> | undefined;
@@ -29,7 +30,8 @@ export function PurchaseOrderTable({ data, loading, pagination, onOpen }: Props)
     {
       title: text.order,
       dataIndex: 'orderCode',
-      render: (value: string | null) => value ?? <Tag>{text.stock}</Tag>,
+      render: (value: string | null, r) =>
+        value ? <OrderCodeLink orderId={r.orderId} code={value} /> : <Tag>{text.stock}</Tag>,
     },
     {
       title: text.supplier,

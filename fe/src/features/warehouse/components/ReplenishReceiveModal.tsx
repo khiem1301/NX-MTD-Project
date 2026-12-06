@@ -17,6 +17,7 @@ import {
 } from '../utils/supplementaryPayload';
 import { shortDeliveryColumns } from './shortDeliveryColumns';
 import { optionalLabel } from '@/utils/optionalLabel';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type ReplenishReceiveModalProps = {
   requestId: number | undefined;
@@ -81,7 +82,7 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
           <DetailDescriptions style={{ marginBottom: 16 }}>
             <Descriptions.Item label={LABELS.receiptCode}>{d.receiptCode}</Descriptions.Item>
             <Descriptions.Item label={LABELS.purchaseOrder}>{d.poCode ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={LABELS.order}>{d.orderCode ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label={LABELS.order}><OrderCodeLink orderId={d.orderId} code={d.orderCode} /></Descriptions.Item>
             {!!d.expectedDeliveryCount && (
               <Descriptions.Item label={LABELS.replenishPlan}>
                 {fill(
