@@ -39,6 +39,7 @@ public sealed class AccountingReportService : IAccountingReportService
         var (start, end) = ComputePeriodDateRange(periodMonth);
         var rows = await _repo.GetTimesheetRowsAsync(start, end, ct);
         var production = await _repo.GetProductionTotalsAsync(start, end, ct);
+        var gradeAmounts = await _repo.GetGradeAmountsAsync(end, ct);
 
         var byEmployee = rows
             .GroupBy(r => (r.EmployeeId, r.EmployeeCode, r.FullName, r.TeamCode, r.GradeCode))
@@ -53,7 +54,8 @@ public sealed class AccountingReportService : IAccountingReportService
                     RegularWorkdays: g.Where(x => !x.IsSunday).Sum(x => x.WorkdayValue),
                     SundayWorkdays: g.Where(x => x.IsSunday).Sum(x => x.WorkdayValue),
                     TotalWorkdays: g.Sum(x => x.WorkdayValue),
-                    DefectQty: own?.DefectQty ?? 0, Operations: operations);
+                    DefectQty: own?.DefectQty ?? 0, Operations: operations,
+                    GradeAmount: g.Key.GradeCode is { } grade && gradeAmounts.TryGetValue(grade, out var amount) ? amount : null);
             })
             .OrderBy(r => r.EmployeeCode)
             .ToList();

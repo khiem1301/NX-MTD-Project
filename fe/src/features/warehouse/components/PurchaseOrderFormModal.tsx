@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import dayjs from 'dayjs';
-import { Alert, Button, Form, Input, Modal, Select, Typography } from 'antd';
+import { Alert, Button, Col, Form, Input, Modal, Row, Select, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { OrderSelect } from '@/components/common/OrderSelect';
 import { MESSAGES } from '@/constants/messages';
@@ -15,6 +15,7 @@ import {
   type PurchaseOrderLineValues,
 } from '../utils/purchaseOrderForm';
 import { PurchaseOrderLineRow } from './PurchaseOrderLineRow';
+import { PurchaseLineHeader } from './purchaseLineGrid';
 import { useConfirmPurchaseOrder } from '../hooks/useConfirmPurchaseOrder';
 import { usePurchaseBudgetWarning } from '../hooks/usePurchaseBudgetWarning';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
@@ -102,18 +103,31 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
         onFinish={handleFinish}
         disabled={create.isPending}
       >
-        <Form.Item name="supplierId" label={LABELS.supplier} rules={required}>
-          <Select
-            showSearch
-            optionFilterProp="label"
-            loading={suppliers.isLoading}
-            style={{ width: 380 }}
-            options={(suppliers.data ?? []).map((s) => ({
-              value: s.supplierId,
-              label: s.supplierName,
-            }))}
-          />
-        </Form.Item>
+        <Row gutter={16}>
+          <Col xs={24} sm={12}>
+            <Form.Item name="supplierId" label={LABELS.supplier} rules={required}>
+              <Select
+                showSearch
+                optionFilterProp="label"
+                loading={suppliers.isLoading}
+                style={{ width: '100%' }}
+                options={(suppliers.data ?? []).map((s) => ({
+                  value: s.supplierId,
+                  label: s.supplierName,
+                }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item
+              name="orderId"
+              label={LABELS.purchaseOrderOrder}
+              tooltip={LABELS.purchaseOrderOrderHint}
+            >
+              <OrderSelect allowClear placeholder={LABELS.stockPurchaseTag} width="100%" />
+            </Form.Item>
+          </Col>
+        </Row>
         {suppliers.isSuccess && suppliers.data.length === 0 && (
           <Alert
             type="warning"
@@ -122,13 +136,6 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
             style={{ marginBottom: 12 }}
           />
         )}
-        <Form.Item
-          name="orderId"
-          label={LABELS.purchaseOrderOrder}
-          extra={LABELS.purchaseOrderOrderHint}
-        >
-          <OrderSelect allowClear placeholder={LABELS.stockPurchaseTag} width={380} />
-        </Form.Item>
         <PurchaseOrderTimingFields />
         {nothingToBuy && (
           <Alert
@@ -140,52 +147,59 @@ export function PurchaseOrderFormModal({ open, onClose }: PurchaseOrderFormModal
         )}
         <Form.List name="lines">
           {(fields, { add, remove }) => (
-            <>
-              {fields.map((field) => (
-                <PurchaseOrderLineRow
-                  key={field.key}
-                  name={field.name}
-                  linked={linked}
-                  info={buyable.find((om) => om.materialId === lines?.[field.name]?.material)}
-                  canRemove={fields.length > 1}
-                  onRemove={() => remove(field.name)}
-                />
-              ))}
-              <div style={{ marginTop: 4 }}>
-                {linked ? (
-                  <Select
-                    placeholder={LABELS.addOrderMaterial}
-                    value={null}
-                    disabled={addable.length === 0}
-                    style={{ width: 380 }}
-                    options={addable.map((om) => ({
-                      value: om.materialId,
-                      label: `${om.materialCode} - ${om.materialName}${om.toBuyQty > 0 ? '' : ` (${LABELS.fullyOrdered})`}`,
-                    }))}
-                    onChange={(materialId: number) => {
-                      const om = addable.find((x) => x.materialId === materialId);
-                      if (om)
-                        add({
-                          material: om.materialId,
-                          orderedQty: om.toBuyQty || 1,
-                          unitPrice: 0,
-                        });
-                    }}
+            <div style={{ overflowX: 'auto' }}>
+              <div style={{ minWidth: linked ? 990 : 720 }}>
+                <PurchaseLineHeader linked={linked} />
+                {fields.map((field) => (
+                  <PurchaseOrderLineRow
+                    key={field.key}
+                    name={field.name}
+                    linked={linked}
+                    info={buyable.find((om) => om.materialId === lines?.[field.name]?.material)}
+                    canRemove={fields.length > 1}
+                    onRemove={() => remove(field.name)}
                   />
-                ) : (
-                  <Button
-                    type="dashed"
-                    icon={<PlusOutlined />}
-                    onClick={() => add(EMPTY_PURCHASE_LINE)}
-                  >
-                    {LABELS.addLine}
-                  </Button>
-                )}
+                ))}
+                <div style={{ marginTop: 4 }}>
+                  {linked ? (
+                    <Select
+                      placeholder={LABELS.addOrderMaterial}
+                      value={null}
+                      disabled={addable.length === 0}
+                      style={{ width: 380, maxWidth: '100%' }}
+                      options={addable.map((om) => ({
+                        value: om.materialId,
+                        label: `${om.materialCode} - ${om.materialName}${om.toBuyQty > 0 ? '' : ` (${LABELS.fullyOrdered})`}`,
+                      }))}
+                      onChange={(materialId: number) => {
+                        const om = addable.find((x) => x.materialId === materialId);
+                        if (om)
+                          add({
+                            material: om.materialId,
+                            orderedQty: om.toBuyQty || 1,
+                            unitPrice: 0,
+                          });
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      type="dashed"
+                      icon={<PlusOutlined />}
+                      onClick={() => add(EMPTY_PURCHASE_LINE)}
+                    >
+                      {LABELS.addLine}
+                    </Button>
+                  )}
+                </div>
               </div>
-            </>
+            </div>
           )}
         </Form.List>
-        <Typography.Paragraph strong style={{ marginTop: 16 }} data-testid="purchase-order-total">
+        <Typography.Paragraph
+          strong
+          style={{ marginTop: 16, textAlign: 'right', fontSize: 16 }}
+          data-testid="purchase-order-total"
+        >
           {`${LABELS.purchaseOrderTotal}: ${formatCurrency(purchaseOrderTotal(lines))}`}
         </Typography.Paragraph>
         {isOverBudget && <Alert type="warning" showIcon message={LABELS.overBudgetTitle} />}

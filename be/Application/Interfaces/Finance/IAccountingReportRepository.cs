@@ -24,6 +24,10 @@ public interface IAccountingReportRepository
     Task<IReadOnlyDictionary<int, EmployeeProduction>> GetProductionTotalsAsync(
         DateOnly fromDate, DateOnly toDate, CancellationToken ct);
 
+    /// <summary>Giá bậc thợ theo tháng (GradeLevel.MonthlyAmount) của từng mã bậc: dòng có ngày hiệu lực mới nhất không sau <paramref name="asOfDate"/>.
+    /// Mã bậc chưa có dòng giá nào thì không có trong kết quả.</summary>
+    Task<IReadOnlyDictionary<string, decimal>> GetGradeAmountsAsync(DateOnly asOfDate, CancellationToken ct);
+
     // ---------- 2. Suất ăn + đối soát bếp ----------
 
     /// <summary>Số ngày có dữ liệu suất ăn, tổng TotalMeals, tổng TotalAmount trong khoảng ngày.</summary>
