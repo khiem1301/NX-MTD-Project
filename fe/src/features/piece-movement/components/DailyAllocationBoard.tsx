@@ -18,6 +18,7 @@ import {
   type DailyState,
   type DailyWorker,
 } from '../utils/dailyBoard';
+import { BtpHandoutProgress } from './BtpHandoutProgress';
 import { dailyBoardColumns } from './dailyBoardColumns';
 import { DailyBoardFilters, DailyWorkerFilters } from './DailyBoardFilters';
 import './dailyBoard.css';
@@ -42,7 +43,7 @@ export function DailyAllocationBoard({ canEdit }: { canEdit: boolean }) {
   const orderLines = useOrderLineLookup(orderId ?? null);
   const disabledWorkDate = useWorkDateRange(orderId);
   const daily = useDailyBoard(apiDate, orderId, orderLineId);
-  // Công đoạn để thêm ngoài phân công: chỉ cần khi đã chọn dòng đơn.
+  // Công đoạn để thêm ngoài phân công và tiến độ giao BTP: chỉ cần khi đã chọn dòng đơn.
   const board = useBoard(orderLineId === undefined ? undefined : orderId);
   const members = useTeamMemberLookup(user?.teamId ?? null);
 
@@ -98,6 +99,8 @@ export function DailyAllocationBoard({ canEdit }: { canEdit: boolean }) {
         )
       ) : (
         <>
+          <QueryError error={board.error} onRetry={() => void board.refetch()} />
+          {board.isSuccess && <BtpHandoutProgress operations={operations} isToday={isToday} />}
           <DailyWorkerFilters
             workers={workers}
             keyword={keyword}

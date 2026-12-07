@@ -182,8 +182,9 @@ export function DailyWorkerModal({
         locale={accordion.keyword.trim() ? { emptyText: PM_LABELS.noMatchOperation } : undefined}
         onRow={(r) => (r.kind === 'group' ? accordion.groupRowProps(r.groupKey, r.isOpen) : {})}
       />
+      {/* Chừa chỗ cho bộ đếm ký tự (antd đặt dưới ô, không chiếm chỗ) để không đè lên nút Hủy / Lưu. */}
       {hasDecrease && (
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 12, marginBottom: 24 }}>
           <RequiredLabel text={PM_LABELS.reasonLabel} />
           <Input.TextArea
             rows={2}

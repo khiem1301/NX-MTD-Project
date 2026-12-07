@@ -1,12 +1,13 @@
 import { InputNumber, Typography } from 'antd';
-import { exceedsLimit, overLimitText } from '@/utils/qtyLimit';
+import { exceedsLimit } from '@/utils/qtyLimit';
+import { fill, formatQty } from '@/utils/format';
 import { MESSAGES } from '@/constants/messages';
 import { formatPriceInput, formatPriceTyping, parsePriceInput } from '../utils/priceInput';
 
 type CmtPriceInputProps = {
   value: number | null;
   onChange: (value: number | null) => void;
-  /** DEV-ALL-228: trần đơn giá Admin đặt; vượt thì viền đỏ và báo ngay dưới ô. */
+  /** DEV-ALL-228: trần đơn giá Admin đặt; vượt thì viền vàng và cảnh báo ngay dưới ô, vẫn lưu được. */
   limit?: number;
 };
 
@@ -18,7 +19,7 @@ export function CmtPriceInput({ value, onChange, limit }: CmtPriceInputProps) {
   const isOver = exceedsLimit(value, limit);
   const field = (
     <InputNumber<number>
-      status={isOver ? 'error' : undefined}
+      status={isOver ? 'warning' : undefined}
       controls={false}
       suffix="₫"
       placeholder={MESSAGES.orders.unitPriceExample}
@@ -39,8 +40,8 @@ export function CmtPriceInput({ value, onChange, limit }: CmtPriceInputProps) {
     <>
       {field}
       {isOver && (
-        <Typography.Text type="danger" style={{ display: 'block', fontSize: 12 }}>
-          {overLimitText(limit)}
+        <Typography.Text type="warning" style={{ display: 'block', fontSize: 12 }}>
+          {fill(MESSAGES.orders.overMaxPrice, formatQty(limit))}
         </Typography.Text>
       )}
     </>

@@ -1,4 +1,5 @@
 import { Button, Card, Form, InputNumber, Skeleton } from 'antd';
+import { FORM_HINT_BELOW_CLASS } from '@/components/common/formHint';
 import { PageCard } from '@/components/common/PageCard';
 import { QueryError } from '@/components/common/QueryError';
 import { MESSAGES } from '@/constants/messages';
@@ -33,7 +34,13 @@ export function OrderLimitsPage() {
             }
           >
             {FIELDS.map((field) => (
-              <Form.Item key={field} name={field} label={text[field]} extra={text.emptyHint}>
+              <Form.Item
+                key={field}
+                name={field}
+                label={text[field]}
+                extra={field === 'maxUnitPrice' ? text.priceHint : text.emptyHint}
+                className={FORM_HINT_BELOW_CLASS}
+              >
                 <InputNumber<number>
                   min={0}
                   precision={field === 'maxQtyPerSize' ? 0 : 2}

@@ -364,12 +364,16 @@ export const MESSAGES = {
     unitPrice: 'Đơn giá CMT',
     materialBudgetPercent: '% tiền mua NVL',
     laborBudgetPercent: '% tiền trả công',
+    budgetTotalOver:
+      'Tổng % mua NVL và % trả công đang là {0}%, phải nhỏ hơn 100% để công ty có lãi.',
+    overMaxPrice: 'Đang vượt quá {0}.',
     budgetPercentRequired: 'Vui lòng nhập tỷ lệ.',
     limits: {
       title: 'Trần nhập liệu đơn hàng',
       maxQtyPerSize: 'Số lượng tối đa mỗi size',
       maxUnitPrice: 'Đơn giá tối đa của mã hàng (đ)',
       emptyHint: 'Để trống nếu không giới hạn.',
+      priceHint: 'Đơn giá vượt mức này chỉ cảnh báo, vẫn lưu được. Để trống nếu không cảnh báo.',
       save: 'Lưu',
       saved: 'Đã lưu trần nhập liệu.',
     },
@@ -443,7 +447,7 @@ export const MESSAGES = {
     confirmStartProduction: 'Chuyển đơn hàng sang sản xuất?',
     productionStarted: 'Đã chuyển đơn hàng sang sản xuất.',
     stopOrder: 'Dừng đơn hàng',
-    cancelReason: 'Lý do hủy (không bắt buộc)',
+    cancelReason: 'Lý do hủy (bắt buộc)',
     stopReason: 'Lý do dừng',
     gridTab: 'Màu × size',
     operationState: {

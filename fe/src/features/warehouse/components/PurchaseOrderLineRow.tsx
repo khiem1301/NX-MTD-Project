@@ -1,4 +1,5 @@
 import { MoneyInput } from '@/components/common/MoneyInput';
+import { FORM_HINT_BELOW_CLASS } from '@/components/common/formHint';
 import { Button, Form, Input, Typography } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { MESSAGES } from '@/constants/messages';
@@ -63,6 +64,7 @@ export function PurchaseOrderLineRow({
         name={[name, 'orderedQty']}
         rules={required}
         style={noMargin}
+        className={FORM_HINT_BELOW_CLASS}
         extra={
           isOver && (
             <Typography.Text type="warning" style={{ fontSize: 12 }}>

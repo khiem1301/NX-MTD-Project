@@ -27,6 +27,9 @@ public sealed record FgTeamHandoverableLineDto(int OrderId, string OrderCode, in
 /// <summary>DEV-ALL-183: kết quả bàn giao toàn bộ thành phẩm của tổ: mỗi đơn + mã hàng một phiếu.</summary>
 public sealed record FgHandoverAllResultDto(int HandoverCount, int TotalQty, IReadOnlyList<string> HandoverCodes);
 
+/// <summary>Các dòng đơn QA/QC chọn bàn giao; null = toàn bộ. Số lượng mỗi dòng do máy chủ tính.</summary>
+public sealed record CreateAllFgHandoverDto(IReadOnlyList<int>? OrderLineIds);
+
 public sealed record CreateFgHandoverDto(int OrderId, int ProductId, IReadOnlyList<CreateHandoverLineDto> Lines);
 
 public sealed record ConfirmFgHandoverLineDto(int FgHandoverLineId, int ConfirmedQty, string? DiscrepancyReason);
