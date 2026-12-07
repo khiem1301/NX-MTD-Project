@@ -64,6 +64,17 @@ public sealed class AccountingReportRepository : IAccountingReportRepository
                 defects.GetValueOrDefault(id)));
     }
 
+    public async Task<IReadOnlyDictionary<string, decimal>> GetGradeAmountsAsync(DateOnly asOfDate, CancellationToken ct)
+    {
+        var levels = await _context.GradeLevels.AsNoTracking()
+            .Where(g => g.EffectiveDate <= asOfDate)
+            .Select(g => new { g.GradeCode, g.EffectiveDate, g.GradeLevelId, g.MonthlyAmount })
+            .ToListAsync(ct);
+        return levels.GroupBy(g => g.GradeCode).ToDictionary(
+            g => g.Key,
+            g => g.OrderByDescending(x => x.EffectiveDate).ThenByDescending(x => x.GradeLevelId).First().MonthlyAmount);
+    }
+
     // ---------- 2. Suất ăn + đối soát bếp ----------
 
     public async Task<(int DaysWithData, int TotalMeals, decimal TotalAmount)> GetMealTotalsAsync(

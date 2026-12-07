@@ -50,7 +50,7 @@ export function MaterialFreeSelect({ value, onChange, disabled }: MaterialFreeSe
       options={options}
       optionFilterProp="label"
       loading={materials.isLoading}
-      style={{ width: 340 }}
+      style={{ width: '100%' }}
     />
   );
 }

@@ -10,14 +10,14 @@ public sealed class ClosedXmlAccountingReportWriter : IAccountingReportExcelWrit
 {
     private static readonly string[] WorkdayHeaders =
     {
-        "Mã NV", "Họ tên", "Bậc thợ", "Công ngày thường", "Công Chủ nhật", "Tổng công", "Số lượng lỗi",
+        "Mã NV", "Họ tên", "Bậc thợ", "Giá bậc thợ", "Công ngày thường", "Công Chủ nhật", "Tổng công", "Số lượng lỗi",
         "Công đoạn", "Sản lượng", "Đơn giá", "Thành tiền", "Tổng tiền",
     };
 
     private const string WholeMoneyFormat = "#,##0";
     private const string CentMoneyFormat = "#,##0.00";
-    private const int EmployeeColumns = 7;
-    private const int TotalAmountColumn = 12;
+    private const int EmployeeColumns = 8;
+    private const int TotalAmountColumn = 13;
     private const string SheetPrefix = "Cong ";
     private const string NoTeamName = "KhongTo";
     private const int MaxSheetNameLength = 31;
@@ -97,19 +97,20 @@ public sealed class ClosedXmlAccountingReportWriter : IAccountingReportExcelWrit
         {
             var op = row.Operations[i];
             var r = first + i;
-            sheet.Cell(r, 8).Value = $"{op.OperationCode} - {op.OperationName}";
-            sheet.Cell(r, 9).Value = op.OutputQty;
-            SetMoney(sheet.Cell(r, 10), op.UnitRate);
-            SetMoney(sheet.Cell(r, 11), op.Amount);
+            sheet.Cell(r, 9).Value = $"{op.OperationCode} - {op.OperationName}";
+            sheet.Cell(r, 10).Value = op.OutputQty;
+            SetMoney(sheet.Cell(r, 11), op.UnitRate);
+            SetMoney(sheet.Cell(r, 12), op.Amount);
         }
 
         sheet.Cell(first, 1).Value = row.EmployeeCode;
         sheet.Cell(first, 2).Value = row.FullName;
         sheet.Cell(first, 3).Value = row.GradeCode ?? "";
-        sheet.Cell(first, 4).Value = row.RegularWorkdays;
-        sheet.Cell(first, 5).Value = row.SundayWorkdays;
-        sheet.Cell(first, 6).Value = row.TotalWorkdays;
-        sheet.Cell(first, 7).Value = row.DefectQty;
+        if (row.GradeAmount.HasValue) SetMoney(sheet.Cell(first, 4), row.GradeAmount.Value);
+        sheet.Cell(first, 5).Value = row.RegularWorkdays;
+        sheet.Cell(first, 6).Value = row.SundayWorkdays;
+        sheet.Cell(first, 7).Value = row.TotalWorkdays;
+        sheet.Cell(first, 8).Value = row.DefectQty;
         SetMoney(sheet.Cell(first, TotalAmountColumn), row.OutputAmount);
         foreach (var column in Enumerable.Range(1, EmployeeColumns).Append(TotalAmountColumn))
         {
@@ -124,13 +125,13 @@ public sealed class ClosedXmlAccountingReportWriter : IAccountingReportExcelWrit
     private static void WriteTotalRow(IXLWorksheet sheet, int r, IReadOnlyList<WorkdayOvertimeRowDto> rows)
     {
         sheet.Cell(r, 1).Value = "Tổng cộng";
-        sheet.Cell(r, 4).Value = rows.Sum(x => x.RegularWorkdays);
-        sheet.Cell(r, 5).Value = rows.Sum(x => x.SundayWorkdays);
-        sheet.Cell(r, 6).Value = rows.Sum(x => x.TotalWorkdays);
-        sheet.Cell(r, 7).Value = rows.Sum(x => x.DefectQty);
-        sheet.Cell(r, 9).Value = rows.Sum(x => x.OutputQty);
+        sheet.Cell(r, 5).Value = rows.Sum(x => x.RegularWorkdays);
+        sheet.Cell(r, 6).Value = rows.Sum(x => x.SundayWorkdays);
+        sheet.Cell(r, 7).Value = rows.Sum(x => x.TotalWorkdays);
+        sheet.Cell(r, 8).Value = rows.Sum(x => x.DefectQty);
+        sheet.Cell(r, 10).Value = rows.Sum(x => x.OutputQty);
         var total = rows.Sum(x => x.OutputAmount);
-        SetMoney(sheet.Cell(r, 11), total);
+        SetMoney(sheet.Cell(r, 12), total);
         SetMoney(sheet.Cell(r, TotalAmountColumn), total);
         sheet.Row(r).Style.Font.Bold = true;
     }
