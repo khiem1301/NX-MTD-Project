@@ -123,8 +123,8 @@ public static class Messages
     public const string OrderBudgetPercentInvalid = "Tỷ lệ phải từ 0 đến 100%.";
     // DEV-ALL-228: trần nhập liệu
     public const string OrderQtyAboveLimit = "Số lượng {0} - size {1} vượt trần {2:#,0} sản phẩm.";
-    public const string OrderPriceAboveLimit = "Đơn giá {0} - size {1} vượt trần {2:#,0.##} đ.";
     public const string OrderLimitInvalid = "Trần nhập liệu phải là số không âm.";
+    public const string OrderBudgetTotalInvalid = "Tổng % mua NVL và % trả công phải nhỏ hơn 100% để công ty có lãi.";
     // DEV-ALL-229: mốc % xét bậc
     public const string GradeAiNothingMissing = "Mọi công nhân trong tổ đã có trong bản gợi ý.";
     public const string GradeAiOverloaded = "AI đang quá tải. Vui lòng thử tạo lại sau vài phút.";

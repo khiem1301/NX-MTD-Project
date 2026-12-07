@@ -145,7 +145,7 @@ public class FgHandoverServiceTests
 
         (await Service().GetTeamHandoverableAsync(TeamId, default)).Data.Should().BeEmpty();
         (await Service().GetTeamHandoverableAsync(null, default)).Kind.Should().Be(ResultKind.Forbidden);
-        (await Service().CreateAllForTeamAsync(null, Inspector, default)).Kind.Should().Be(ResultKind.Forbidden);
+        (await Service().CreateAllForTeamAsync(null, Inspector, null, default)).Kind.Should().Be(ResultKind.Forbidden);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class FgHandoverServiceTests
         Handover(HandoverStatuses.Confirmed, (101, 30));
         var added = CaptureAdds();
 
-        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, default);
+        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, null, default);
 
         result.IsSuccess.Should().BeTrue();
         result.Data!.HandoverCount.Should().Be(2);
@@ -179,10 +179,35 @@ public class FgHandoverServiceTests
         TeamQc(101, TeamId, 100);
         Handover(HandoverStatuses.Pending, (101, 100));
 
-        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, default);
+        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, null, default);
 
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().Contain("chờ bàn giao");
+    }
+
+    [Fact]
+    public async Task Handover_all_with_selected_lines_hands_over_only_those()
+    {
+        TeamQc(101, TeamId, 100);
+        TeamQc(102, TeamId, 60);
+        var added = CaptureAdds();
+
+        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, [102], default);
+
+        result.Data!.TotalQty.Should().Be(60);
+        added.Single().FgHandoverLines.Select(l => (l.OrderLineId, l.HandedQty)).Should().Equal((102, 60));
+    }
+
+    [Fact]
+    public async Task Handover_all_with_empty_selection_is_refused()
+    {
+        TeamQc(101, TeamId, 100);
+        var added = CaptureAdds();
+
+        var result = await Service().CreateAllForTeamAsync(TeamId, Inspector, [], default);
+
+        result.IsSuccess.Should().BeFalse();
+        added.Should().BeEmpty();
     }
 
     // ---------- Số còn được bàn giao ----------

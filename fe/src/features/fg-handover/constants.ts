@@ -39,14 +39,19 @@ export const FG_LABELS = {
   cancel: 'Rút phiếu',
   nothingToHand: 'Tổ chưa có thành phẩm đạt QC nào còn chờ bàn giao.',
   teamHint:
-    'Bàn giao toàn bộ thành phẩm đã đạt QC của tổ mình vào kho. Mỗi đơn + mã hàng một phiếu; Thủ kho đếm và nhận từng phiếu.',
+    'Bàn giao thành phẩm đã đạt QC của tổ mình vào kho; bỏ dòng chưa muốn giao. Mỗi đơn + mã hàng một phiếu; Thủ kho đếm và nhận từng phiếu.',
   summary: '{0} phiếu · {1} sản phẩm',
+  removeLine: 'Bỏ dòng này',
+  restoreLines: 'Khôi phục {0} dòng đã bỏ',
+  allRemoved: 'Bạn đã bỏ hết các dòng. Khôi phục để bàn giao.',
 } as const;
 
 export const FG_MESSAGES = {
   createdAll: 'Đã lập {0} phiếu bàn giao ({1} sản phẩm), chờ Thủ kho nhận.',
   confirmCreate:
     'Bàn giao toàn bộ thành phẩm của tổ vào kho? Số giao được giữ cho các phiếu đến khi kho nhận hoặc từ chối.',
+  confirmCreateSelected:
+    'Bàn giao {0} dòng đã chọn vào kho? Số giao được giữ cho các phiếu đến khi kho nhận hoặc từ chối.',
   confirmReceive: 'Xác nhận nhận thành phẩm vào kho theo số đếm?',
   received: 'Đã nhận thành phẩm vào kho.',
   rejected: 'Đã từ chối phiếu bàn giao thành phẩm.',

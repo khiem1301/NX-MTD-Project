@@ -98,6 +98,9 @@ public abstract class OrderInputValidatorBase<T> : AbstractValidator<T> where T 
             .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
         RuleFor(x => x.LaborBudgetPercent).NotNull().WithMessage(Messages.Required("tỷ lệ tiền trả công"))
             .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
+        RuleFor(x => x.LaborBudgetPercent)
+            .Must((x, labor) => (x.MaterialBudgetPercent ?? 0) + (labor ?? 0) < 100)
+            .WithMessage(Messages.OrderBudgetTotalInvalid);
         RuleFor(x => x.Lines).NotEmpty().WithMessage("Vui lòng nhập ít nhất một dòng màu × size.");
         RuleForEach(x => x.Lines).SetValidator(new OrderLineInputValidator());
         RuleFor(x => x.Lines).Custom((list, ctx) =>
