@@ -28,9 +28,9 @@ const errorsOf = (block: ProductBlock, locked = false) =>
   validateBlocks([block], locked)[block.key];
 
 describe('validateBlocks', () => {
-  it('khối đủ thông tin thì không lỗi, đơn giá 0 vẫn hợp lệ', () => {
+  it('khối đủ thông tin thì không lỗi, đơn giá 0 thì báo lỗi', () => {
     expect(validateBlocks([valid], false)).toEqual({});
-    expect(validateBlocks([{ ...valid, cmtUnitPrice: 0 }], false)).toEqual({});
+    expect(errorsOf({ ...valid, cmtUnitPrice: 0 })?.price).toBe('Đơn giá CMT phải lớn hơn 0.');
   });
 
   it('bỏ qua khối trống hoàn toàn', () => {
@@ -49,12 +49,11 @@ describe('validateBlocks', () => {
     expect(errorsOf({ ...valid, cmtUnitPrice: 12.34 })).toBeUndefined();
   });
 
-  it('đơn giá: đúng biên thì qua, âm hoặc vượt biên thì lỗi', () => {
-    expect(errorsOf({ ...valid, cmtUnitPrice: 0 })).toBeUndefined();
+  it('đơn giá: đúng biên thì qua, bằng 0, âm hoặc vượt biên thì lỗi', () => {
     expect(errorsOf({ ...valid, cmtUnitPrice: 0.01 })).toBeUndefined();
     expect(errorsOf({ ...valid, cmtUnitPrice: 99_999_999.99 })).toBeUndefined();
     expect(errorsOf({ ...valid, cmtUnitPrice: 100_000_000 })).toBeUndefined();
-    expect(errorsOf({ ...valid, cmtUnitPrice: -0.01 })?.price).toBe('Đơn giá CMT không được âm.');
+    expect(errorsOf({ ...valid, cmtUnitPrice: -0.01 })?.price).toBe('Đơn giá CMT phải lớn hơn 0.');
   });
 
   it.each([1, 1_000_000])('số lượng %d nằm trong biên thì qua', (qty) => {

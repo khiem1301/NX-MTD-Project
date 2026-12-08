@@ -119,6 +119,12 @@ export const PM_LABELS = {
   noBoard: 'Đơn này chưa có màu - size nào được chia cho tổ nên chưa có việc để giao.',
   pastDayReadOnly: 'Ngày đã qua: chỉ xem, không giao hay sửa được nữa.',
   noWorkers: 'Không có công nhân phù hợp.',
+  btpDone: 'Đã giao hết BTP cho cả {0} công đoạn.',
+  btpProgress: 'Đã giao hết BTP: {0}/{1} công đoạn',
+  btpRemaining: 'Còn chưa giao:',
+  btpRemainingItem: '{0}: còn {1}',
+  btpAsOfNow: '(tính đến hiện tại)',
+  btpNone: 'Tổ chưa nhận BTP của màu - size này nên chưa có gì để giao.',
   lineSizeSeparator: '-',
   // DEV-ALL-126: xác nhận hàng loạt.
   confirmSelected: 'Xác nhận các phiếu đã chọn ({0})',

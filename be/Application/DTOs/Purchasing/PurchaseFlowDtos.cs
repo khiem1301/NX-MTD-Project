@@ -21,7 +21,7 @@ public sealed record SupplierQuery : PageQuery
 
 /// <summary>DEV-ALL-227: một đơn mua đã đặt với nhà cung cấp, kèm NVL và trạng thái.</summary>
 public sealed record SupplierPurchaseOrderDto(
-    int PurchaseOrderId, string PoCode, string? OrderCode, DateOnly? OrderDate, string GoodsStatus, string PaymentStatus,
+    int PurchaseOrderId, string PoCode, int? OrderId, string? OrderCode, DateOnly? OrderDate, string GoodsStatus, string PaymentStatus,
     IReadOnlyList<SupplierPurchaseLineDto> Lines);
 
 public sealed record SupplierPurchaseLineDto(

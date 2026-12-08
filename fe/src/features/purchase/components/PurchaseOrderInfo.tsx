@@ -4,6 +4,7 @@ import { fill, formatCurrency, formatDate } from '@/utils/format';
 import { formatDeliveryDates } from '@/utils/expectedDelivery';
 import { GOODS_STATUS_LABEL, PAYMENT_STATUS_LABEL, PURCHASE_TEXT } from '../constants';
 import type { PurchaseOrderDetail } from '../types';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = PURCHASE_TEXT.detail;
 
@@ -12,7 +13,11 @@ export function PurchaseOrderInfo({ order: data }: { order: PurchaseOrderDetail 
   return (
     <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
       <Descriptions.Item label={PURCHASE_TEXT.columns.order}>
-        {data.orderCode ?? PURCHASE_TEXT.columns.stock}
+        {data.orderCode ? (
+          <OrderCodeLink orderId={data.orderId} code={data.orderCode} />
+        ) : (
+          PURCHASE_TEXT.columns.stock
+        )}
       </Descriptions.Item>
       <Descriptions.Item label={PURCHASE_TEXT.columns.supplier}>
         {data.supplierName ?? '—'}

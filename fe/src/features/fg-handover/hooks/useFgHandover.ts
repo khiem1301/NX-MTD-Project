@@ -42,7 +42,9 @@ export const useTeamHandoverable = (enabled: boolean) =>
   });
 
 export const useHandoverAll = () =>
-  useApiMutation(() => fgHandoverApi.handoverAll(), { invalidate: AFFECTED });
+  useApiMutation((orderLineIds: number[]) => fgHandoverApi.handoverAll(orderLineIds), {
+    invalidate: AFFECTED,
+  });
 
 export const useCancelFgHandover = () =>
   useApiMutation((id: number) => fgHandoverApi.cancel(id), {

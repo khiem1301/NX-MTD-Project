@@ -4,7 +4,7 @@ namespace NX_MTD.Application.DTOs;
 
 /// <summary>Phiếu trả NVL / phế phẩm / BTP của tổ cắt, tổ may (DEV-ALL-112). OrderCode / WorkOrderCode có khi phiếu gắn đơn / lệnh cắt.</summary>
 public sealed record MaterialReturnListItemDto(
-    int MaterialReturnId, string ReturnCode, string WarehouseType, int TeamId, string TeamCode, string? OrderCode,
+    int MaterialReturnId, string ReturnCode, string WarehouseType, int TeamId, string TeamCode, int? OrderId, string? OrderCode,
     string? WorkOrderCode, string Status, DateTime CreatedAt, string? ConfirmedByName, DateTime? ConfirmedAt,
     decimal TotalReturnedQty);
 

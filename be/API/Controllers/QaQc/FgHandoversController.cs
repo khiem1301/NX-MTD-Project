@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NX_MTD.API.Common;
 using NX_MTD.Application.DTOs;
 using NX_MTD.Application.Interfaces;
@@ -37,10 +38,11 @@ public sealed class FgHandoversController : QaQcBaseController
     public async Task<IActionResult> GetTeamHandoverable(CancellationToken ct) =>
         this.ToResponse(await _handovers.GetTeamHandoverableAsync(SewingTeamId, ct));
 
-    /// <summary>DEV-ALL-183: bàn giao toàn bộ thành phẩm còn lại của tổ vào kho (mỗi đơn + mã hàng một phiếu).</summary>
+    /// <summary>DEV-ALL-183: bàn giao thành phẩm còn lại của tổ vào kho (mỗi đơn + mã hàng một phiếu); không gửi body = toàn bộ.</summary>
     [HttpPost("handover-all")]
-    public async Task<IActionResult> CreateAll(CancellationToken ct) =>
-        this.ToResponse(await _handovers.CreateAllForTeamAsync(SewingTeamId, _user.EmployeeId, ct));
+    public async Task<IActionResult> CreateAll(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateAllFgHandoverDto? dto, CancellationToken ct) =>
+        this.ToResponse(await _handovers.CreateAllForTeamAsync(SewingTeamId, _user.EmployeeId, dto?.OrderLineIds, ct));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateFgHandoverDto dto, CancellationToken ct) =>

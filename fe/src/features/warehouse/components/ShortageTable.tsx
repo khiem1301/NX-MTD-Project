@@ -19,6 +19,7 @@ import type { ShortDeliveryListItem } from '../types';
 import { ReplenishReceiveModal } from './ReplenishReceiveModal';
 import { ShortDeliveryModal } from './ShortDeliveryModal';
 import { HintTip } from '@/components/common/HintTip';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = INCOMING_TEXT;
 
@@ -46,7 +47,8 @@ export function ShortageTable({ rows, loading, pagination, emptyText }: Shortage
     {
       title: text.order,
       dataIndex: 'orderCode',
-      render: (v: string | null) => v ?? text.stockPurchase,
+      render: (v: string | null, r) =>
+        v ? <OrderCodeLink orderId={r.orderId} code={v} /> : text.stockPurchase,
     },
     {
       title: LABELS.receiptSource,

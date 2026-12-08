@@ -54,9 +54,9 @@ jest.mock('../hooks/useOrders', () => ({
       issuedToSewingQty: 4,
       finishedQty: 2,
       deliveredQty: 1,
-      purchaseCount: 5,
-      purchaseDoneCount: 3,
-      purchasePct: 70,
+      materialCount: 5,
+      materialDoneCount: 3,
+      materialPct: 70,
     },
   }),
 }));
@@ -104,7 +104,7 @@ describe('OrderOverviewPage', () => {
 
     expect(screen.getByText(MESSAGES.orders.operationState.Unapproved)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.orders.progressTitle)).toBeInTheDocument();
-    expect(screen.getByText(fill(MESSAGES.orders.progressPurchase, 3, 5))).toBeInTheDocument();
+    expect(screen.getByText(fill(MESSAGES.orders.progressMaterial, 3, 5))).toBeInTheDocument();
     expect(screen.getByText(`${MESSAGES.orders.progressStages.cut}: 6 / 10`)).toBeInTheDocument();
     expect(screen.getByText(`${MESSAGES.orders.progressStages.ship}: 1 / 10`)).toBeInTheDocument();
   });

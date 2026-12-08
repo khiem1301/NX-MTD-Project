@@ -42,7 +42,7 @@ export const MESSAGES = {
     view: 'Xem',
     search: 'Tìm theo mã, tên...',
     reason: 'Lý do',
-    addNote: '+ Thêm ghi chú',
+    optionalLabel: '{0} (không bắt buộc)',
     reasonRequired: 'Vui lòng nhập lý do.', // MSG01
     required: 'Vui lòng nhập thông tin này.', // MSG01
     overMaxQty: 'Không được vượt quá {0}.',
@@ -285,6 +285,23 @@ export const MESSAGES = {
     history: 'Lịch sử',
     all: 'Tất cả',
   },
+  gradeCriteria: {
+    hint: 'AI gợi ý bậc cao nhất mà thợ đạt mọi mốc. Để trống nếu không đặt mốc.',
+    grade: 'Bậc',
+    minEfficiencyPercent: 'Hiệu suất tối thiểu',
+    maxDefectRatePercent: 'Tỉ lệ lỗi tối đa',
+    maxAbsenceRatePercent: 'Tỉ lệ nghỉ tối đa',
+    save: 'Lưu mốc %',
+    saved: 'Đã lưu mốc xét bậc.',
+    warnings: {
+      tooHigh: 'Cao bất thường (thường không quá {0}%).',
+      tooLow: 'Thấp bất thường (thường từ {0}%).',
+      stricter: 'Khắt khe hơn bậc {0}.',
+    },
+  },
+  systemSettings: {
+    title: 'Thông số hệ thống',
+  },
   orders: {
     productsTitle: 'Mã hàng',
     customersTitle: 'Khách hàng',
@@ -347,12 +364,16 @@ export const MESSAGES = {
     unitPrice: 'Đơn giá CMT',
     materialBudgetPercent: '% tiền mua NVL',
     laborBudgetPercent: '% tiền trả công',
+    budgetTotalOver:
+      'Tổng % mua NVL và % trả công đang là {0}%, phải nhỏ hơn 100% để công ty có lãi.',
+    overMaxPrice: 'Đang vượt quá {0}.',
     budgetPercentRequired: 'Vui lòng nhập tỷ lệ.',
     limits: {
       title: 'Trần nhập liệu đơn hàng',
       maxQtyPerSize: 'Số lượng tối đa mỗi size',
       maxUnitPrice: 'Đơn giá tối đa của mã hàng (đ)',
       emptyHint: 'Để trống nếu không giới hạn.',
+      priceHint: 'Đơn giá vượt mức này chỉ cảnh báo, vẫn lưu được. Để trống nếu không cảnh báo.',
       save: 'Lưu',
       saved: 'Đã lưu trần nhập liệu.',
     },
@@ -393,7 +414,7 @@ export const MESSAGES = {
       dueBeforeReceived: 'Ngày giao phải sau hoặc bằng ngày nhận.',
       productRequired: 'Vui lòng chọn mã hàng.',
       priceRequired: 'Vui lòng nhập đơn giá CMT.',
-      priceMin: 'Đơn giá CMT không được âm.',
+      priceMin: 'Đơn giá CMT phải lớn hơn 0.',
       priceMax: 'Đơn giá CMT tối đa 100.000.000 ₫.',
       priceDecimals: 'Đơn giá CMT tối đa 2 số lẻ.',
       blockEmpty: 'Vui lòng nhập ít nhất một màu có số lượng.',
@@ -426,7 +447,7 @@ export const MESSAGES = {
     confirmStartProduction: 'Chuyển đơn hàng sang sản xuất?',
     productionStarted: 'Đã chuyển đơn hàng sang sản xuất.',
     stopOrder: 'Dừng đơn hàng',
-    cancelReason: 'Lý do hủy (không bắt buộc)',
+    cancelReason: 'Lý do hủy (bắt buộc)',
     stopReason: 'Lý do dừng',
     gridTab: 'Màu × size',
     operationState: {
@@ -435,7 +456,7 @@ export const MESSAGES = {
       Approved: 'Đã duyệt đơn giá',
     },
     progressTitle: 'Tiến độ đơn hàng',
-    progressPurchase: 'Mua NVL: {0} / {1} loại đủ',
+    progressMaterial: 'Tiến độ NVL: {0} / {1} loại đủ',
     progressStages: {
       cut: 'Cắt',
       sew: 'Vào may',

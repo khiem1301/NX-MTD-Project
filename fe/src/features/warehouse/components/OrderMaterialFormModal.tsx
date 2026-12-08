@@ -12,6 +12,7 @@ import { CustomerPlanNotice } from './CustomerPlanNotice';
 import { MaterialFormModal } from './MaterialFormModal';
 import { OrderMaterialQtyFields } from './OrderMaterialQtyFields';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type OrderMaterialFormModalProps = {
   open: boolean;
@@ -100,7 +101,7 @@ export function OrderMaterialFormModal({
         <OrderMaterialQtyFields />
         <Form.Item
           name="note"
-          label={LABELS.note}
+          label={optionalLabel(LABELS.note)}
           rules={[
             {
               validator: async (_rule, value?: string) => {

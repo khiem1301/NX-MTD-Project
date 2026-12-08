@@ -36,7 +36,7 @@ public sealed record CuttingLayQuery : PageQuery
 }
 
 public sealed record CutHandoverListItemDto(
-    int CutHandoverId, string HandoverCode, int WorkOrderId, string WorkOrderCode, string OrderCode, int CuttingTeamId,
+    int CutHandoverId, string HandoverCode, int WorkOrderId, string WorkOrderCode, int OrderId, string OrderCode, int CuttingTeamId,
     string CuttingTeamCode, DateTime HandedAt, string Status, string? ConfirmedByName, DateTime? ConfirmedAt,
     int TotalHandedQty);
 

@@ -1,6 +1,6 @@
 # NX-MTD – Mô tả cơ sở dữ liệu
 
-Tài liệu mô tả database **NXMTD** (SQL Server) theo script `NX-MTD_Database.sql` **bản 22/11/2026**. Phần chi tiết cột của từng bảng được sinh trực tiếp từ script nên khớp với DDL; phần tổng quan và luồng nghiệp vụ tóm tắt cách các bảng nối với nhau.
+Tài liệu mô tả database **NXMTD** (SQL Server) theo script `NX-MTD_Database.sql` **bản 03/12/2026**. Phần chi tiết cột của từng bảng được sinh trực tiếp từ script nên khớp với DDL; phần tổng quan và luồng nghiệp vụ tóm tắt cách các bảng nối với nhau.
 
 | Hạng mục | Số lượng |
 |---|---|
@@ -281,7 +281,7 @@ Mỗi nhân viên thuộc một vai trò và (tùy chọn) một tổ; mỗi nh�
 | `Username` | VARCHAR(50) |  | UNIQUE (`UQ_Account_Username`) | tên đăng nhập, sinh từ họ tên (dữ liệu mẫu = `EmployeeCode`) |
 | `PasswordHash` | NVARCHAR(500) |  |  | chỉ lưu hash (ASP.NET Identity / BCrypt) |
 | `IsTemporaryPassword` | BIT |  | Mặc định `1` |  |
-| `SecurityStamp` | UNIQUEIDENTIFIER |  |  | đổi khi đổi/đặt lại mật khẩu → đăng xuất phiên khác |
+| `SecurityStamp` | UNIQUEIDENTIFIER |  | Mặc định `(newid())` | đổi khi đổi/đặt lại mật khẩu → đăng xuất phiên khác |
 | `Status` | VARCHAR(20) |  | Mặc định `'ACTIVE'` |  |
 | `LockedAt` | DATETIME2(0) | ✓ |  |  |
 | `LockReason` | NVARCHAR(300) | ✓ |  |  |
@@ -617,7 +617,7 @@ Dữ liệu gốc của sản xuất. Ba bảng `ProductVariant`, `ProductCompon
 | `ProductComponentId` | INT |  | FK ghép → `ProductComponent` |  |
 | `MaterialId` | INT |  | FK → `Material.MaterialId` |  |
 | `SpecNote` | NVARCHAR(200) | ✓ |  | ghi chú quy cách khác |
-| `Status` | VARCHAR(20) |  | `'ACTIVE'` | ACTIVE / DISCONTINUED: dòng đã có chứng từ dùng thì ẩn thay vì xóa (DEV-ALL-135) |
+| `Status` | VARCHAR(20) |  | Mặc định `'ACTIVE'` | ACTIVE / DISCONTINUED: dòng đã có chứng từ dùng thì ẩn thay vì xóa (DEV-ALL-135) |
 
 **Ràng buộc & index**
 
@@ -648,6 +648,8 @@ Dữ liệu gốc của sản xuất. Ba bảng `ProductVariant`, `ProductCompon
 | `FinalAmountSetAt` | DATETIME2(0) | ✓ |  | lúc nhập giá trị chốt lần đầu; sửa được trong 24 giờ kể từ lúc này (DEV-ALL-185) |
 | `DeliveryAddress` | NVARCHAR(500) |  | Mặc định `N''` | địa chỉ giao hàng của đơn (DEV-ALL-147); backend bắt buộc nhập khi tạo / sửa |
 | `Note` | NVARCHAR(1000) | ✓ |  |  |
+| `MaterialBudgetPercent` | DECIMAL(5,2) | ✓ | `CHECK` 0–100 (`CK_CustomerOrder_MaterialPct`) | % tiền gia công được chi mua NVL của đơn (DEV-ALL-224); trống = đơn cũ chưa khai |
+| `LaborBudgetPercent` | DECIMAL(5,2) | ✓ | `CHECK` 0–100 (`CK_CustomerOrder_LaborPct`) | % đơn giá CMT được chi trả công (DEV-ALL-224); trống = đơn cũ chưa khai |
 | `CustomerDeliveryCount` | SMALLINT | ✓ |  | số lần khách dự kiến giao NVL của cả đơn; một phiếu khách cấp thường đã xác nhận là một lần (11/11, DEV-ALL-95) |
 | `CustomerDeliveryDate` | DATE | ✓ |  | ngày khách dự kiến giao NVL; giao >= 2 lần: ngày giao từ (DEV-ALL-95) |
 | `CustomerDeliveryDateTo` | DATE | ✓ |  | giao >= 2 lần: ngày giao đến (DEV-ALL-95) |
@@ -1471,7 +1473,7 @@ Mọi số liệu ở phân hệ này gắn theo `OrderLineId` (dòng đơn) và
 | `ShiftCode` | VARCHAR(10) | ✓ | Giá trị: `MORNING`, `AFTERNOON`, `OVERTIME` |  |
 | `SewingTeamId` | INT |  | FK → `Team.TeamId` |  |
 | `OrderLineId` | INT |  | FK → `OrderLine.OrderLineId` |  |
-| `OperationId` | INT |  | FK → `Operation.OperationId` |  |
+| `OperationId` | INT | ✓ | FK → `Operation.OperationId` | NULL chỉ với phiếu QC_LOSS |
 | `ResponsibleWorkerId` | INT |  | FK → `Employee.EmployeeId` |  |
 | `DefectType` | VARCHAR(10) |  |  |  |
 | `Quantity` | INT |  | `CHECK Quantity > 0` |  |
@@ -1490,11 +1492,12 @@ Mọi số liệu ở phân hệ này gắn theo `OrderLineId` (dòng đơn) và
 
 **Ràng buộc & index**
 
-- `CK_DR_Type`: Giá trị: `REWORK`, `SCRAP`, `OUTPUT_ERR` (tổ trưởng nhập sai sản lượng, trừ khỏi sản lượng và tiền của công nhân, DEV-ALL-79)
+- `CK_DR_Type`: Giá trị: `REWORK`, `SCRAP`, `OUTPUT_ERR` (tổ trưởng nhập sai sản lượng, DEV-ALL-79), `QC_LOSS` (QA/QC làm mất, trừ SP hoàn thiện của tổ, DEV-ALL-212)
+- `CK_DR_Operation`: `CHECK (DefectType = 'QC_LOSS' AND OperationId IS NULL) OR (DefectType <> 'QC_LOSS' AND OperationId IS NOT NULL)`
 - `CK_DR_Reason`: Giá trị: `SKIPPED_STITCH`, `CROOKED_SEAM`, `WRONG_SIZE`, `TORN`, `STAINED`, `OTHER`
 - `CK_DR_Other`: `CHECK DefectReasonCode <> 'OTHER' OR ReasonNote IS NOT NULL`
-- `CK_DR_Status`: Giá trị: `RECORDED`, `CANCELLED`, `LOCKED`
-- `CK_DR_Rate`: `CHECK DefectType = 'REWORK' OR PieceRateId IS NOT NULL`
+- `CK_DR_Status`: Giá trị: `RECORDED`, `CONFIRMED` (Quản đốc chấp nhận phiếu sau phản đối), `CANCELLED`, `LOCKED`
+- `CK_DR_Rate`: `CHECK DefectType IN ('REWORK','QC_LOSS') OR PieceRateId IS NOT NULL`
 - Index: `IX_DR_Worker ON dbo.DefectRecord(ResponsibleWorkerId, WorkDate) INCLUDE (DefectType, Quantity, PieceRateId, Status)`
 - Index: `IX_DR_OrderLine ON dbo.DefectRecord(OrderLineId, DefectType) INCLUDE (Quantity, Status)`
 
@@ -1510,8 +1513,9 @@ Mọi số liệu ở phân hệ này gắn theo `OrderLineId` (dòng đơn) và
 | `BatchTime` | TIME(0) |  |  |  |
 | `SewingTeamId` | INT |  | FK → `Team.TeamId` |  |
 | `OrderLineId` | INT |  | FK → `OrderLine.OrderLineId` |  |
-| `FinishedQty` | INT |  | `CHECK FinishedQty > 0` |  |
+| `FinishedQty` | INT |  | `CK_QC_Qty` | số âm chỉ ở dòng gắn phiếu QC_LOSS |
 | `InspectorId` | INT |  | FK → `Employee.EmployeeId` |  |
+| `DefectRecordId` | INT | ✓ | FK → `DefectRecord.DefectRecordId` | Phiếu QC_LOSS sinh ra dòng âm này; trống = đợt QC thường (DEV-ALL-212) |
 | `EditDeadline` | DATETIME2(0) |  |  | hết ca |
 | `CreatedAt` | DATETIME2(0) |  | Mặc định `(dbo.fn_VnNow())` |  |
 | `UpdatedAt` | DATETIME2(0) | ✓ |  |  |
@@ -1519,6 +1523,8 @@ Mọi số liệu ở phân hệ này gắn theo `OrderLineId` (dòng đơn) và
 
 **Ràng buộc & index**
 
+- `CK_QC_Qty`: `CHECK FinishedQty <> 0 AND (FinishedQty > 0 OR DefectRecordId IS NOT NULL)`
+- Index: `UX_QC_Defect` UNIQUE (DefectRecordId) WHERE DefectRecordId IS NOT NULL
 - UNIQUE `UQ_QcBatch`: (WorkDate, ShiftCode, BatchTime, SewingTeamId, OrderLineId)
 - Index: `IX_QC_OrderLine ON dbo.QcBatch(OrderLineId) INCLUDE (FinishedQty, WorkDate)`
 
@@ -2002,7 +2008,7 @@ Ba kho: `MATERIAL` (NVL, theo `MaterialId`), `SEMI_FINISHED` (BTP) và `FINISHED
 **Ràng buộc & index**
 
 - `CK_BER_Basis`: Giá trị: `LABOUR_HOURS`, `OUTPUT`
-- UNIQUE `UQ_BER`: (PeriodId, CalculatedAt, ProductId)
+- UNIQUE `UQ_BER`: (PeriodId, CalculatedAt, ProductId, AllocationBasis)
 
 
 ### 4.12 Xe & nhiên liệu
@@ -2118,7 +2124,7 @@ Ba kho: `MATERIAL` (NVL, theo `MaterialId`), `SEMI_FINISHED` (BTP) và `FINISHED
 | `vw_OperationAllocationProgress` | Tiến độ chia việc của từng công đoạn (25/10) | Mỗi tổ × dòng đơn đã nhận BTP × công đoạn đang dùng của mã hàng. Cần làm = số bộ BTP tổ đã nhận; đã giao (đã xác nhận, trừ thu hồi); đang chờ xác nhận; chưa giao = kế hoạch − đã giao − đang chờ; đã làm = Σ `OutputRecord.Quantity` |
 | `vw_WorkerDailyEstimatedPay` | Lương tạm tính theo ngày của công nhân may (UC59) | Σ(sản lượng × đơn giá khóa) − Σ(Scrap × đơn giá đó) |
 | `vw_OrderLineProgress` | Tiến độ theo dòng đơn (UC21) | Đặt, cắt, vào kho BTP, cấp tổ may, hoàn thiện (QC), nhập kho TP, đã giao, lỗi; cắt, bàn giao và cấp BTP chỉ đếm bộ đủ |
-| `vw_KpiDailyResult` | Kết quả KPI theo ngày (FR 3.14) | Chỉ tiêu ngày, hoàn thiện (QC của tổ), tỉ lệ lỗi, % đạt |
+| `vw_KpiDailyResult` | Kết quả KPI theo ngày (FR 3.14) | Chỉ tiêu ngày, hoàn thiện (QC của tổ), tỉ lệ lỗi (không tính phiếu QC_LOSS), % đạt |
 | `vw_MonthlyRevenue` | Doanh thu tháng (UC27, GBR-17) | Số hoàn thiện đã nhập kho TP trong tháng × đơn giá CMT |
 | `vw_PayrollExportData` | Dữ liệu xuất cho Kế toán làm lương (UC31) | Ngày công, tăng ca, sản lượng × đơn giá, bậc thợ |
 | `vw_TeamActingLeader` | Tổ phó đang thay tổ trưởng hôm nay | Sau `LEADER_ABSENT_CHECK_TIME` mà tổ trưởng chưa có giờ vào (không quẹt, chưa được chấm hộ) thì `IsActingLeader = 1` cho tổ phó của tổ đó |
@@ -2225,6 +2231,18 @@ Script nạp sẵn (mục 17 của script):
 | `SUNDAY_PAY_MULTIPLIER` | 2 | Đi làm Chủ nhật được x2 lương (xưởng xác nhận 16/10) |
 | `WORKDAY_STANDARD_HOURS` | 8 | Số giờ của 1 công (TongGioTrongCaLamViec của ca Hành Chính) |
 | `LEADER_ABSENT_CHECK_TIME` | 08:00 | Sau giờ này tổ trưởng chưa có giờ vào thì tổ phó thay thao tác (vw_TeamActingLeader) |
+| `KPI_DUE_WARNING_DAYS` | 3 | Cảnh báo khi kỳ KPI kết thúc cách ngày giao hàng không quá số ngày này |
+| `KPI_EDIT_CUTOFF_TIME` | 08:00 | Sau giờ này không sửa được KPI theo ngày của chính ngày đó |
+| `TEAM_ORDER_PROGRESS_GATE_PCT` | 90 | Tổ may chỉ nhận đơn mới khi đơn đang làm đạt % nhập kho TP / SL đặt |
+| `TGQD_SKILL_FACTORS` | 1=1;2=1.07;3=1.14;4=1.21 | Hệ số quy đổi TGQĐ theo bậc thợ khi nhập công đoạn từ Excel |
+
+Các khóa chỉ được tạo khi Admin lưu trên giao diện (script không nạp, chưa có dòng nghĩa là không giới hạn / chưa cấu hình):
+
+| Khóa | Giá trị | Ý nghĩa |
+|---|---|---|
+| `ORDER_MAX_QTY_PER_SIZE` | số, 0 = không giới hạn | Trần số lượng mỗi size khi tạo / sửa đơn (DEV-ALL-228) |
+| `ORDER_MAX_UNIT_PRICE` | số, 0 = không giới hạn | Trần đơn giá CMT mỗi mã hàng (DEV-ALL-228) |
+| `GRADE_CRIT_<mã bậc>` | `hiệu suất;tỉ lệ lỗi;tỉ lệ nghỉ` (%) | Mốc % xét bậc cho AI gợi ý (DEV-ALL-229) |
 
 **Khác:** bậc thợ A (600.000), B (400.000), C (200.000), D (0) hiệu lực 01/01/2026; 1 khách hàng (công ty mẹ); tổ `VP` (văn phòng) và `CAT` (tổ cắt); tài khoản `ADMIN` (mật khẩu do backend gán khi seed); 12 kỳ kế toán năm 2026. Mục 17b thêm tổ may mẫu `MAY1` và 10 tài khoản mẫu; mục 19 là dữ liệu demo (có thể xóa nếu muốn database sạch).
 
@@ -2333,3 +2351,8 @@ Mỗi dòng: bảng → các bảng nó tham chiếu.
 | 20/11/2026 | `Material.MaterialCode` có lại (DEV-ALL-149); `Team` bỏ `TeamName`, `GradeLevelCode` bỏ `GradeName`, `Product` bỏ `ProductName`; `Employee` / `GradeEvaluation` bậc thợ đổi `CHAR(1)` thành `VARCHAR(5)` có FK sang `GradeLevelCode`; `CustomerOrder.DeliveryAddress` (DEV-ALL-147) |
 | 22/11/2026 | `MaterialReturn` / `MaterialReturnLine` trả được NVL, phế phẩm, BTP không cần phiếu cấp: thêm `ReturningTeamId`, `WarehouseType`, `OrderId`, `WorkOrderId`, `MaterialId`, `OrderLineId` (DEV-ALL-112); `VehicleTrip` thêm `UQ_VT_OneOpen` (DEV-ALL-159). Rà lại tài liệu này và `NX-MTD_Database.dbml` cho khớp script |
 | 24/11/2026 | Đơn từ thêm loại `MACHINE_REPAIR` (Sửa máy): tổ cắt / may gửi, Cơ điện xử lý, không qua duyệt (DEV-ALL-169). Patch `SQL/patches/2026-11-24_request_machine_repair.sql` |
+| 25/11/2026 | `PurchaseOrder.ActualAmountSetAt`, `CustomerOrder.FinalAmountSetAt`: giá trị thực tế / giá trị chốt nhập một lần, sửa trong 24 giờ (DEV-ALL-185). `UQ_BER` thêm `AllocationBasis` (DEV-ALL-171) |
+| 29/11/2026 | Phiếu `QC_LOSS` (DEV-ALL-212): `DefectRecord.OperationId` cho NULL, `CK_DR_Operation`; `QcBatch.DefectRecordId`, `UX_QC_Defect`, `CK_QC_Qty` cho số âm; `vw_KpiDailyResult` bỏ QC_LOSS |
+| 01/12/2026 | `SystemSetting` thêm `TGQD_SKILL_FACTORS` (patch `2026-12-01_tgqd_skill_factors.sql`) |
+| 03/12/2026 | `CustomerOrder` thêm `MaterialBudgetPercent`, `LaborBudgetPercent` (DEV-ALL-224, patch `2026-12-03_order_budget_percent.sql`) |
+| 05/12/2026 | Đối chiếu tài liệu này và DBML với schema dựng từ script: bổ sung cột, ràng buộc, tham số còn thiếu |

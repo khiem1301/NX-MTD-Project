@@ -28,7 +28,7 @@ internal sealed class GradeMetricsReader
         var ids = workers.Select(w => w.WorkerId).ToList();
         var sheets = await _uow.Repository<DailyTimesheet>().Query().AsNoTracking()
             .Where(t => ids.Contains(t.EmployeeId) && t.WorkDate >= from && t.WorkDate <= to)
-            .Select(t => new { t.EmployeeId, t.WorkdayValue, t.WorkedHours, t.OvertimeHours })
+            .Select(t => new { t.EmployeeId, t.WorkDate, t.WorkdayValue, t.WorkedHours, t.OvertimeHours })
             .ToListAsync(ct);
         var outputs = await _uow.Repository<OutputRecord>().Query().AsNoTracking()
             .Where(o => ids.Contains(o.WorkerId) && o.WorkDate >= from && o.WorkDate <= to)
@@ -39,15 +39,32 @@ internal sealed class GradeMetricsReader
             .Select(d => new { d.ResponsibleWorkerId, d.DefectType, d.Quantity })
             .ToListAsync(ct);
 
+        var workingDates = await WorkingDatesAsync(from, to, ct);
+
         return workers.ToDictionary(w => w.WorkerId, w =>
         {
             var s = sheets.Where(t => t.EmployeeId == w.WorkerId).ToList();
             var d = defects.Where(x => x.ResponsibleWorkerId == w.WorkerId).ToList();
             int QtyOf(string type) => d.Where(x => x.DefectType == type).Sum(x => x.Quantity);
+            var expected = workingDates.Where(date => date >= w.StartDate).ToHashSet();
+            var attended = s.Where(t => expected.Contains(t.WorkDate)).Sum(t => Math.Min(t.WorkdayValue, 1m));
+            decimal? absence = expected.Count > 0 ? Round((expected.Count - attended) / expected.Count * Percent) : null;
             return Build(new TimeTotals(s.Count(t => t.WorkdayValue > 0), s.Sum(t => t.WorkdayValue), s.Sum(t => t.WorkedHours), s.Sum(t => t.OvertimeHours)),
                 outputs.Where(o => o.WorkerId == w.WorkerId).ToList(),
-                QtyOf(DefectTypes.Rework), QtyOf(DefectTypes.Scrap), QtyOf(DefectTypes.OutputError), Months(w.StartDate, to));
+                QtyOf(DefectTypes.Rework), QtyOf(DefectTypes.Scrap), QtyOf(DefectTypes.OutputError), Months(w.StartDate, to)) with { AbsenceRatePercent = absence };
         });
+    }
+
+    /// <summary>
+    /// DEV-ALL-229: ngày phải đi làm trong kỳ = ngày có ít nhất một người trong xưởng có công, trừ Chủ nhật. Nhờ vậy ngày lễ
+    /// hoặc ngày chưa nhập dữ liệu chấm công không bị tính là nghỉ (hệ thống không có lịch ngày lễ và nghỉ phép).
+    /// </summary>
+    private async Task<List<DateOnly>> WorkingDatesAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var dates = await _uow.Repository<DailyTimesheet>().Query().AsNoTracking()
+            .Where(t => t.WorkDate >= from && t.WorkDate <= to && t.WorkdayValue > 0)
+            .Select(t => t.WorkDate).Distinct().ToListAsync(ct);
+        return dates.Where(d => d.DayOfWeek != DayOfWeek.Sunday).ToList();
     }
 
     private sealed record OutputRow(int WorkerId, int OperationId, int Quantity, byte? SkillLevel, decimal? StandardTimeSec);

@@ -11,9 +11,10 @@ public sealed record OrderMaterialDto(
     string Unit, string MaterialColor, decimal RequiredQty, decimal CustomerQty, short? ExpectedDeliveryCount,
     int ReceivedCount, decimal? PurchaseQty, string? Source, string? Note, decimal ReceivedQty,
     DateOnly? ExpectedDeliveryDate = null, DateOnly? ExpectedDeliveryDateTo = null,
-    decimal CustomerReceivedQty = 0, decimal PurchasedReceivedQty = 0, decimal ShortQty = 0, decimal UsedQty = 0);
+    decimal CustomerReceivedQty = 0, decimal PurchasedReceivedQty = 0, decimal ShortQty = 0, decimal UsedQty = 0, decimal ToBuyQty = 0);
 // DEV-ALL-119: ReceivedQty = CustomerReceivedQty (phiếu khách giao) + PurchasedReceivedQty (phiếu nhập theo đơn mua);
 // ShortQty = max(RequiredQty − ReceivedQty, 0).
+// DEV-ALL-232: ToBuyQty = max(PurchaseQty − số đang đặt trên đơn mua còn hiệu lực (trừ phần chốt không bù), 0).
 // DEV-ALL-220: UsedQty = số đã sử dụng của NVL trong đơn: vải = Σ số mét các bàn cắt của đơn; NVL khác = Σ số kho đã xuất (phiếu cấp tổ đã nhận).
 
 // ---- DEV-ALL-119: nhập Excel NVL của đơn ----

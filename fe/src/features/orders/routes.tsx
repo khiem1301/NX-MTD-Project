@@ -25,11 +25,6 @@ export const orderRoutes = toPageRoutes([
     page: async () => (await import('./pages/OrderFormPage')).OrderFormPage,
   },
   {
-    path: ROUTES.orderLimits,
-    roles: [ROLES.Admin],
-    page: async () => (await import('./pages/OrderLimitsPage')).OrderLimitsPage,
-  },
-  {
     path: ROUTES.products,
     roles: [ROLES.Admin],
     page: async () => (await import('./pages/ProductsPage')).ProductsPage,

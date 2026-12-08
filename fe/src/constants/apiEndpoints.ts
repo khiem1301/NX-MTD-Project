@@ -73,6 +73,7 @@ export const API = {
     gradeCodes: v1('common/grade-code-options'),
   },
   orderLimits: v1('admin/order-limits'),
+  gradeCriteria: v1('admin/grade-criteria'),
   customers: {
     base: v1('admin/customers'),
     options: v1('admin/customers/options'),

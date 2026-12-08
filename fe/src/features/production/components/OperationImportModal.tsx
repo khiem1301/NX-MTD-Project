@@ -17,7 +17,6 @@ import { operationImportEditColumns } from './operationImportEditColumns';
 import { OperationImportIssues } from './OperationImportIssues';
 import { OperationImportOptions } from './OperationImportOptions';
 import { OperationImportSummary } from './OperationImportSummary';
-import { RateBudgetAlert } from './RateBudgetAlert';
 
 type Props = {
   open: boolean;
@@ -93,6 +92,7 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
             )}
             <OperationImportOptions
               data={data}
+              productId={productId}
               totalPrice={state.totalPrice}
               effectiveDate={state.effectiveDate}
               submitRates={state.submitRates}
@@ -104,7 +104,6 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
               onEffectiveDateChange={state.setEffectiveDate}
               onSubmitRatesChange={state.setSubmitRates}
             />
-            <RateBudgetAlert productId={productId} totalPrice={state.totalPrice} />
             <OperationImportSummary data={data} />
             <OperationImportIssues data={data} checkError={state.checkError} />
             <RowChangeNotice

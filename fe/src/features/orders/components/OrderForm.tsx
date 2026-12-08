@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Form, Space } from 'antd';
+import { Alert, Button, Form, Space, message } from 'antd';
 import { PageCard } from '@/components/common/PageCard';
 import { StatusTag } from '@/components/common/StatusTag';
 import { UnsavedChangesModal } from '@/components/common/UnsavedChangesModal';
@@ -10,6 +10,7 @@ import { fill } from '@/utils/format';
 import { ROUTES } from '@/constants/routes';
 import { newBlock } from '../utils/orderGrid';
 import { useOrderForm, type HeaderValues } from '../hooks/useOrderForm';
+import { useBudgetTotalError } from '../hooks/useBudgetTotalError';
 import { CustomerFormModal } from './CustomerFormModal';
 import { OrderHeaderFields } from './OrderHeaderFields';
 import { BUDGET_FIELD_NAMES, type BudgetErrors } from '../utils/budgetFields';
@@ -73,6 +74,7 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
   const editingStaged = editStagedBlock === undefined ? undefined : stagedOfBlock(editStagedBlock);
   const [budgetErrors, setBudgetErrors] = useState<BudgetErrors>({});
   const saving = create.isPending || update.isPending;
+  const budgetError = useBudgetTotalError(form);
   const goBack = () => navigate(isEdit ? ROUTES.orderDetail(orderId as number) : ROUTES.orders);
   const saveError =
     lineError ??
@@ -207,13 +209,14 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
             editable={editable}
             saving={saving}
             onCancel={goBack}
-            onSave={handleSave}
+            onSave={budgetError ? () => void message.error(budgetError) : handleSave}
             budgetFields={
               <OrderBudgetFields
                 form={form}
                 disabled={!editable || saving}
                 onDirty={() => setDirty(true)}
                 errors={budgetErrors}
+                totalError={editable ? budgetError : undefined}
               />
             }
           />

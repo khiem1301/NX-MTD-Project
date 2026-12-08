@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/guards/ProtectedRoute';
+import { systemSettingsRoutes } from './systemSettings';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ROUTES } from '@/constants/routes';
 import { HomePage } from '@/features/dashboard';
@@ -44,6 +45,7 @@ const featureRoutes = [
   ...notificationRoutes, // Khiêm (KH-12)
   ...gradeRoutes, // Khiêm (KH-14)
   ...auditLogRoutes, // Khiêm (KH-22)
+  ...systemSettingsRoutes, // DEV-ALL-230
   ...warehouseRoutes, // Thái
   ...cuttingRoutes, // Thái
   ...fgHandoverRoutes, // Thái (TH-11)

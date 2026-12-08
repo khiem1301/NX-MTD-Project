@@ -21,6 +21,7 @@ import type { CutHandoverListItem } from '../types';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { status?: string; workOrderId?: number };
 
@@ -50,7 +51,11 @@ export function CutHandoverPage() {
       dataIndex: 'handoverCode',
     },
     { title: LABELS.workOrder, dataIndex: 'workOrderCode' },
-    { title: LABELS.order, dataIndex: 'orderCode' },
+    {
+      title: LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: LABELS.cuttingTeam, dataIndex: 'cuttingTeamCode' },
     { title: LABELS.totalHandedQty, dataIndex: 'totalHandedQty', align: 'right' },
     { title: LABELS.handedAt, dataIndex: 'handedAt', render: formatDateTime },

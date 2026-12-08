@@ -70,7 +70,8 @@ public sealed class OrderLineInputValidator : AbstractValidator<OrderLineInput>
         RuleFor(x => x.SizeCode).NotEmpty().WithMessage(Messages.Required("size")).MaximumLength(10)
             .Matches(@"^[A-Za-z0-9]+$").WithMessage("Size chỉ gồm chữ và số.");
         RuleFor(x => x.OrderedQty).InclusiveBetween(1, 1_000_000);
-        RuleFor(x => x.CmtUnitPrice).InclusiveBetween(0, 100_000_000m)
+        RuleFor(x => x.CmtUnitPrice).GreaterThan(0).WithMessage("Đơn giá CMT phải lớn hơn 0.")
+            .LessThanOrEqualTo(100_000_000m)
             .PrecisionScale(18, 2, false).WithMessage("Đơn giá tối đa 2 số lẻ.");
     }
 }
@@ -97,6 +98,9 @@ public abstract class OrderInputValidatorBase<T> : AbstractValidator<T> where T 
             .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
         RuleFor(x => x.LaborBudgetPercent).NotNull().WithMessage(Messages.Required("tỷ lệ tiền trả công"))
             .InclusiveBetween(0, 100).WithMessage(Messages.OrderBudgetPercentInvalid);
+        RuleFor(x => x.LaborBudgetPercent)
+            .Must((x, labor) => (x.MaterialBudgetPercent ?? 0) + (labor ?? 0) < 100)
+            .WithMessage(Messages.OrderBudgetTotalInvalid);
         RuleFor(x => x.Lines).NotEmpty().WithMessage("Vui lòng nhập ít nhất một dòng màu × size.");
         RuleForEach(x => x.Lines).SetValidator(new OrderLineInputValidator());
         RuleFor(x => x.Lines).Custom((list, ctx) =>

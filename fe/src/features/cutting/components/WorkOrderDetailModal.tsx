@@ -182,7 +182,7 @@ export function WorkOrderDetailModal({ workOrderId, onClose, onEdit }: WorkOrder
                 title: LABELS.fabricUsed,
                 dataIndex: 'usedQty',
                 align: 'right',
-                render: (v: number, f) => (f.receivedQty > 0 ? formatQty(v) : '—'),
+                render: (v: number, f) => (f.receivedQty > 0 || v > 0 ? formatQty(v) : '—'),
               },
             ]}
           />

@@ -21,9 +21,4 @@ export const mealRoutes = toPageRoutes([
     roles: [ROLES.Accountant],
     page: async () => (await import('./pages/MealSummaryPage')).MealSummaryPage,
   },
-  {
-    path: MEAL_ROUTES.settings,
-    roles: [ROLES.Admin],
-    page: async () => (await import('./pages/MealSettingsPage')).MealSettingsPage,
-  },
 ]);

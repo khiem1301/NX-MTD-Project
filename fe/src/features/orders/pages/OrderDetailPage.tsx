@@ -20,9 +20,12 @@ import { useCancelOrder, useOrder, useStartProduction, useStopOrder } from '../h
 
 type Pending = 'cancel' | 'stop' | null;
 
+/** Khớp giới hạn lý do hủy / dừng đơn ở BE. */
+const ORDER_REASON_MAX_LENGTH = 500;
+
 /**
  * UC09: chi tiết đơn hàng là trang riêng (cùng cách với tạo / sửa đơn, vì lưới số lượng và các tab quá rộng cho Modal).
- * Nút Sửa / Hủy / Dừng theo trạng thái; Hủy chỉ khi Mới, Dừng bắt buộc lý do.
+ * Nút Sửa / Hủy / Dừng theo trạng thái; Hủy chỉ khi Mới. Hủy và Dừng đều bắt buộc lý do.
  */
 export function OrderDetailPage() {
   const { id } = useParams();
@@ -122,7 +125,8 @@ export function OrderDetailPage() {
           open
           title={pending === 'cancel' ? MESSAGES.orders.cancelOrder : MESSAGES.orders.stopOrder}
           label={pending === 'cancel' ? MESSAGES.orders.cancelReason : MESSAGES.orders.stopReason}
-          required={pending === 'stop'}
+          required
+          maxLength={ORDER_REASON_MAX_LENGTH}
           danger
           loading={cancel.isPending || stop.isPending}
           onCancel={() => setPending(null)}

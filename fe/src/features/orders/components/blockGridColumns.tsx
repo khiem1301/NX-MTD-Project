@@ -25,6 +25,8 @@ type BlockGridColumnsOptions = {
   /** Đơn không còn ở trạng thái Mới: dòng / size cũ không xóa được, không đổi màu. */
   locked: boolean;
   errors: BlockErrors;
+  /** DEV-ALL-228: trần số lượng mỗi size do Admin đặt. */
+  qtyLimit?: number;
   setRow: (index: number, patch: Partial<GridRow>) => void;
   setQty: (index: number, size: string, qty: number | null) => void;
   removeSize: (size: string) => void;
@@ -36,6 +38,7 @@ export const blockGridColumns = ({
   block,
   locked,
   errors,
+  qtyLimit,
   setRow,
   setQty,
   removeSize,
@@ -76,6 +79,7 @@ export const blockGridColumns = ({
         <QtyInput
           size="small"
           max={MAX_ORDER_QTY}
+          limit={qtyLimit}
           status={errors[qtyErrorKey(row.key, size)] ? 'error' : undefined}
           controls={false}
           style={{ width: '100%' }}

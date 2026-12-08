@@ -16,6 +16,7 @@ import type {
 import type { OrderGroup } from '../utils/groupByOrder';
 import type { PurchaseOrderGroup } from '../utils/groupByPurchaseOrder';
 import { MaterialCodeTip } from './MaterialCodeTip';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = INCOMING_TEXT;
 
@@ -63,7 +64,8 @@ const purchaseHeadColumns = <T extends PurchaseLine>(): TableColumnsType<Purchas
   {
     title: text.order,
     dataIndex: 'orderCode',
-    render: (v: string | null) => v ?? text.stockPurchase,
+    render: (v: string | null, r) =>
+      v ? <OrderCodeLink orderId={r.orderId} code={v} /> : text.stockPurchase,
   },
   { title: text.supplier, dataIndex: 'supplierName', render: (v: string | null) => v ?? '—' },
   lineColumn<T>(text.material, 'material', (l) => (
@@ -112,6 +114,7 @@ export const customerColumns = (
     title: text.order,
     dataIndex: 'orderCode',
     sorter: (a, b) => a.orderCode.localeCompare(b.orderCode),
+    render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
   },
   { title: text.material, key: 'material', render: (_, r) => materialsCell(r.lines) },
   {
@@ -162,7 +165,8 @@ export const supplierColumns = (
   {
     title: text.order,
     dataIndex: 'orderCode',
-    render: (v: string | null) => v ?? text.stockPurchase,
+    render: (v: string | null, r) =>
+      v ? <OrderCodeLink orderId={r.orderId} code={v} /> : text.stockPurchase,
   },
   { title: text.supplier, dataIndex: 'supplierName', render: (v: string | null) => v ?? '—' },
   {

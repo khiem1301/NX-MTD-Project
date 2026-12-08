@@ -451,7 +451,7 @@ public sealed class WorkOrderService : IWorkOrderService
             var held = Math.Max(0, got - back);
             var (cutQty, unmeasured) = cut.GetValueOrDefault(n.MaterialId);
             result.Add(new FabricRequirementDto(n.MaterialId, n.MaterialCode, n.MaterialName, n.Unit, n.MaterialColor,
-                issued.GetValueOrDefault(n.MaterialId), available, got, back, Math.Max(0, got - back),
+                issued.GetValueOrDefault(n.MaterialId), available, got, back, cutQty,
                 held, cutQty, held - cutQty, unmeasured));
         }
         return result;

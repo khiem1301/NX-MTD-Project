@@ -53,6 +53,8 @@ export type OrderMaterial = {
   shortQty: number;
   /** DEV-ALL-220: đã sử dụng — vải: số mét các bàn cắt của đơn; NVL khác: số kho đã xuất cho sản xuất. */
   usedQty: number;
+  /** DEV-ALL-232: số còn cần mua = số phải mua − số đang đặt trên đơn mua. */
+  toBuyQty: number;
 };
 
 // ---- DEV-ALL-119: nhập Excel NVL của đơn ----
@@ -278,6 +280,7 @@ export type ShortDeliveryListItem = {
   /** Nguồn của phiếu nhập: CUSTOMER (khách cấp) hoặc SUPPLIER (mua NCC). */
   source: string;
   poCode: string | null;
+  orderId: number | null;
   orderCode: string | null;
   createdAt: string;
   /** DEV-ALL-226: lý do chốt không bù; null khi giao bù hoặc chưa xử lý. */
@@ -444,6 +447,7 @@ export type TeamPieceHolding = {
   sewingTeamId: number;
   teamCode: string;
   orderLineId: number;
+  orderId: number;
   orderCode: string;
   productCode: string;
   color: string;

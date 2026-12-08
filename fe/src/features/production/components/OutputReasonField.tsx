@@ -1,6 +1,7 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { Input, Space, Typography } from 'antd';
 import { PRODUCTION_TEXT } from '../constants';
+import { RequiredLabel } from '@/components/common/RequiredLabel';
 
 const text = PRODUCTION_TEXT.output;
 
@@ -15,6 +16,7 @@ type OutputReasonFieldProps = {
 export function OutputReasonField({ value, onChange, showError }: OutputReasonFieldProps) {
   return (
     <Space direction="vertical" size={4} style={{ width: '100%' }}>
+      <RequiredLabel text={text.reason} />
       <Input.TextArea
         rows={2}
         maxLength={REASON_MAX_LENGTH}

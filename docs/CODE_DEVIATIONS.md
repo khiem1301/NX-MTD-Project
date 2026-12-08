@@ -274,6 +274,12 @@
 | DEV-ALL-226 | 03/12/2026 | AI | UC08/UC39 | Chốt không bù bắt buộc nhập lý do | Mở |
 | DEV-ALL-227 | 03/12/2026 | AI | UC14 | Xem đơn mua đã đặt với nhà cung cấp | Mở |
 | DEV-ALL-228 | 03/12/2026 | AI | UC09, UC25, `SystemSetting` | Trần nhập liệu đơn hàng; giá công phải nhỏ hơn đơn giá CMT | Mở |
+| DEV-ALL-229 | 04/12/2026 | AI | UC50, `SystemSetting` | AI gợi ý bậc theo mốc % do Admin đặt, không so với trung bình tổ | Mở |
+| DEV-ALL-230 | 05/12/2026 | AI | Màn cấu hình của Admin | Gộp trần nhập liệu, giờ chốt suất ăn, hệ số TGQĐ vào màn "Thông số hệ thống" | Mở |
+| DEV-ALL-231 | 05/12/2026 | AI | UC09 | Đơn giá CMT khi tạo / sửa đơn hàng phải lớn hơn 0 | Mở |
+| DEV-ALL-232 | 05/12/2026 | AI | UC09, đơn mua NVL | Form tạo đơn mua hiện đơn vị, số đơn cần, số còn cần mua; điền sẵn NVL còn phải mua | Mở |
+| DEV-ALL-233 | 05/12/2026 | AI | UC08 / UC39 | Chốt giao bù hoặc không bù NVL thiếu thì báo Quản đốc và Admin | Mở |
+| DEV-ALL-234 | 05/12/2026 | AI | UC40, UC51 | Vải "thực dùng" của lệnh cắt = tổng số mét nhập ở bàn cắt | Mở |
 
 ---
 
@@ -3989,7 +3995,7 @@
   - Tab "NVL của đơn": thêm cột **Đã sử dụng**. Vải đã có bàn cắt: tổng số mét các bàn cắt của đơn (bàn cũ chưa có số mét không cộng được). NVL khác: tổng số kho đã xuất cho sản xuất (phiếu cấp tổ đã nhận, số xác nhận).
   - Tab "Màu × size": cạnh mã hàng hiện nhãn Chưa có công đoạn (không có công đoạn đang dùng) / Chưa duyệt đơn giá (có công đoạn nhưng chưa đủ đơn giá được duyệt đang hiệu lực) / Đã duyệt đơn giá (mọi công đoạn đang dùng đã có đơn giá được duyệt).
   - Cột Đã sử dụng hiện dạng đã sử dụng / tổng số cần của NVL.
-  - Thanh tiến độ đơn: Mua NVL (số NVL phải mua đã mua về đủ / tổng, % = trung bình đã mua về ÷ cần mua của các NVL đó vì mỗi NVL một đơn vị), Cắt, Vào may (đã cấp tổ may), Hoàn thiện (QC), Giao; các chặng sau là số lượng so với số đặt, dùng cùng nguồn `vw_OrderLineProgress` với trang chủ.
+  - Thanh tiến độ đơn: Tiến độ NVL (số NVL đã nhập đủ cả khách cấp lẫn mua / tổng NVL đơn cần, tính theo phiếu nhập đã xác nhận; % = trung bình đã nhập ÷ cần vì mỗi NVL một đơn vị; API trả `materialCount`, `materialDoneCount`, `materialPct`), Cắt, Vào may (đã cấp tổ may), Hoàn thiện (QC), Giao; các chặng sau là số lượng so với số đặt, dùng cùng nguồn `vw_OrderLineProgress` với trang chủ.
 - **Lý do:** người dùng yêu cầu.
 - **Ảnh hưởng người khác:** Admin, Quản đốc, Thủ kho (xem số NVL đã dùng).
 - **Cần sửa trong tài liệu:**
@@ -4099,9 +4105,74 @@
 - **Ngày / Người / Task:** 03/12/2026 · AI theo yêu cầu của người dùng
 - **Ảnh hưởng tới:** UC09, UC25, khóa mới `SystemSetting` `ORDER_MAX_QTY_PER_SIZE`, `ORDER_MAX_UNIT_PRICE` (không đổi schema), API mới `GET/PUT admin/order-limits`.
 - **Tài liệu gốc ghi:** không có trần cấu hình được; giá công không so với đơn giá CMT.
-- **Code đang làm:** Admin đặt trần số lượng mỗi dòng màu × size, đơn giá (trống = không giới hạn); vượt thì không lưu được đơn. Khi sửa đơn chỉ chặn phần mới / tăng thêm. Đặt giá tổng mã hàng và nhập công đoạn từ Excel bị chặn khi giá công >= đơn giá CMT thấp nhất trên đơn chưa đóng. Cảnh báo mức chi NVL (đơn mua) và mức trả công (đặt giá tổng, nhập Excel công đoạn) hiện ngay lúc nhập, thay cho hộp hỏi lại khi lưu của DEV-ALL-224. Chưa kiểm lại khi gửi duyệt bảng nháp, khi duyệt, và khi Admin hạ đơn giá đơn hàng sau đó.
+- **Code đang làm:** Admin đặt trần số lượng mỗi dòng màu × size, đơn giá (trống = không giới hạn); vượt thì không lưu được đơn. Khi sửa đơn chỉ chặn phần mới / tăng thêm. Đặt giá tổng mã hàng và nhập công đoạn từ Excel bị chặn khi giá công >= đơn giá CMT thấp nhất trên đơn chưa đóng. Cảnh báo mức chi NVL (đơn mua) và mức trả công (đặt giá tổng, nhập Excel công đoạn) hiện ngay lúc nhập, thay cho hộp hỏi lại khi lưu của DEV-ALL-224. Vượt trần Admin đặt thì ô số lượng / đơn giá báo đỏ ngay khi nhập (form đơn và popup Excel). Chưa kiểm lại khi gửi duyệt bảng nháp, khi duyệt, và khi Admin hạ đơn giá đơn hàng sau đó.
 - **Lý do:** người dùng yêu cầu.
 - **Ảnh hưởng người khác:** Admin, Kế toán.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: UC09, UC25
 - **Trạng thái:** Mở
+
+### DEV-ALL-229 · AI xét bậc thợ theo mốc %
+
+- **Ngày / Người / Task:** 04/12/2026 · AI theo yêu cầu của người dùng
+- **Ảnh hưởng tới:** UC50, DEV-ALL-148, khóa mới `SystemSetting` `GRADE_CRIT_<mã bậc>` (không đổi schema), API mới `GET/PUT admin/grade-criteria`; mốc % nhập ngay trong bảng của màn bậc và mức tiền.
+- **Tài liệu gốc ghi:** DEV-ALL-148: AI so sánh với mặt bằng chung của cả tổ.
+- **Code đang làm:** Admin đặt hiệu suất tối thiểu, tỉ lệ lỗi tối đa và tỉ lệ nghỉ tối đa cho từng bậc. Tỉ lệ nghỉ tính theo kỳ xét (từ ngày vào làm nếu muộn hơn) trên các ngày trong xưởng có người đi làm, trừ Chủ nhật; mọi ngày không có công đều tính, kể cả nghỉ có phép vì hệ thống không lưu nghỉ phép; prompt yêu cầu AI xét từng người theo mốc, không so với người khác. Gọi AI theo lô 20 công nhân, bỏ trường null và giới hạn token đầu ra. Gemini lỗi máy chủ thì thử lại 2 lần; quá tải và hết hạn mức có câu báo riêng. Màn mốc % cảnh báo (không chặn) giá trị bất thường và bậc thấp khắt khe hơn bậc cao theo thứ tự mã bậc. Bảng gợi ý có dòng tổng và nút "Tạo thêm" chỉ gợi ý người chưa có trong bản đang lưu (cùng kỳ số liệu). Mốc chỉ nằm trong prompt, máy chủ không tự kiểm lại bậc AI trả về. Vẫn giữ quy tắc đổi tối đa 1 bậc mỗi lần và giữ bậc khi ít dữ liệu.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Tổ trưởng.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC50
+- **Trạng thái:** Mở
+
+
+### DEV-ALL-230 · Gộp màn "Thông số hệ thống"
+
+- **Tài liệu gốc:** mỗi cấu hình của Admin là một màn riêng.
+- **Code làm:** một màn `/admin/system-settings` chứa ba khối: trần nhập liệu đơn hàng, giờ chốt suất ăn, hệ số TGQĐ theo bậc; mỗi khối lưu riêng. Bỏ ba menu và đường dẫn cũ. API, dữ liệu không đổi.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mô tả màn hình cấu hình của Admin
+- **Trạng thái:** Mở
+
+### DEV-ALL-231 · Đơn giá CMT phải lớn hơn 0
+
+- **Tài liệu gốc / code cũ:** cho phép đơn giá CMT bằng 0 (ràng buộc DB `CmtUnitPrice >= 0`).
+- **Code làm:** tạo / sửa đơn hàng (nhập tay và Excel) bắt buộc đơn giá CMT > 0, kiểm cả FE và BE. Không đổi schema.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin. Đơn cũ có giá 0 khi sửa phải nhập giá.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC09
+  - [ ] Report 5.1 / 5.2: biên đơn giá 0
+- **Trạng thái:** Mở
+
+### DEV-ALL-232 · Tạo đơn mua NVL: chỉ NVL còn cần mua
+
+- **Code cũ:** điền sẵn mọi NVL có số phải mua > 0, kể cả đã đặt đủ.
+- **Code làm:** còn cần mua = số phải mua − số đang đặt trên đơn mua (bỏ đơn mua bị từ chối / chuyển khách cấp và phần chốt không bù). Điền sẵn các NVL còn > 0 với đúng số đó; NVL đã đặt đủ (ghi "đã đặt đủ") vẫn chọn thêm được từ danh sách; thêm cột đơn vị, đơn cần, còn cần mua. `OrderMaterialDto.toBuyQty` mới. Nhập số mua vượt số còn cần thì cảnh báo ngay dưới ô nhưng vẫn cho lưu. Không đổi schema.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn tạo đơn mua NVL
+- **Trạng thái:** Mở
+
+### DEV-ALL-233 · Thông báo khi xử lý thiếu NVL
+
+- **Code cũ:** chọn giao bù chỉ báo Thủ kho; chốt không bù không báo riêng.
+- **Code làm:** cả hai lựa chọn gửi thông báo cho mọi Quản đốc và Admin; Thủ kho vẫn được báo khi giao bù. Chốt không bù nêu đơn mua / đơn hàng và NVL còn thiếu (tối đa 5 loại); phiếu khách cấp dùng tiêu đề "Khách không cấp bù NVL: cần mua thêm".
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, Quản đốc.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC08 / UC39 (thông báo)
+- **Trạng thái:** Mở
+
+### DEV-ALL-234 · Vải thực dùng lấy theo bàn cắt
+
+- **Code cũ:** thực dùng = vải tổ đã nhận − đã trả kho.
+- **Code làm:** thực dùng = tổng số mét tổ cắt nhập khi tạo bàn cắt của lệnh (chi tiết lệnh cắt và thông báo lệnh hoàn thành), thống nhất với tab NVL của đơn. Bàn cũ chưa có số mét không cộng được.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Quản đốc, tổ cắt.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC40 / UC51
+- **Trạng thái:** Mở
+

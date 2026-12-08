@@ -9,6 +9,7 @@ import { useRepriceOrder } from '../hooks/usePurchase';
 import type { PurchaseOrderDetail } from '../types';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { open: boolean; order: PurchaseOrderDetail; onClose: () => void };
 
@@ -119,7 +120,7 @@ export function RepriceModal({ open, order, onClose }: Props) {
             })
           }
         </Form.List>
-        <Form.Item name="note" label={PURCHASE_TEXT.detail.note}>
+        <Form.Item name="note" label={optionalLabel(PURCHASE_TEXT.detail.note)}>
           <Input.TextArea rows={2} maxLength={1000} showCount />
         </Form.Item>
         <Typography.Text

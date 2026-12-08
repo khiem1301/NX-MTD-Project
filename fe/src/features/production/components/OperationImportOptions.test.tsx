@@ -3,6 +3,9 @@ import dayjs from 'dayjs';
 import { OperationImportOptions } from './OperationImportOptions';
 import type { OperationImportPreview } from '../types';
 
+// Cảnh báo giá gọi máy chủ riêng, không thuộc phạm vi test này.
+jest.mock('./RateBudgetAlert', () => ({ RateBudgetAlert: () => null }));
+
 const data = {
   sheetName: 'Công đoạn',
   sheetNames: ['Công đoạn'],
@@ -13,6 +16,7 @@ const open = (totalPrice: number | null) =>
   render(
     <OperationImportOptions
       data={data}
+      productId={1}
       totalPrice={totalPrice}
       effectiveDate={dayjs('2026-12-01')}
       submitRates

@@ -44,7 +44,7 @@ public sealed class MaterialReturnService : IMaterialReturnService
                         || (r.WorkOrder != null && r.WorkOrder.WorkOrderCode.Contains(keyword)))
             .OrderByDescending(r => r.MaterialReturnId)
             .ToPagedAsync(r => new MaterialReturnListItemDto(r.MaterialReturnId, r.ReturnCode, r.WarehouseType, r.ReturningTeamId,
-                r.ReturningTeam.TeamCode, r.Order == null ? null : r.Order.OrderCode,
+                r.ReturningTeam.TeamCode, r.OrderId, r.Order == null ? null : r.Order.OrderCode,
                 r.WorkOrder == null ? null : r.WorkOrder.WorkOrderCode, r.Status, r.CreatedAt,
                 r.ConfirmedByNavigation == null ? null : r.ConfirmedByNavigation.FullName, r.ConfirmedAt,
                 r.MaterialReturnLines.Sum(l => l.ReturnedQty)), query, ct);

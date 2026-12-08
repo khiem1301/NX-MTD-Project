@@ -52,7 +52,6 @@ export const OPERATIONS_TEXT = {
     none: 'Các công đoạn đã chọn đã đúng nhóm này, không có gì thay đổi.',
   },
   skillFactors: {
-    menu: 'Hệ số TGQĐ',
     title: 'Hệ số quy đổi TGQĐ theo bậc',
     hint: 'TGQĐ = TGCT × hệ số của bậc, dùng để chia giá tổng khi Kế toán nhập công đoạn từ Excel. Bậc đánh số liên tiếp từ 1; đổi hệ số không làm đổi đơn giá đã nhập.',
     level: 'Bậc {0}',

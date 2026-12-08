@@ -14,6 +14,7 @@ import { AppDatePicker } from '@/components/common/DateInputs';
 import { DeliveryDateFields } from '@/components/common/DeliveryDateFields';
 import { toDeliveryDatesPayload } from '@/utils/expectedDelivery';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { open: boolean; order: PurchaseOrderDetail; onClose: () => void };
 
@@ -158,7 +159,7 @@ export function PlaceOrderModal({ open, order, onClose }: Props) {
 
         <PlaceOrderLines orderLines={order.lines} />
 
-        <Form.Item name="note" label={text.note}>
+        <Form.Item name="note" label={optionalLabel(text.note)}>
           <Input.TextArea rows={2} maxLength={1000} showCount />
         </Form.Item>
         <Typography.Text

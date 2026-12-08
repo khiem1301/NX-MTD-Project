@@ -12,11 +12,11 @@ public sealed record WorkerOperationOutputDto(
 
 /// <summary>Công, bậc thợ, số lượng lỗi và sản lượng theo công đoạn (số lượng × đơn giá) của một nhân viên trong tháng, tách công Chủ nhật
 /// (IsSunday, SUNDAY_PAY_MULTIPLIER) khỏi công ngày thường (DEV-ALL-199, 200). Số lượng lỗi = Σ số lượng các phiếu hàng hỏng chưa hủy mà
-/// nhân viên chịu trách nhiệm.</summary>
+/// nhân viên chịu trách nhiệm. GradeAmount = giá (tiền) bậc thợ theo tháng của bậc hiện tại, mức có hiệu lực tới cuối tháng báo cáo; null nếu chưa có bậc hoặc bậc chưa có giá.</summary>
 public sealed record WorkdayOvertimeRowDto(
     int EmployeeId, string EmployeeCode, string FullName, string? TeamCode, string? GradeCode,
     decimal RegularWorkdays, decimal SundayWorkdays, decimal TotalWorkdays, int DefectQty,
-    IReadOnlyList<WorkerOperationOutputDto> Operations)
+    IReadOnlyList<WorkerOperationOutputDto> Operations, decimal? GradeAmount = null)
 {
     public int OutputQty => Operations.Sum(o => o.OutputQty);
     public decimal OutputAmount => Operations.Sum(o => o.Amount);

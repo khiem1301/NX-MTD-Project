@@ -22,6 +22,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; awaitingReplenish?: boolean };
 
@@ -46,7 +47,11 @@ export function ShortDeliveryListPage() {
       render: (v: string) => SOURCE_LABEL[v] ?? v,
     },
     { title: LABELS.purchaseOrder, dataIndex: 'poCode', render: (v: string | null) => v ?? '—' },
-    { title: LABELS.order, dataIndex: 'orderCode', render: (v: string | null) => v ?? '—' },
+    {
+      title: LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string | null, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     {
       title: LABELS.status,
       dataIndex: 'status',

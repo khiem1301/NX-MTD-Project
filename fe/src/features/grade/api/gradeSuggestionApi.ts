@@ -16,6 +16,14 @@ export const gradeSuggestionApi = {
   generate: async (lookbackDays: number) =>
     (await apiClient.post<ApiResponse<GradeSuggestion>>(`${BASE}/generate`, { lookbackDays })).data
       .data,
+  /** Chỉ gợi ý cho công nhân chưa có trong bản đang lưu. */
+  generateMissing: async (lookbackDays: number) =>
+    (
+      await apiClient.post<ApiResponse<GradeSuggestion>>(`${BASE}/generate`, {
+        lookbackDays,
+        onlyMissing: true,
+      })
+    ).data.data,
   updateItem: async (workerId: number, body: UpdateSuggestionItemPayload) =>
     (await apiClient.put<ApiResponse<GradeSuggestion>>(`${BASE}/items/${workerId}`, body)).data
       .data,

@@ -9,7 +9,7 @@ namespace Application.Tests;
 public class ClosedXmlAccountingReportWriterTests
 {
     private static WorkdayOvertimeRowDto Row(int id, string code, string? team, params WorkerOperationOutputDto[] ops) =>
-        new(id, code, $"Tên {code}", team, "A", 20m, 2m, 22m, 1, ops);
+        new(id, code, $"Tên {code}", team, "A", 20m, 2m, 22m, 1, ops, GradeAmount: 5_000_000m);
 
     private static XLWorkbook Write(params WorkdayOvertimeRowDto[] rows)
     {
@@ -37,18 +37,20 @@ public class ClosedXmlAccountingReportWriterTests
             new WorkerOperationOutputDto("CD01", "May vai", 1200m, 40, 48_000m)));
 
         var sheet = book.Worksheet("Cong MAY1");
-        sheet.Cell(3, 8).GetString().Should().Be("CD01 - May vai");
-        (sheet.Cell(3, 9).GetValue<int>(), sheet.Cell(3, 10).GetValue<decimal>(), sheet.Cell(3, 11).GetValue<decimal>())
+        sheet.Cell(3, 9).GetString().Should().Be("CD01 - May vai");
+        (sheet.Cell(3, 10).GetValue<int>(), sheet.Cell(3, 11).GetValue<decimal>(), sheet.Cell(3, 12).GetValue<decimal>())
             .Should().Be((80, 1000m, 80_000m));
-        (sheet.Cell(4, 10).GetValue<decimal>(), sheet.Cell(4, 11).GetValue<decimal>()).Should().Be((1200m, 48_000m));
+        (sheet.Cell(4, 11).GetValue<decimal>(), sheet.Cell(4, 12).GetValue<decimal>()).Should().Be((1200m, 48_000m));
         // Thông tin nhân viên gộp ô qua các dòng công đoạn; tổng tiền của nhân viên ở cột cuối.
-        sheet.Cell(3, 6).GetValue<decimal>().Should().Be(22m);
+        sheet.Cell(3, 7).GetValue<decimal>().Should().Be(22m);
+        sheet.Cell(2, 4).GetString().Should().Be("Giá bậc thợ");
+        sheet.Cell(3, 4).GetValue<decimal>().Should().Be(5_000_000m);
         sheet.Cell(4, 1).IsMerged().Should().BeTrue();
         sheet.Cell(3, 1).MergedRange().RangeAddress.RowSpan.Should().Be(2);
-        sheet.Cell(3, 12).GetValue<decimal>().Should().Be(128_000m);
-        sheet.Cell(5, 11).GetValue<decimal>().Should().Be(128_000m);
+        sheet.Cell(3, 13).GetValue<decimal>().Should().Be(128_000m);
         sheet.Cell(5, 12).GetValue<decimal>().Should().Be(128_000m);
-        sheet.Cell(3, 11).Style.NumberFormat.Format.Should().Be("#,##0");
+        sheet.Cell(5, 13).GetValue<decimal>().Should().Be(128_000m);
+        sheet.Cell(3, 12).Style.NumberFormat.Format.Should().Be("#,##0");
     }
 
     [Fact]
@@ -56,7 +58,7 @@ public class ClosedXmlAccountingReportWriterTests
     {
         using var book = Write(Row(1, "NV1", "MAY1", new WorkerOperationOutputDto("CD01", "May vai", 1000m, 80, 80_000m)));
 
-        foreach (var cell in new[] { book.Worksheet("Cong MAY1").Cell(2, 1), book.Worksheet("Cong MAY1").Cell(3, 12), book.Worksheet("Cong MAY1").Cell(4, 6) })
+        foreach (var cell in new[] { book.Worksheet("Cong MAY1").Cell(2, 1), book.Worksheet("Cong MAY1").Cell(3, 13), book.Worksheet("Cong MAY1").Cell(4, 6) })
         {
             var border = cell.Style.Border;
             new[] { border.TopBorder, border.BottomBorder, border.LeftBorder, border.RightBorder }.Should().OnlyContain(b => b == XLBorderStyleValues.Thin);

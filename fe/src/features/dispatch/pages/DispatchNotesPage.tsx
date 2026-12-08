@@ -18,6 +18,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; status?: string };
 
@@ -38,7 +39,11 @@ export function DispatchNotesPage() {
       title: DISPATCH_LABELS.code,
       dataIndex: 'dispatchCode',
     },
-    { title: DISPATCH_LABELS.order, dataIndex: 'orderCode' },
+    {
+      title: DISPATCH_LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: DISPATCH_LABELS.customer, dataIndex: 'customerName' },
     { title: DISPATCH_LABELS.deliveryDate, dataIndex: 'deliveryDate', render: formatDate },
     { title: DISPATCH_LABELS.issueQty, dataIndex: 'totalIssueQty', align: 'right' },

@@ -29,7 +29,7 @@ const hasAtMostTwoDecimals = (value: number) => Math.round(value * 100) / 100 ==
 
 const cmtPriceSchema = z
   .number({ error: text.priceRequired })
-  .min(0, text.priceMin)
+  .positive(text.priceMin)
   .max(MAX_CMT_UNIT_PRICE, text.priceMax)
   .refine(hasAtMostTwoDecimals, text.priceDecimals);
 

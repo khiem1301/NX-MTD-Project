@@ -60,6 +60,7 @@ export type PurchaseRole = 'manager' | 'accountant';
 export type PurchaseOrderListItem = {
   purchaseOrderId: number;
   poCode: string;
+  orderId: number | null;
   orderCode: string | null;
   supplierName: string | null;
   goodsStatus: PoGoodsStatus;
@@ -211,6 +212,7 @@ export type EditOrderPayload = {
 export type SupplierPurchaseOrder = {
   purchaseOrderId: number;
   poCode: string;
+  orderId: number | null;
   orderCode: string | null;
   orderDate: string | null;
   goodsStatus: PoGoodsStatus;

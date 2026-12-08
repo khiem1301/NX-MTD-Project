@@ -12,6 +12,7 @@ import { ORDER_PAYMENT_METHOD_OPTIONS, ORDER_PAYMENT_TEXT } from '../constants';
 import { useAddOrderPayment, useUpdateOrderPayment } from '../hooks/useOrderPayment';
 import type { OrderPaymentDetail, OrderPaymentLine, OrderPaymentMethod } from '../types';
 import { allowedRange } from '../utils/range';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = {
   order: OrderPaymentDetail;
@@ -125,7 +126,7 @@ export function PaymentFormModal({ order, open, editing, onClose }: Props) {
         >
           <Select options={ORDER_PAYMENT_METHOD_OPTIONS} style={{ width: 240 }} />
         </Form.Item>
-        <Form.Item name="paymentNote" label={text.note}>
+        <Form.Item name="paymentNote" label={optionalLabel(text.note)}>
           <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
         {editing && (

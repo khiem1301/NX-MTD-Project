@@ -9,6 +9,7 @@ export type MaterialReturnListItem = {
   warehouseType: ReturnWarehouse;
   teamId: number;
   teamCode: string;
+  orderId: number | null;
   orderCode: string | null;
   workOrderCode: string | null;
   status: string;

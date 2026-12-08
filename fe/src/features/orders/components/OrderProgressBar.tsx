@@ -2,7 +2,7 @@ import { Col, Progress, Row, Typography } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { fill, formatQty } from '@/utils/format';
 import { useOrderProgress } from '../hooks/useOrders';
-import { orderProgressStages, purchaseProgress } from '../utils/orderProgress';
+import { orderProgressStages, materialProgress } from '../utils/orderProgress';
 
 const text = MESSAGES.orders;
 
@@ -11,18 +11,18 @@ export function OrderProgressBar({ orderId }: { orderId: number }) {
   const progress = useOrderProgress(orderId);
   if (!progress.data) return null;
   const stages = orderProgressStages(progress.data);
-  const purchase = purchaseProgress(progress.data);
+  const material = materialProgress(progress.data);
 
   return (
     <div style={{ margin: '12px 0' }}>
       <Typography.Text strong>{text.progressTitle}</Typography.Text>
       <Row gutter={[16, 8]} style={{ marginTop: 4 }}>
-        {purchase && (
+        {material && (
           <Col xs={24} sm={12} lg={4}>
             <Typography.Text type="secondary">
-              {fill(text.progressPurchase, purchase.done, purchase.total)}
+              {fill(text.progressMaterial, material.done, material.total)}
             </Typography.Text>
-            <Progress percent={purchase.percent} size="small" />
+            <Progress percent={material.percent} size="small" />
           </Col>
         )}
         {stages.map((s) => (

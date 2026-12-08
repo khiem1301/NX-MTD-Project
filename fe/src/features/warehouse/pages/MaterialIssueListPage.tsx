@@ -21,6 +21,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; status?: string; warehouseType?: string };
 
@@ -65,7 +66,11 @@ export function MaterialIssueListPage() {
             render: (v: string) => WAREHOUSE_TYPE_LABEL[v],
           } satisfies TableColumnsType<MaterialIssueListItem>[number],
         ]),
-    { title: LABELS.order, dataIndex: 'orderCode' },
+    {
+      title: LABELS.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: LABELS.workOrder, dataIndex: 'workOrderCode', render: (v: string | null) => v ?? '—' },
     { title: LABELS.receivingTeam, dataIndex: 'receivingTeamCode' },
     { title: LABELS.issueDate, dataIndex: 'issueDate', render: formatDate },

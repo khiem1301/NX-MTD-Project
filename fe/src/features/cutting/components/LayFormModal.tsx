@@ -12,6 +12,7 @@ import { LayLinesTable } from './LayLinesTable';
 import { API_DATE } from '@/utils/format';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { AppDatePicker } from '@/components/common/DateInputs';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 const FULL = { width: '100%' };
 
@@ -126,8 +127,8 @@ export function LayFormModal({ open, workOrder, lay, onClose }: LayFormModalProp
           fabricChecks={workOrder.fabricChecks}
           tolerancePercent={workOrder.fabricTolerancePercent}
         />
-        <Form.Item name="note" label={LABELS.note} style={{ marginBottom: 0 }}>
-          <Input.TextArea rows={2} maxLength={500} />
+        <Form.Item name="note" label={optionalLabel(LABELS.note)} style={{ marginBottom: 0 }}>
+          <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
       </Form>
     </Modal>

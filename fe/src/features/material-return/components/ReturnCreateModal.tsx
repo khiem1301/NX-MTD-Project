@@ -18,6 +18,7 @@ import {
 import { ReturnableTable } from './ReturnableTable';
 import { ScrapLines } from './ScrapLines';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type ReturnCreateModalProps = { open: boolean; onClose: () => void };
 type FormValues = { qty: Record<string, number | null>; scrap?: ScrapRow[]; note?: string };
@@ -164,8 +165,8 @@ export function ReturnCreateModal({ open, onClose }: ReturnCreateModalProps) {
             <ScrapLines />
           </div>
         )}
-        <Form.Item name="note" label={RETURN_LABELS.note} style={{ marginTop: 16 }}>
-          <Input.TextArea rows={2} maxLength={500} />
+        <Form.Item name="note" label={optionalLabel(RETURN_LABELS.note)} style={{ marginTop: 16 }}>
+          <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
       </Form>
     </Modal>

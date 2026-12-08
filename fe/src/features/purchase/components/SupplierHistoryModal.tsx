@@ -9,6 +9,7 @@ import { fill, formatDate, formatQty } from '@/utils/format';
 import { GOODS_STATUS_LABEL, PAYMENT_STATUS_LABEL, SUPPLIER_HISTORY_TEXT as text } from '../constants';
 import { useSupplierOrders } from '../hooks/usePurchase';
 import type { Supplier, SupplierPurchaseLine, SupplierPurchaseOrder } from '../types';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const lineColumns: ColumnsType<SupplierPurchaseLine> = [
   { title: text.material, render: (_, l) => `${l.materialCode} — ${l.materialName}` },
@@ -21,7 +22,8 @@ const lineColumns: ColumnsType<SupplierPurchaseLine> = [
 
 const orderColumns: ColumnsType<SupplierPurchaseOrder> = [
   { title: text.poCode, dataIndex: 'poCode' },
-  { title: text.orderCode, dataIndex: 'orderCode', render: (v: string | null) => v ?? '—' },
+  { title: text.orderCode, dataIndex: 'orderCode', render: (v: string | null, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+  },
   {
     title: text.orderDate,
     dataIndex: 'orderDate',

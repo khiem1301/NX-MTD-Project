@@ -23,7 +23,7 @@ public class OrderMaterialClosedOrderTests
     public OrderMaterialClosedOrderTests()
     {
         Setup(_orders); Setup(_orderMaterials); Setup(_materials); Setup(_receiptLines); Setup(_deliveries);
-        Setup(new List<MaterialIssueLine>()); Setup(new List<CuttingLayFabric>());
+        Setup(new List<MaterialIssueLine>()); Setup(new List<CuttingLayFabric>()); Setup(new List<PurchaseOrderLine>());
         Setup(new List<MaterialReceipt>());
         _materials.Add(new Material { MaterialId = 1, MaterialCode = "V1", MaterialName = "Vải", Unit = "m", Status = MaterialStatuses.Active, MaterialType = "FABRIC" });
     }

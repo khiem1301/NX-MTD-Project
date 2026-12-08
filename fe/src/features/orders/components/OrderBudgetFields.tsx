@@ -10,13 +10,21 @@ type OrderBudgetFieldsProps = {
   onDirty: () => void;
   /** Lỗi của field ẩn bên form chính, hiện dưới ô nhập tương ứng. */
   errors: BudgetErrors;
+  /** Lỗi tổng hai tỷ lệ từ 100% trở lên, hiện dưới cả hai ô. */
+  totalError?: string;
 };
 
 /**
  * DEV-ALL-224: % tiền mua NVL và trả công (áp cho mọi mã hàng của đơn), bắt buộc nhập. Nằm ở thanh đáy, ngoài
  * `Form` của OrderForm nên ghi vào field ẩn của form đó.
  */
-export function OrderBudgetFields({ form, disabled, onDirty, errors }: OrderBudgetFieldsProps) {
+export function OrderBudgetFields({
+  form,
+  disabled,
+  onDirty,
+  errors,
+  totalError,
+}: OrderBudgetFieldsProps) {
   return (
     <Form component={false} layout="vertical">
       <Flex wrap gap={12}>
@@ -31,11 +39,18 @@ export function OrderBudgetFields({ form, disabled, onDirty, errors }: OrderBudg
           />
         ))}
       </Flex>
+      {totalError && (
+        <Typography.Text type="danger" role="alert" style={{ display: 'block', maxWidth: 452 }}>
+          {totalError}
+        </Typography.Text>
+      )}
     </Form>
   );
 }
 
-type BudgetFieldProps = OrderBudgetFieldsProps & { name: (typeof BUDGET_FIELD_NAMES)[number] };
+type BudgetFieldProps = Omit<OrderBudgetFieldsProps, 'totalError'> & {
+  name: (typeof BUDGET_FIELD_NAMES)[number];
+};
 
 function BudgetField({ name, form, disabled, onDirty, errors }: BudgetFieldProps) {
   const value = Form.useWatch(name, { form, preserve: true });

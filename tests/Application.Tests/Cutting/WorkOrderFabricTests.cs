@@ -282,6 +282,8 @@ public class WorkOrderFabricTests : ProductionTestBase
         _issueLines.Add(line);
         _returnLines.Add(new MaterialReturnLine { MaterialId = FabricId, Material = _fabric, ConfirmedQty = 4, ReturnedQty = 4,
             MaterialReturn = new MaterialReturn { Status = HandoverStatuses.Confirmed, WorkOrderId = 7 } });
+        // DEV-ALL-234: thực dùng lấy theo số mét nhập ở bàn cắt.
+        _layFabrics.Add(new CuttingLayFabric { MaterialId = FabricId, UsedM = 16, CuttingLay = new CuttingLay { WorkOrderId = 7, CuttingTeamId = TeamId, WorkOrder = wo } });
 
         var result = await Sut().GetFabricRequirementsAsync(7, default);
 

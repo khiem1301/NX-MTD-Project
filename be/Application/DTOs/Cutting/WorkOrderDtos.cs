@@ -4,7 +4,7 @@ namespace NX_MTD.Application.DTOs;
 
 /// <summary>
 /// Vải của lệnh cắt (29/10: không còn lượng cần theo định mức): đã cấp (chờ nhận + đã nhận), khả dụng trong kho, tổ đã nhận,
-/// đã trả lại kho (phiếu trả đã xác nhận) và thực dùng = đã nhận − đã trả.
+/// đã trả lại kho (phiếu trả đã xác nhận) và thực dùng = Σ số mét tổ cắt nhập ở các bàn của lệnh (DEV-ALL-234).
 /// </summary>
 /// <param name="HeldQty">Vải tổ cắt đang giữ của đơn = đã nhận − đã trả về kho.</param>
 /// <param name="CutQty">Vải đã cắt của tổ trên đơn = Σ số mét vải đã dùng của các bàn.</param>

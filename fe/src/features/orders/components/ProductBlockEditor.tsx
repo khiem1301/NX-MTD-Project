@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SIZE_ORDER } from '@/constants/orderStatus';
 import { MESSAGES } from '@/constants/messages';
 import { useProductLookup } from '@/hooks/useOrderLookups';
+import { useOrderInputLimits } from '../hooks/useOrderLimits';
 import { formatQty } from '@/utils/format';
 import { blockTotal, sortSizes, type GridRow, type ProductBlock } from '../utils/orderGrid';
 import { DataTable } from '@/components/common/DataTable';
@@ -50,6 +51,7 @@ export function ProductBlockEditor({
 }: ProductBlockEditorProps) {
   const [keyword, setKeyword] = useState<string>();
   const products = useProductLookup(keyword);
+  const limits = useOrderInputLimits();
   const hasOldLines = block.rows.some(rowHasOldLine);
   const lockKey = locked && hasOldLines;
 
@@ -93,7 +95,16 @@ export function ProductBlockEditor({
       }),
     });
 
-  const columns = blockGridColumns({ block, locked, errors, setRow, setQty, removeSize, onChange });
+  const columns = blockGridColumns({
+    block,
+    locked,
+    errors,
+    qtyLimit: limits.qty,
+    setRow,
+    setQty,
+    removeSize,
+    onChange,
+  });
   const gridErrors = [
     ...new Set(
       Object.entries(errors)
@@ -153,6 +164,7 @@ export function ProductBlockEditor({
           >
             <CmtPriceInput
               value={block.cmtUnitPrice}
+              limit={limits.price}
               onChange={(cmtUnitPrice) => onChange({ ...block, cmtUnitPrice })}
             />
           </Form.Item>

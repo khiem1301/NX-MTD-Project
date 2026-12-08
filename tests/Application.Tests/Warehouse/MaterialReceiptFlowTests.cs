@@ -48,7 +48,7 @@ public class MaterialReceiptFlowTests
         _requests.StageSystemRequestAsync(Arg.Any<RequestDraft>(), Arg.Any<CancellationToken>())
             .Returns(_ => new Request { RequestId = 900, RequestCode = "YC261027-001" });
         Setup(_receipts); Setup(_receiptLines); Setup(_pos); Setup(_poLines); Setup(_orders); Setup(_orderMaterials);
-        Setup(_requestList); Setup(_requestLines); Setup(_attachments); Setup(_schedule);
+        Setup(_requestList); Setup(_requestLines); Setup(_attachments); Setup(_schedule); Setup(new List<Material>());
     }
 
     private void Setup<T>(List<T> backing) where T : class

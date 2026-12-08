@@ -4,6 +4,7 @@ import { StatusTag } from '@/components/common/StatusTag';
 import { formatDate, formatDateTime } from '@/utils/format';
 import { LABELS, RECEIPT_STATUS_LABEL, RECEIPT_TYPE_LABEL, SOURCE_LABEL } from '../constants';
 import type { MaterialReceipt } from '../types';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 /** Thông tin chung của phiếu nhập: loại, nguồn, đơn, đơn mua, trạng thái, ngày, người xác nhận, ghi chú. */
 export function ReceiptInfo({ receipt: r }: { receipt: MaterialReceipt }) {
@@ -15,7 +16,7 @@ export function ReceiptInfo({ receipt: r }: { receipt: MaterialReceipt }) {
       <Descriptions.Item label={LABELS.receiptSource}>
         {SOURCE_LABEL[r.source] ?? r.source}
       </Descriptions.Item>
-      <Descriptions.Item label={LABELS.order}>{r.orderCode ?? '—'}</Descriptions.Item>
+      <Descriptions.Item label={LABELS.order}><OrderCodeLink orderId={r.orderId} code={r.orderCode} /></Descriptions.Item>
       <Descriptions.Item label={LABELS.purchaseOrder}>{r.poCode ?? '—'}</Descriptions.Item>
       {r.originalReceiptCode && (
         <Descriptions.Item label={LABELS.originalReceipt}>

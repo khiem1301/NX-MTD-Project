@@ -5,6 +5,7 @@ import { MESSAGES } from '@/constants/messages';
 import { ROLE_LABEL } from '@/constants/hr';
 import type { Role } from '@/constants/roles';
 import { useAddMembers, useTeamCandidates } from '../hooks/useTeams';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type AddMembersModalProps = {
   open: boolean;
@@ -67,10 +68,10 @@ export function AddMembersModal({ open, teamId, onClose }: AddMembersModalProps)
         </Form.Item>
         <Form.Item
           name="reason"
-          label={MESSAGES.hr.transferReason}
+          label={optionalLabel(MESSAGES.hr.transferReason)}
           rules={[{ max: REASON_MAX_LENGTH }]}
         >
-          <Input.TextArea rows={2} />
+          <Input.TextArea rows={2} maxLength={REASON_MAX_LENGTH} showCount />
         </Form.Item>
       </Form>
     </Modal>

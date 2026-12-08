@@ -19,6 +19,7 @@ import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { DataTable } from '@/components/common/DataTable';
 import { TableToolbar } from '@/components/common/TableToolbar';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; status?: string };
 
@@ -48,7 +49,7 @@ export function MaterialReturnPage() {
     {
       title: RETURN_LABELS.order,
       key: 'order',
-      render: (_, r) => r.orderCode ?? '—',
+      render: (_, r) => <OrderCodeLink orderId={r.orderId} code={r.orderCode} />,
     },
     {
       title: RETURN_LABELS.workOrder,

@@ -21,6 +21,7 @@ import {
 import { useOrderPayments } from '../hooks/useOrderPayment';
 import type { OrderPaymentListItem, OrderPaymentState } from '../types';
 import { remainingLabel } from '../utils/remaining';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Filters = { keyword?: string; state?: OrderPaymentState };
 
@@ -34,7 +35,11 @@ export function OrderPaymentsPage() {
   const open = (id: number) => setSearchParams({ id: String(id) });
 
   const columns: ColumnsType<OrderPaymentListItem> = [
-    { title: text.order, dataIndex: 'orderCode' },
+    {
+      title: text.order,
+      dataIndex: 'orderCode',
+      render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+    },
     { title: text.customer, dataIndex: 'customerName' },
     {
       title: text.orderAmount,

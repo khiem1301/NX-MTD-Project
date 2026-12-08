@@ -10,11 +10,12 @@ namespace NX_MTD.Application.DTOs;
 /// <param name="OperationCount">Số công đoạn khác nhau đã làm (mức đa năng).</param>
 /// <param name="AvgSkillLevel">Độ khó trung bình của công đoạn, theo sản lượng (null nếu công đoạn chưa có độ khó).</param>
 /// <param name="EfficiencyPercent">Giờ chuẩn làm ra (SL × thời gian chuẩn) / giờ làm thực × 100.</param>
+/// <param name="AbsenceRatePercent">DEV-ALL-229: % ngày làm việc của kỳ xét không có công (từ ngày vào làm nếu muộn hơn).</param>
 /// <param name="DefectRatePercent">(SL Rework + SL Scrap) / sản lượng × 100.</param>
 public sealed record GradeWorkerMetricsDto(
     int TenureMonths, int WorkDays, decimal WorkdayTotal, decimal WorkedHours, decimal OvertimeHours,
     int OutputQty, int OperationCount, decimal? AvgSkillLevel, decimal? EfficiencyPercent,
-    int ReworkQty, int ScrapQty, decimal? DefectRatePercent);
+    int ReworkQty, int ScrapQty, decimal? DefectRatePercent, decimal? AbsenceRatePercent = null);
 
 /// <summary>
 /// Một dòng gợi ý. <c>AiGradeCode</c> / <c>AiReason</c> là bản AI trả; <c>ProposedGradeCode</c> / <c>Reason</c> là bản tổ trưởng
@@ -29,10 +30,11 @@ public sealed record GradeSuggestionItemDto(
 /// <summary>Bản gợi ý AI của một tổ, lưu tạm đến <c>ExpiresAt</c> để tổ trưởng xem lại / sửa / xác nhận.</summary>
 public sealed record GradeSuggestionDto(
     int TeamId, DateOnly PeriodFrom, DateOnly PeriodTo, DateTime GeneratedAt, DateTime ExpiresAt, string GeneratedByName,
-    DateTime? ConfirmedAt, IReadOnlyList<GradeSuggestionItemDto> Items);
+    DateTime? ConfirmedAt, IReadOnlyList<GradeSuggestionItemDto> Items, int MissingCount = 0);
 
 /// <summary>Tạo / tạo lại gợi ý: tổ trưởng chọn số ngày gần nhất lấy số liệu (công, sản lượng, lỗi).</summary>
-public sealed record GenerateGradeSuggestionDto(int LookbackDays);
+/// <param name="OnlyMissing">DEV-ALL-229: chỉ gợi ý cho công nhân chưa có trong bản đang lưu, giữ nguyên các dòng cũ và kỳ số liệu.</param>
+public sealed record GenerateGradeSuggestionDto(int LookbackDays, bool OnlyMissing = false);
 
 /// <summary>Tổ trưởng sửa bậc / lý do của một dòng gợi ý.</summary>
 public sealed record UpdateGradeSuggestionItemDto(string ProposedGradeCode, string Reason);
@@ -46,7 +48,15 @@ public sealed record GradeSuggestionConfirmDto(int Created, int Replaced, int Un
 public sealed record GradeAdvisorWorker(string Key, string? CurrentGrade, GradeWorkerMetricsDto Metrics);
 
 /// <summary>Bậc gửi AI: mã + thứ hạng (1 = bậc cao nhất theo tiền bậc đang hiệu lực; không gửi số tiền).</summary>
-public sealed record GradeAdvisorGrade(string Code, int Rank);
+public sealed record GradeAdvisorGrade(string Code, int Rank, decimal? MinEfficiencyPercent = null, decimal? MaxDefectRatePercent = null,
+    decimal? MaxAbsenceRatePercent = null);
+
+public enum GradeAdvisorFailure
+{
+    Unknown,
+    Overloaded,
+    QuotaExceeded,
+}
 
 public sealed record GradeAdvisorRequest(int PeriodDays, IReadOnlyList<GradeAdvisorGrade> Grades, IReadOnlyList<GradeAdvisorWorker> Workers);
 

@@ -128,13 +128,16 @@ public sealed class FgHandoverService : IFgHandoverService
             ? Result<IReadOnlyList<FgTeamHandoverableLineDto>>.Failure(ErrorCodes.ProductionForbidden, Messages.QcSewingTeamRequired, ResultKind.Forbidden)
             : Result<IReadOnlyList<FgTeamHandoverableLineDto>>.Success(await TeamHandoverableAsync(teamId.Value, ct));
 
-    /// <summary>DEV-ALL-183: QA/QC của tổ bàn giao toàn bộ thành phẩm còn lại của tổ; mỗi đơn + mã hàng một phiếu (phiếu vẫn một đơn một mã hàng).</summary>
-    public Task<Result<FgHandoverAllResultDto>> CreateAllForTeamAsync(int? teamId, int inspectorId, CancellationToken ct) =>
+    /// <summary>DEV-ALL-183: QA/QC của tổ bàn giao thành phẩm còn lại của tổ (toàn bộ, hoặc chỉ các dòng đơn đã chọn); mỗi đơn + mã hàng một phiếu (phiếu vẫn một đơn một mã hàng).</summary>
+    public Task<Result<FgHandoverAllResultDto>> CreateAllForTeamAsync(int? teamId, int inspectorId, IReadOnlyList<int>? orderLineIds, CancellationToken ct) =>
         _uow.InTransactionAsync(async () =>
         {
             if (teamId is null)
                 return Result<FgHandoverAllResultDto>.Failure(ErrorCodes.ProductionForbidden, Messages.QcSewingTeamRequired, ResultKind.Forbidden);
-            var lines = await TeamHandoverableAsync(teamId.Value, ct);
+            if (orderLineIds is { Count: 0 })
+                return Result<FgHandoverAllResultDto>.Failure(ErrorCodes.CommonValidation, WarehouseMessages.FgNoLineSelected, ResultKind.Validation);
+            var lines = (await TeamHandoverableAsync(teamId.Value, ct))
+                .Where(l => orderLineIds is null || orderLineIds.Contains(l.OrderLineId)).ToList();
             if (lines.Count == 0)
                 return Result<FgHandoverAllResultDto>.Failure(ErrorCodes.FgHandoverExceedsQc, WarehouseMessages.FgNothingToHandOver);
 

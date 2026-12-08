@@ -16,6 +16,7 @@ import { useAttachments } from '@/hooks/useAttachments';
 import { ATTACHMENT_OWNER } from '@/types/attachment';
 import { fill } from '@/utils/format';
 import { Alert } from 'antd';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { open: boolean; order: PurchaseOrderDetail; onClose: () => void };
 
@@ -110,7 +111,7 @@ export function ConfirmPaymentModal({ open, order, onClose }: Props) {
         >
           <Select options={PAYMENT_METHOD_OPTIONS} style={{ width: 240 }} />
         </Form.Item>
-        <Form.Item name="paymentNote" label={text.note}>
+        <Form.Item name="paymentNote" label={optionalLabel(text.note)}>
           <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
       </Form>

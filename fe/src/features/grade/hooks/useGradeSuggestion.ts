@@ -29,6 +29,18 @@ export const useGenerateSuggestion = () => {
   };
 };
 
+export const useGenerateMissingSuggestion = () => {
+  const setSuggestion = useSetSuggestion();
+  const mutation = useApiMutation(gradeSuggestionApi.generateMissing, {
+    invalidate: [],
+    successMessage: AI_MESSAGES.generatedMore,
+  });
+  return {
+    ...mutation,
+    generate: (lookbackDays: number) => mutation.mutate(lookbackDays, { onSuccess: setSuggestion }),
+  };
+};
+
 export const useUpdateSuggestionItem = () => {
   const setSuggestion = useSetSuggestion();
   const mutation = useApiMutation(

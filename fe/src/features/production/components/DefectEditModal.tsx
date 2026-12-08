@@ -16,6 +16,7 @@ import { useDefectLimit, useUpdateDefect } from '../hooks/useDefects';
 import { DefectQuantityField } from './DefectQuantityField';
 import type { Defect, DefectReason, DefectType, OutputRole, ShiftCode } from '../types';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type DefectEditModalProps = {
   role: OutputRole;
@@ -193,11 +194,19 @@ export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps)
         <Form.Item
           name="reasonNote"
           label={
-            isQcLoss
-              ? text.form.qcLossNote
-              : isOutputError
-                ? text.form.outputErrorNote
-                : text.form.note
+            needsNote || reasonCode === 'Other'
+              ? isQcLoss
+                ? text.form.qcLossNote
+                : isOutputError
+                  ? text.form.outputErrorNote
+                  : text.form.note
+              : optionalLabel(
+                  isQcLoss
+                    ? text.form.qcLossNote
+                    : isOutputError
+                      ? text.form.outputErrorNote
+                      : text.form.note,
+                )
           }
           rules={[
             {
@@ -215,7 +224,7 @@ export function DefectEditModal({ role, defect, onClose }: DefectEditModalProps)
         </Form.Item>
         <Form.Item
           name="reason"
-          label={text.editReason}
+          label={isManager ? text.editReason : optionalLabel(text.editReason)}
           rules={[{ required: isManager, whitespace: true, message: text.editReasonRequired }]}
         >
           <Input.TextArea rows={2} maxLength={DEFECT_TEXT_MAX} showCount />

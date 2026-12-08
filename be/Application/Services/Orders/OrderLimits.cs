@@ -24,6 +24,7 @@ public static class OrderLimits
     }
 
     /// <summary>
+    /// Chỉ chặn số lượng; đơn giá vượt trần vẫn lưu được, form chỉ cảnh báo.
     /// Khi sửa đơn chỉ chặn phần mới hoặc tăng thêm: dòng giữ nguyên số cũ vẫn lưu được dù Admin đã hạ trần sau đó.
     /// </summary>
     public static async Task<Result?> CheckAsync(IUnitOfWork uow, IReadOnlyList<OrderLineInput> lines,
@@ -36,8 +37,6 @@ public static class OrderLimits
             var before = line.OrderLineId is { } id ? byId.GetValueOrDefault(id) : null;
             if (limits.MaxQtyPerSize > 0 && line.OrderedQty > limits.MaxQtyPerSize && line.OrderedQty > (before?.OrderedQty ?? 0))
                 return Fail(Messages.OrderQtyAboveLimit, line.Color, line.SizeCode, limits.MaxQtyPerSize);
-            if (limits.MaxUnitPrice > 0 && line.CmtUnitPrice > limits.MaxUnitPrice && line.CmtUnitPrice > (before?.CmtUnitPrice ?? 0))
-                return Fail(Messages.OrderPriceAboveLimit, line.Color, line.SizeCode, limits.MaxUnitPrice);
         }
         return null;
     }

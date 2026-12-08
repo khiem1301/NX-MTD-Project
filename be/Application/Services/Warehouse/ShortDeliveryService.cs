@@ -48,7 +48,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
             .ToPagedAsync(q => new ShortDeliveryListItemDto(q.RequestId, q.RequestCode, q.Status, q.ShortageResolution,
                 q.MaterialReceiptId!.Value, q.MaterialReceipt!.ReceiptCode, q.MaterialReceipt.Source!,
                 q.MaterialReceipt.PurchaseOrder == null ? null : q.MaterialReceipt.PurchaseOrder.PoCode,
-                q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
+                q.OrderId, q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
                 q.ShortageResolution == ShortageResolutions.NoReplenish ? q.ResultNote : null), query, ct);
         return Result<PagedResult<ShortDeliveryListItemDto>>.Success(page);
     }
@@ -62,7 +62,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
                 q.ExpectedDeliveryCount, q.TargetDate, q.TargetDateTo,
                 ReceiptCode = q.MaterialReceipt!.ReceiptCode, Source = q.MaterialReceipt.Source!,
                 PoCode = q.MaterialReceipt.PurchaseOrder == null ? null : q.MaterialReceipt.PurchaseOrder.PoCode,
-                OrderCode = q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
+                q.OrderId, OrderCode = q.Order == null ? null : q.Order.OrderCode, q.CreatedAt,
                 Lines = q.RequestLines.OrderBy(l => l.RequestLineId).Select(l => new
                 {
                     l.RequestLineId, l.MaterialReceiptLineId, MaterialId = l.MaterialId!.Value,
@@ -76,7 +76,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
         var deliveredCount = await _deliveries.ReplenishCountAsync(requestId, ct);
         return Result<ShortDeliveryDto>.Success(new ShortDeliveryDto(head.RequestId, head.RequestCode, head.Status,
             head.ShortageResolution, head.ResultNote, head.ReceiptId!.Value, head.ReceiptCode, head.Source, head.PoCode,
-            head.OrderCode, head.CreatedAt,
+            head.OrderId, head.OrderCode, head.CreatedAt,
             head.Lines.Select(l => new ShortDeliveryLineDto(l.RequestLineId, l.MaterialReceiptLineId, l.MaterialId,
                 l.MaterialCode, l.MaterialName, l.Unit, l.Color, l.Quantity, l.ReplenishQty,
                 done.GetValueOrDefault(l.RequestLineId))).ToList(),
@@ -125,8 +125,19 @@ public sealed class ShortDeliveryService : IShortDeliveryService
             string.Format(WarehouseMessages.NotifyReplenishBody, request.RequestCode, dto.ExpectedDeliveryCount,
                 DocumentDateRules.FormatDates(dates)),
             null, nameof(Request), request.RequestId), ct);
+        await NotifyResolvedAsync(request, WarehouseMessages.NotifyShortageReplenishTitle,
+            string.Format(WarehouseMessages.NotifyShortageReplenishBody, request.RequestCode, dto.ExpectedDeliveryCount,
+                DocumentDateRules.FormatDates(dates)), ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.ShortageResolved);
+    }
+
+    /// <summary>DEV-ALL-233: chốt giao bù hay không bù đều báo Quản đốc và Admin.</summary>
+    private async Task NotifyResolvedAsync(Request request, string title, string body, CancellationToken ct)
+    {
+        var message = new NotificationMessage(NotificationSources.Warehouse, title, body, null, nameof(Request), request.RequestId);
+        await _notifier.NotifyRoleAsync(RoleCodes.Manager, message, ct);
+        await _notifier.NotifyRoleAsync(RoleCodes.Admin, message, ct);
     }
 
     /// <summary>
@@ -163,6 +174,7 @@ public sealed class ShortDeliveryService : IShortDeliveryService
         var purchaseLines = await _uow.Repository<PurchaseOrderLine>().Query()
             .Where(l => purchaseLineIds.Contains(l.PurchaseOrderLineId)).ToDictionaryAsync(l => l.PurchaseOrderLineId, ct);
         var received = await _supply.ReceivedByPurchaseLineAsync(purchaseLineIds, ct);
+        var (title, body) = await ClosedNoticeAsync(request, ct);   // đọc trước khi đổi số liệu
 
         foreach (var line in request.RequestLines)
         {
@@ -184,8 +196,45 @@ public sealed class ShortDeliveryService : IShortDeliveryService
             new { request.ShortageResolution }, dto.Note?.Trim()));
         var done = await _requests.MarkCompletedAsync(request.RequestId, dto.Note?.Trim() ?? "Chốt không bù.", ct);
         if (!done.IsSuccess) return done;
+        await NotifyResolvedAsync(request, title, body, ct);
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.ShortageResolved);
+    }
+
+    /// <summary>
+    /// DEV-ALL-233: thông báo chốt không bù nêu đơn và NVL còn thiếu (số thiếu trừ phần đã nhận bù); phiếu khách cấp thì nói rõ
+    /// xưởng phải mua thêm.
+    /// </summary>
+    private async Task<(string Title, string Body)> ClosedNoticeAsync(Request request, CancellationToken ct)
+    {
+        const int maxItems = 5;   // giữ thông báo ngắn, vừa cột Notification.Message
+        var done = await _shortages.ReplenishedAsync(request.RequestId, includePending: false, ct);
+        var missing = request.RequestLines
+            .Select(l => (l.MaterialId, Qty: l.Quantity - done.GetValueOrDefault(l.RequestLineId)))
+            .Where(x => x.Qty > 0 && x.MaterialId != null).ToList();
+        var ids = missing.Select(x => x.MaterialId!.Value).ToList();
+        var materials = await _uow.Repository<Material>().Query().AsNoTracking()
+            .Where(m => ids.Contains(m.MaterialId)).ToDictionaryAsync(m => m.MaterialId, ct);
+        var items = missing.Take(maxItems).Select(x =>
+        {
+            var m = materials.GetValueOrDefault(x.MaterialId!.Value);
+            var name = m is null ? $"NVL #{x.MaterialId}" : string.IsNullOrEmpty(m.Color) ? m.MaterialName : $"{m.MaterialName} ({m.Color})";
+            return $"{name} {x.Qty:0.###} {m?.Unit}".TrimEnd();
+        }).ToList();
+        if (missing.Count > maxItems) items.Add(string.Format(WarehouseMessages.ShortageMoreItems, missing.Count - maxItems));
+        var list = string.Join("; ", items);
+
+        if (request.MaterialReceipt?.PurchaseOrderId is { } poId)
+        {
+            var poCode = await _uow.Repository<PurchaseOrder>().Query().AsNoTracking()
+                .Where(p => p.PurchaseOrderId == poId).Select(p => p.PoCode).FirstOrDefaultAsync(ct);
+            return (WarehouseMessages.NotifyShortageClosedTitle,
+                string.Format(WarehouseMessages.NotifyShortageClosedBody, poCode, request.RequestCode, list));
+        }
+        var orderCode = await _uow.Repository<CustomerOrder>().Query().AsNoTracking()
+            .Where(o => o.OrderId == request.OrderId).Select(o => o.OrderCode).FirstOrDefaultAsync(ct);
+        return (WarehouseMessages.NotifyShortageCustomerClosedTitle,
+            string.Format(WarehouseMessages.NotifyShortageCustomerClosedBody, orderCode, request.RequestCode, list));
     }
 
     /// <summary>

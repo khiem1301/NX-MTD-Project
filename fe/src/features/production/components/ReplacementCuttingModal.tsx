@@ -17,6 +17,7 @@ import { AppDatePicker } from '@/components/common/DateInputs';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { QtyInput } from '@/components/common/QtyInput';
 import { HintTip } from '@/components/common/HintTip';
+import { optionalLabel } from '@/utils/optionalLabel';
 
 type Props = { defect: Defect | null; onClose: () => void };
 
@@ -166,7 +167,7 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
         <Form.Item name="targetDate" label={text.targetDate}>
           <AppDatePicker />
         </Form.Item>
-        <Form.Item name="content" label={text.content}>
+        <Form.Item name="content" label={optionalLabel(text.content)}>
           <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
       </Form>

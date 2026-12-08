@@ -9,6 +9,7 @@ import { AI_LABELS, AI_LOOKBACK, AI_MESSAGES } from '../constants';
 import { useGradeOptions } from '../hooks/useGrade';
 import {
   useConfirmSuggestion,
+  useGenerateMissingSuggestion,
   useGenerateSuggestion,
   useGradeSuggestion,
   useRemoveSuggestionItem,
@@ -23,6 +24,8 @@ import {
 } from '../utils/gradeSuggestion';
 import { aiSuggestionColumns } from './aiSuggestionColumns';
 import { AiSuggestionToolbar } from './AiSuggestionToolbar';
+import { GenerateMoreButton } from './GenerateMoreButton';
+import { SuggestionTotals } from './SuggestionTotals';
 import { LookbackDaysInput } from './LookbackDaysInput';
 
 const MODAL_WIDTH = 1360;
@@ -62,6 +65,7 @@ const showResult = (r: GradeSuggestionConfirmResult) => {
 export function AiSuggestionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const query = useGradeSuggestion(open);
   const generate = useGenerateSuggestion();
+  const generateMore = useGenerateMissingSuggestion();
   const update = useUpdateSuggestionItem();
   const removeItem = useRemoveSuggestionItem();
   const confirm = useConfirmSuggestion();
@@ -74,7 +78,8 @@ export function AiSuggestionModal({ open, onClose }: { open: boolean; onClose: (
     days ?? (draft ? periodDays(draft.periodFrom, draft.periodTo) : AI_LOOKBACK.DEFAULT);
   const rows = useMemo(() => filterSuggestions(draft?.items ?? [], filters), [draft, filters]);
   const counts = confirmCounts(draft?.items ?? []);
-  const busy = generate.isPending || confirm.isPending;
+  const busy = generate.isPending || generateMore.isPending || confirm.isPending;
+  const missing = draft?.missingCount ?? 0;
 
   const handleRegenerate = () =>
     Modal.confirm({
@@ -129,6 +134,7 @@ export function AiSuggestionModal({ open, onClose }: { open: boolean; onClose: (
           gradeOptions={gradeOptions.options}
           onFiltersChange={setFilters}
         />
+        <SuggestionTotals total={draft.items.length} changed={counts.sent} missing={missing} />
         <DataTable
           rowKey="workerId"
           size="small"
@@ -161,6 +167,12 @@ export function AiSuggestionModal({ open, onClose }: { open: boolean; onClose: (
             {draft && (
               <>
                 <LookbackDaysInput value={lookback} disabled={busy} onChange={setDays} />
+                <GenerateMoreButton
+                  missing={missing}
+                  loading={generateMore.isPending}
+                  disabled={busy}
+                  onClick={() => generateMore.generate(lookback)}
+                />
                 <Button icon={<ReloadOutlined />} disabled={busy} onClick={handleRegenerate}>
                   {AI_LABELS.regenerate}
                 </Button>

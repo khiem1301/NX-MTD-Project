@@ -30,6 +30,9 @@ public interface IGradeSuggestionService
 /// <summary>Gọi mô hình AI gợi ý bậc. Trả null khi AI lỗi / quá thời gian / trả sai định dạng.</summary>
 public interface IGradeAdvisor
 {
+    /// <summary>Lý do lần gọi gần nhất trả null, để báo đúng cho người dùng.</summary>
+    GradeAdvisorFailure LastFailure { get; }
+
     bool IsConfigured { get; }
     Task<IReadOnlyList<GradeAdvice>?> SuggestAsync(GradeAdvisorRequest request, CancellationToken ct);
 }

@@ -20,7 +20,8 @@ public sealed class ExceptionHandlingMiddleware
     public async Task InvokeAsync(HttpContext context)
     {
         try { await _next(context); }
-        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { /* client bỏ request */ }
+        // Client bỏ request (đóng tab, tải lại trang): SqlClient hủy truy vấn đang chạy bằng SqlException thay vì OperationCanceledException.
+        catch (Exception ex) when (context.RequestAborted.IsCancellationRequested && ex is OperationCanceledException or SqlException) { }
         catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
             // Tệp vượt giới hạn của API tải lên (RequestSizeLimit): báo như lỗi dung lượng ảnh thay vì lỗi hệ thống.

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Alert, Button, Input, InputNumber, Modal, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { HintTip } from '@/components/common/HintTip';
+import { QtyInput } from '@/components/common/QtyInput';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { ReasonHover } from '@/components/common/ReasonHover';
 import { SIZE_ORDER } from '@/constants/orderStatus';
@@ -10,6 +11,7 @@ import { MESSAGES } from '@/constants/messages';
 import { fill } from '@/utils/format';
 import { unknownCodesOf, useCreateProductFromImport } from '../hooks/useCreateProductFromImport';
 import { useOrderImportDraft } from '../hooks/useOrderImportDraft';
+import { useOrderInputLimits } from '../hooks/useOrderLimits';
 import type { OrderImportPreview, OrderImportRow, SaveProductPayload } from '../types';
 import { acceptStagedProducts } from '../utils/orderImport';
 import type { ProductImportSelection } from '../utils/productExcelImports';
@@ -48,6 +50,7 @@ export function OrderImportReviewModal({
   stagedProducts = {},
 }: OrderImportReviewModalProps) {
   const draft = useOrderImportDraft(initial);
+  const limits = useOrderInputLimits();
   const [accepted, setAccepted] = useState<Record<string, number>>({});
   const stagedIds = useRef<number[]>([]);
   const create = useCreateProductFromImport(file);
@@ -91,6 +94,7 @@ export function OrderImportReviewModal({
       render: (_, r) => (
         <CmtPriceInput
           value={r.cmtUnitPrice}
+          limit={limits.price}
           onChange={(v) => draft.update(r.rowNumber, { cmtUnitPrice: v })}
         />
       ),
@@ -100,10 +104,9 @@ export function OrderImportReviewModal({
       key: `size-${size}`,
       width: 84,
       render: (_: unknown, r: OrderImportRow) => (
-        <InputNumber
+        <QtyInput
           style={{ width: '100%' }}
-          min={0}
-          precision={0}
+          limit={limits.qty}
           value={r.quantities.find((q) => q.sizeCode === size)?.qty ?? 0}
           onChange={(v) => draft.setQty(r.rowNumber, size, v)}
         />

@@ -6,6 +6,7 @@ import { formatDeliveryDates } from '@/utils/expectedDelivery';
 import { INCOMING_TEXT, PERCENT_MAX } from '../constants';
 import type { IncomingCustomerMaterial } from '../types';
 import type { OrderGroup } from '../utils/groupByOrder';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 const text = INCOMING_TEXT;
 
@@ -51,7 +52,7 @@ type IncomingCustomerDetailModalProps = {
 /** Xem chi tiết NVL khách cấp đang chờ nhận của một đơn hàng (chỉ đọc), dữ liệu lấy từ danh sách chờ nhận. */
 export function IncomingCustomerDetailModal({ order, onClose }: IncomingCustomerDetailModalProps) {
   return (
-    <DetailModal open={order !== null} onClose={onClose} title={order?.orderCode}>
+    <DetailModal open={order !== null} onClose={onClose} title={order && <OrderCodeLink orderId={order.orderId} code={order.orderCode} />}>
       {order && (
         <>
           <DetailDescriptions>

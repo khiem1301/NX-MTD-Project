@@ -10,6 +10,7 @@ import type { RevenueFilter, RevenueSummary } from '../types';
 import { formatMonth, API_MONTH, formatCurrency } from '@/utils/format';
 import { DataTable } from '@/components/common/DataTable';
 import { AppMonthPicker } from '@/components/common/DateInputs';
+import { OrderCodeLink } from '@/components/common/OrderCodeLink';
 
 type Props = {
   scope: RevenueScope;
@@ -23,7 +24,11 @@ const columns: ColumnsType<RevenueSummary> = [
     dataIndex: 'periodMonth',
     render: (v: string) => formatMonth(v),
   },
-  { title: REVENUE_TEXT.table.orderCode, dataIndex: 'orderCode' },
+  {
+    title: REVENUE_TEXT.table.orderCode,
+    dataIndex: 'orderCode',
+    render: (v: string, r) => <OrderCodeLink orderId={r.orderId} code={v} />,
+  },
   {
     title: REVENUE_TEXT.table.product,
     key: 'product',

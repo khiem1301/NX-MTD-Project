@@ -14,7 +14,10 @@ export function OperationImportIssues({ data, checkError }: OperationImportIssue
   const outside = data.outsideFile ?? [];
   return (
     <>
-      {checkError && <Alert type="error" showIcon message={checkError} />}
+      {/* Lỗi giá công đã báo ngay dưới ô giá tổng. */}
+      {checkError && checkError !== PRODUCTION_TEXT.productRates.aboveValue && (
+        <Alert type="error" showIcon message={checkError} />
+      )}
       {data.errorCount > 0 && (
         <Alert
           type="error"

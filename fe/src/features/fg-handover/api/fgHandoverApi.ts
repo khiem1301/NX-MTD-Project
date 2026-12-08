@@ -23,7 +23,8 @@ export const fgHandoverApi = {
   detail: (base: string, id: number) => get<FgHandover>(`${base}/${id}`),
   /** Thành phẩm còn bàn giao của tổ may mà QA/QC thuộc về (BE lấy tổ theo tài khoản). */
   teamHandoverable: () => get<FgTeamHandoverableLine[]>(`${QA_QC_BASE}/team-handoverable`),
-  handoverAll: () => post<FgHandoverAllResult>(`${QA_QC_BASE}/handover-all`),
+  handoverAll: (orderLineIds: number[]) =>
+    post<FgHandoverAllResult>(`${QA_QC_BASE}/handover-all`, { orderLineIds }),
   cancel: (id: number) => post<null>(`${QA_QC_BASE}/${id}/cancel`),
   confirm: (id: number, body: ConfirmFgHandoverPayload) =>
     post<null>(`${WAREHOUSE_BASE}/${id}/confirm`, body),

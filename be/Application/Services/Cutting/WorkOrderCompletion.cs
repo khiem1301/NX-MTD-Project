@@ -57,15 +57,16 @@ public sealed class WorkOrderCompletion
     private async Task<string> FabricUsageAsync(int workOrderId, CancellationToken ct)
     {
         var (received, returned) = await _planner.GetUsageAsync(workOrderId, ct);
-        var ids = received.Where(r => r.Value > 0).Select(r => r.Key).ToList();
+        var cut = await _planner.GetCutAsync(workOrderId, ct);   // DEV-ALL-234: thực dùng = số mét tổ cắt nhập ở các bàn
+        var ids = received.Where(r => r.Value > 0).Select(r => r.Key).Union(cut.Keys).ToList();
         if (ids.Count == 0) return string.Empty;
         var materials = await _uow.Repository<Material>().Query().AsNoTracking().Where(m => ids.Contains(m.MaterialId))
             .Select(m => new { m.MaterialId, m.MaterialCode, m.Unit }).ToListAsync(ct);
         var rows = materials.OrderBy(m => m.MaterialCode).Select(m =>
         {
-            var got = received[m.MaterialId];
+            var got = received.GetValueOrDefault(m.MaterialId);
             var back = returned.GetValueOrDefault(m.MaterialId);
-            return $"{m.MaterialCode}: nhận {Format(got)}, trả {Format(back)}, thực dùng {Format(Math.Max(0, got - back))} {m.Unit}";
+            return $"{m.MaterialCode}: nhận {Format(got)}, trả {Format(back)}, thực dùng {Format(cut.GetValueOrDefault(m.MaterialId).CutQty)} {m.Unit}";
         });
         return $" Vải: {string.Join("; ", rows)}.";
     }
