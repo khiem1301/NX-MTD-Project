@@ -9,6 +9,12 @@ using NX_MTD.Domain.Entities;
 
 namespace NX_MTD.Application.Services;
 
+/// <summary>Tên khóa dùng chung khi sửa / hủy lệnh cắt và ghi bàn cắt của lệnh đó.</summary>
+internal static class WorkOrderLock
+{
+    public static string Of(int workOrderId) => $"work-order:{workOrderId}";
+}
+
 /// <summary>UC19 (tổ cắt): Quản đốc lập lệnh cắt theo dòng đơn; thiếu vải (ước tính) chỉ cảnh báo ở màn lập lệnh, không chặn lưu.</summary>
 public sealed class WorkOrderService : IWorkOrderService
 {
@@ -21,9 +27,13 @@ public sealed class WorkOrderService : IWorkOrderService
     private readonly IClock _clock;
     private readonly WorkOrderFabricChecker _fabricChecker;
 
+    private readonly IAppLock _locks;
+
     public WorkOrderService(IUnitOfWork uow, IStockService stock, FabricPlanner planner, IDocumentCodeGenerator codes,
-        INotificationService notifier, ILogger<WorkOrderService> logger, IClock clock, WorkOrderFabricChecker fabricChecker)
+        INotificationService notifier, ILogger<WorkOrderService> logger, IClock clock, WorkOrderFabricChecker fabricChecker,
+        IAppLock locks)
     {
+        _locks = locks;
         _uow = uow; _stock = stock; _planner = planner; _codes = codes; _notifier = notifier; _logger = logger; _clock = clock;
         _fabricChecker = fabricChecker;
         _needs = new WorkOrderFabricNeeds(uow, fabricChecker);
@@ -219,7 +229,15 @@ public sealed class WorkOrderService : IWorkOrderService
         var check = await ValidateReplacementAsync(request, dto, ct);
         if (check.Failure is not null) return check.Failure;
 
-        var created = await _uow.InTransactionAsync(() => AddReplacementAsync(dto, request!, check, ct));
+        var created = await _uow.InTransactionAsync(async () =>
+        {
+            // Hai người lập cùng lúc từ một đơn xin: xếp hàng rồi kiểm lại để mỗi đơn chỉ có một lệnh cắt bù.
+            await _locks.AcquireAsync($"replacement-request:{request!.RequestId}", ct);
+            if (await WorkOrders.AnyAsync(w => w.SourceRequestId == request.RequestId && w.Status != WorkOrderStatuses.Cancelled, ct))
+                return Result<int>.Failure(ErrorCodes.WarehouseInvalidRequest, WarehouseMessages.ReplacementOrderExists);
+            return await AddReplacementAsync(dto, request, check, ct);
+        });
+        if (!created.IsSuccess) return WarehouseFailures.From<WorkOrderDto>(created);
         _logger.LogInformation("Replacement work order {WorkOrderId} created from request {RequestId}", created.Data, dto.RequestId);
         return await GetByIdAsync(created.Data, null, ct);
     }
@@ -291,6 +309,13 @@ public sealed class WorkOrderService : IWorkOrderService
 
     public async Task<Result<WorkOrderDto>> UpdateAsync(int workOrderId, SaveWorkOrderDto dto, CancellationToken ct)
     {
+        var updated = await _uow.InTransactionAsync(() => UpdateLockedAsync(workOrderId, dto, ct));
+        return updated.IsSuccess ? await GetByIdAsync(workOrderId, null, ct) : updated;
+    }
+
+    private async Task<Result<WorkOrderDto>> UpdateLockedAsync(int workOrderId, SaveWorkOrderDto dto, CancellationToken ct)
+    {
+        await _locks.AcquireAsync(WorkOrderLock.Of(workOrderId), ct);
         var wo = await WorkOrders.Include(w => w.WorkOrderLines).FirstOrDefaultAsync(w => w.WorkOrderId == workOrderId, ct);
         if (wo is null) return WarehouseFailures.NotFound<WorkOrderDto>();
         var editable = await EnsureEditableAsync(wo, ct);
@@ -304,11 +329,15 @@ public sealed class WorkOrderService : IWorkOrderService
         await _notifier.NotifyTeamLeadersAsync(wo.CuttingTeamId, new NotificationMessage(NotificationSources.Production,
             "Lệnh cắt được sửa", $"Quản đốc đã sửa lệnh cắt {wo.WorkOrderCode}, xem lại kế hoạch.", WorkOrderLink), ct);
         await _uow.SaveChangesAsync();
-        return await GetByIdAsync(workOrderId, null, ct);
+        return Result<WorkOrderDto>.Success(null!);   // UpdateAsync đọc lại lệnh sau khi commit
     }
 
-    public async Task<Result> CancelAsync(int workOrderId, CancellationToken ct)
+    public Task<Result> CancelAsync(int workOrderId, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => CancelLockedAsync(workOrderId, ct));
+
+    private async Task<Result> CancelLockedAsync(int workOrderId, CancellationToken ct)
     {
+        await _locks.AcquireAsync(WorkOrderLock.Of(workOrderId), ct);
         var wo = await WorkOrders.FirstOrDefaultAsync(w => w.WorkOrderId == workOrderId, ct);
         if (wo is null) return WarehouseFailures.NotFound();
         var editable = await EnsureEditableAsync(wo, ct);

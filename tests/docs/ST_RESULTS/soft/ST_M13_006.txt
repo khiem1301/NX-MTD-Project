@@ -1,0 +1,5 @@
+bỏ trống lý do không bị chặn
+lý do 5000 ký tự không bị chặn
+không từ chối được với lý do hợp lệ
+Accountant không thấy 'Từ chối' + lý do
+Accountant không nhập lại được

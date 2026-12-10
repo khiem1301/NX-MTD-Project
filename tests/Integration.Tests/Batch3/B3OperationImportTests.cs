@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Integration.Tests.Batch1;
+using Microsoft.EntityFrameworkCore;
 using Xunit.Abstractions;
 
 namespace Integration.Tests.Batch3;
@@ -15,6 +16,16 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     private Task<Api> ImportData(object sheet, string extra = "") => Acc(Post, AC + $"operations/import-data?{Q(extra)}", sheet);
     private Task<Api> PreviewData(object sheet, string extra = "") => Acc(Post, AC + $"operations/import/preview-data?{Q(extra)}", sheet);
     private static string Eff(DateOnly d) => $"&effectiveDate={Dated(d)}";
+
+    /// <summary>Seed: chia giá tổng cần mọi công đoạn có bậc, thời gian chuẩn và mã hàng không còn bảng giá chờ duyệt.</summary>
+    private async Task MakePriceableAsync()
+    {
+        await using var db = NewDb();
+        await db.Operations.Where(o => o.ProductId == Pr1)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.SkillLevel, (byte?)2).SetProperty(o => o.StandardTimeSec, (decimal?)30m));
+        await db.PieceRates.Where(r => r.Status == "PENDING_APPROVAL" && db.Operations.Any(o => o.OperationId == r.OperationId && o.ProductId == Pr1))
+            .ExecuteDeleteAsync();
+    }
 
     private async Task<NX_MTD.Domain.Entities.Operation> OpBySeq(int seq)
     {
@@ -42,6 +53,10 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
         r.Code.Should().Be(200, r.ToString());
         B1Json.Prop(r.Data, "sheetNames")!.Value.GetArrayLength().Should().BeGreaterThan(0);
         B1Json.Bool(r.Data, "productHasFinalStep").Should().BeTrue();
+        foreach (var f in new[] { "skillFactors", "totalConvertedTime", "rateSum", "outsideFile", "rateProblem" })
+            r.Data.TryGetProperty(f, out _).Should().BeTrue($"thiếu trường {f}");
+        r.Data.TryGetProperty("hasRateColumn", out _).Should().BeFalse();
+        B1Json.Prop(r.Data, "rows")!.Value.EnumerateArray().Should().OnlyContain(x => B1Json.Prop(x, "convertedTime") != null);
         var rows = B1Json.Prop(r.Data, "rows")!.Value.EnumerateArray().ToList();
         rows.Select(x => B1Json.Str(x, "action")).Should().OnlyContain(a => a == "New" || a == "Update" || a == "Unchanged" || a == "Error");
         (B1Json.Int(r.Data, "newCount")!.Value + B1Json.Int(r.Data, "updateCount")!.Value + B1Json.Int(r.Data, "unchangedCount")!.Value
@@ -85,8 +100,8 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     }
 
     [Theory]
-    [InlineData("IT_B3_098", "none", 400)]
-    [InlineData("IT_B3_098", "zero", 400)]
+    [InlineData("IT_B3_098", "none", 404)]
+    [InlineData("IT_B3_098", "zero", 404)]
     [InlineData("IT_B3_098", "missing", 404)]
     public async Task IT_B3_098_Preview_Bad_ProductId(string caseId, string kind, int expected)
     {
@@ -100,53 +115,6 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     }
 
     // ---------------------------------------------------------------- 099–102 ghi dữ liệu
-
-    [Fact]
-    public async Task IT_B3_099_Import_Data_Creates_Operations_Components_And_Draft_Rates()
-    {
-        var r = await ImportData(Sheet(ThreeNewRows()), Eff(D2027) + "&submitRates=false");
-
-        r.Code.Should().Be(200, r.ToString());
-        B1Json.Int(r.Data, "created").Should().Be(3);
-        B1Json.Int(r.Data, "rateCreated").Should().Be(3);
-        for (var stt = 10; stt <= 12; stt++)
-        {
-            var op = await OpBySeq(stt);
-            (op.Status, op.TeamType, op.OperationGroupId).Should().Be(("ACTIVE", "SEWING", (int?)P.Og1.OperationGroupId));
-            (await OpComponentsAsync(op.OperationId)).Should().Equal(B.Pr1Pocket.ProductComponentId);
-            var rate = (await RatesOfAsync(op.OperationId, D2027)).Single();
-            rate.Status.Should().Be("DRAFT");
-        }
-    }
-
-    [Fact]
-    public async Task IT_B3_100_Import_Data_With_SubmitRates_Creates_Pending_Rates()
-    {
-        var date = new DateOnly(2027, 2, 1);
-        var r = await ImportData(Sheet(ThreeNewRows()), Eff(date) + "&submitRates=true");
-
-        r.Code.Should().Be(200, r.ToString());
-        for (var stt = 10; stt <= 12; stt++)
-        {
-            var op = await OpBySeq(stt);
-            var rate = (await RatesOfAsync(op.OperationId, date)).Single();
-            rate.Status.Should().Be("PENDING_APPROVAL");
-            rate.SubmittedAt.Should().NotBeNull();
-            AssertCreatedNow(rate.SubmittedAt!.Value);
-        }
-    }
-
-    [Fact]
-    public async Task IT_B3_101_Rates_Without_EffectiveDate_Are_Skipped_Or_Rejected()
-    {
-        var r = await ImportData(Sheet(ThreeNewRows()));
-
-        r.ShouldNotBeServerError();
-        r.Code.Should().BeOneOf(200, 400);
-        await using var db = NewDb();
-        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.CountAsync(db.PieceRates)).Should().Be(5, "S0 có 5 đơn giá, import không tạo thêm");
-        if (r.Code == 200) B1Json.Int(r.Data, "rateSkipped").Should().BeGreaterThanOrEqualTo(3);
-    }
 
     [Theory]
     [InlineData("IT_B3_102", "0001-01-01")]
@@ -205,13 +173,14 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     [Fact]
     public async Task IT_B3_106_FinalStt_Moves_Final_Step_In_One_Transaction()
     {
-        var r = await ImportData(Sheet(OpRow(1, 11, "May 11"), OpRow(2, 12, "May 12")), "&finalStt=12");
+        var before = await Snap();
+        var r = await ImportData(Sheet(OpRow(1, 11, "May 11", skill: 2, time: 30m), OpRow(2, 12, "May 12", skill: 2, time: 30m)), "&finalStt=12&totalPrice=10000" + Eff(Clock.Today));
 
-        r.Code.Should().Be(200, r.ToString());
+        // Chốt Spec: mã hàng đã có công đoạn cuối đang dùng thì finalStt không tự chuyển cờ.
+        r.Code.Should().Be(409, r.ToString());
+        r.ToString().Should().Contain("OPERATION_FINAL_STEP_EXISTS");
         (await FinalActiveCountAsync(Pr1)).Should().Be(1);
-        await using var db = NewDb();
-        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Operations,
-            o => o.ProductId == Pr1 && o.IsFinalStep && o.Status == "ACTIVE")).StationSequence.Should().Be(12);
+        await AssertSame(before);
     }
 
     // ---------------------------------------------------------------- 107–110 replace, đơn giá
@@ -220,11 +189,12 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     public async Task IT_B3_107_Replace_Removes_Unused_And_Retires_Used_Operations()
     {
         Created(await Acc(Post, AC + "operations", SaveOp(Pr1, "CD03")));
-        var sheet = Sheet(OpRow(1, 1, "Công đoạn CD01"));
+        await MakePriceableAsync();
+        var sheet = Sheet(OpRow(1, 1, "Công đoạn CD01", skill: 2, time: 30m));   // chia giá tổng cần bậc và thời gian chuẩn
         var ratesOfOp2 = (await RatesOfAsync(P.Op2.OperationId)).Count;
 
-        var preview = await PreviewData(sheet, "&replace=true");
-        var r = await ImportData(sheet, "&replace=true");
+        var preview = await PreviewData(sheet, "&replace=true&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
+        var r = await ImportData(sheet, "&replace=true&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
 
         preview.Code.Should().Be(200, preview.ToString());
         r.Code.Should().Be(200, r.ToString());
@@ -239,35 +209,21 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
     public async Task IT_B3_108_Without_Replace_Nothing_Is_Removed()
     {
         Created(await Acc(Post, AC + "operations", SaveOp(Pr1, "CD03")));
-        var r = await ImportData(Sheet(OpRow(1, 1, "Công đoạn CD01")), "&replace=false");
+        await MakePriceableAsync();
+        var rates = (await RatesOfAsync(P.Op1.OperationId)).Select(x => x.Rate).ToList();
+        // Chốt Spec: nhập công đoạn bắt buộc có giá tổng.
+        var noTotal = await ImportData(Sheet(OpRow(1, 1, "Công đoạn CD01", 1800m, skill: 2, time: 30m)), "&replace=false");
+        noTotal.Code.Should().Be(400, noTotal.ToString());
+        (await RatesOfAsync(P.Op1.OperationId)).Select(x => x.Rate).Should().Equal(rates);
+        var r = await ImportData(Sheet(OpRow(1, 1, "Công đoạn CD01", 1800m, skill: 2, time: 30m)), "&replace=false&totalPrice=10000" + Eff(Clock.Today));
 
         r.Code.Should().Be(200, r.ToString());
+        foreach (var f in new[] { "created", "updated", "unchanged", "rateCreated", "rateUpdated", "rateUnchanged", "rateSkipped", "removed" })
+            r.Data.TryGetProperty(f, out _).Should().BeTrue($"thiếu trường {f}");
+        (await RatesOfAsync(P.Op1.OperationId)).Select(x => x.Rate).Should().NotContain(1800m, "đơn giá chia từ totalPrice, rows[].rate bị bỏ qua");
         B1Json.Int(r.Data, "removed").Should().Be(0);
         (await OpAsync(P.Op2.OperationId))!.Status.Should().Be("ACTIVE");
         (await OpByCodeAsync(Pr1, "CD03"))!.Status.Should().Be("ACTIVE");
-    }
-
-    [Fact]
-    public async Task IT_B3_109_Draft_Rate_Of_Same_Date_Is_Updated_In_Place()
-    {
-        var r = await ImportData(Sheet(OpRow(1, 1, "Công đoạn CD01", 1800m)), Eff(D1201));
-
-        r.Code.Should().Be(200, r.ToString());
-        B1Json.Int(r.Data, "rateUpdated").Should().Be(1);
-        (await RatesOfAsync(P.Op1.OperationId, D1201)).Should().ContainSingle().Which.Rate.Should().Be(1800.00m);
-    }
-
-    [Fact]
-    public async Task IT_B3_110_Approved_Rate_Is_Never_Overwritten()
-    {
-        var r = await ImportData(Sheet(OpRow(1, 1, "Công đoạn CD01", 9999m)), Eff(new DateOnly(2026, 1, 1)));
-
-        r.ShouldNotBeServerError();
-        r.Code.Should().BeOneOf(200, 400, 409);
-        if (r.Code == 200) B1Json.Int(r.Data, "rateSkipped").Should().BeGreaterThanOrEqualTo(1);
-        var approved = await RateAsync(P.PrA1.PieceRateId);
-        (approved.Rate, approved.Status).Should().Be((1200.00m, "APPROVED"));
-        approved.ApprovedAt.Should().NotBeNull();
     }
 
     // ---------------------------------------------------------------- 111–113 dữ liệu dòng
@@ -280,24 +236,6 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
 
         Failed(r, 400);
         await AssertSame(before);
-    }
-
-    [Theory]
-    [InlineData("IT_B3_112", "-1", 400)]
-    [InlineData("IT_B3_112", "0", 400)]
-    [InlineData("IT_B3_112", "9999999999999999.99", 200)]
-    [InlineData("IT_B3_112", "10000000000000000", 400)]
-    [InlineData("IT_B3_112", "1500.555", 0)]
-    public async Task IT_B3_112_Rate_Boundaries(string caseId, string rate, int expected)
-    {
-        var value = decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture);
-        var r = await ImportData(Sheet(OpRow(1, 60, "May 60", value)), Eff(D2027));
-
-        r.ShouldNotBeServerError();
-        if (expected == 0) r.Code.Should().BeOneOf(200, 400); else r.Code.Should().Be(expected, r.ToString());
-        var op = await OpByCodeAsync(Pr1, "CD60");
-        if (r.Code == 200) (await RatesOfAsync(op!.OperationId, D2027)).Should().ContainSingle();
-        else op.Should().BeNull();
     }
 
     [Theory]

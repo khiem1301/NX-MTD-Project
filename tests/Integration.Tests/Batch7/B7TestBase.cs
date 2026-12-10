@@ -33,7 +33,17 @@ public abstract class B7TestBase : B4TestBase
     {
         await base.OnSeededAsync(seeder);
         K = await seeder.SeedBatch7BaseAsync(B, D, S0);
+        _seeder7 = seeder;
     }
+
+    private TestDataSeeder _seeder7 = null!;
+
+    /// <summary>Dữ liệu mồi: vải tổ cắt 1 đang giữ cho Wo1. Chỉ nạp ở ca ghi bàn cắt, vì lệnh đã có phiếu cấp thì không sửa / hủy được.</summary>
+    protected Task HoldFabricOnWo1Async() =>
+        _seeder7.AddHeldFabricAsync(K.Od2.OrderId, S0.TCut01.TeamId, B.Ma1.MaterialId, S0.Wh.EmployeeId, S0.Tl2.EmployeeId, default, K.Wo1.WorkOrderId);
+
+    protected Task HoldFabricOnWo3Async() =>
+        _seeder7.AddHeldFabricAsync(K.Od2.OrderId, K.TCut02.TeamId, B.Ma1.MaterialId, S0.Wh.EmployeeId, K.Tl2.EmployeeId, default, K.Wo3.WorkOrderId);
 
     // ------------------------------------------------------------------ HTTP theo vai trò (TK_*)
 

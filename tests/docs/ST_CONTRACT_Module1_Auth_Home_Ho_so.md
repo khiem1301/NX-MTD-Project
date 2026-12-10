@@ -63,3 +63,7 @@
 - Mỗi Home gọi API riêng, chưa có kiểm tra quyền FE ngoài `HOME_BY_ROLE`; route `/` không giới hạn role nên mọi test Home phụ thuộc đúng role đăng nhập.
 - `GlobalSearch` chỉ lọc theo menu role hiện tại (`leaves`), không thấy route ngoài menu (vd. `/admin/orders/:id`).
 - Login không có "Quên mật khẩu"/khóa tài khoản ở FE: kịch bản nhập sai nhiều lần chỉ dựa vào phản hồi BE (hiện thông báo của BE qua Alert, FE không tự chuẩn hóa).
+
+## Thay đổi sau bảo vệ lần 1 (đã đối chiếu Frontend)
+
+- Nút Lưu/Xác nhận của form modal bị `disabled` khi form đang có lỗi (`useFormErrors`): assert nút disabled + thông báo lỗi dưới ô, không chờ bấm được (`UiKit.SaveOrBlockedAsync`).

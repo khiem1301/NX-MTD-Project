@@ -1,3 +1,4 @@
+<!-- SYNCED_V2 -->
 # ST_CONTRACT — Module 15: Thông báo & Nhật ký hệ thống
 
 > Nguồn: `fe/src/features/{notification,audit-log}/*`, `components/layout/*` (chuông thông báo), `constants/routes.ts`. Không đọc Backend.
@@ -27,7 +28,7 @@
 | Gửi tới | Select: Toàn xưởng / Theo tổ / Theo vai trò | `GetByLabel("Gửi tới")` |
 | Tổ (khi Theo tổ) | Select nhiều, required | `GetByLabel("Tổ")` |
 | Vai trò (khi Theo vai trò) | Select nhiều, required | `GetByLabel("Vai trò")` |
-| Gửi | Button OK modal | `GetByRole(Button, "Gửi")` |
+| Gửi | Button OK modal; (V2) disable khi form còn lỗi (`useFormErrors`) | `GetByRole(Button, "Gửi")` |
 | Nhật ký: tìm | placeholder "Tìm theo lý do / người thực hiện" | `GetByPlaceholder("Tìm theo lý do / người thực hiện")` |
 | Nhật ký: lọc Đối tượng / Hành động / khoảng ngày | Select "Đối tượng", "Hành động"; RangePicker | `GetByPlaceholder("Đối tượng")`, `GetByPlaceholder("Hành động")` |
 | Bảng nhật ký | Thời gian, Người thực hiện, Đối tượng, Hành động, Nội dung, Lý do | `GetByRole(Row)` |
@@ -44,7 +45,8 @@
 | Tab Đã gửi | `GET /api/v1/{admin\|manager}/announcements` | `q` | Bảng thông báo đã gửi |
 | Đích gửi | `GET /api/v1/{role}/announcements/targets` | — | Select Tổ / Vai trò |
 | Gửi thông báo | `POST /api/v1/{role}/announcements` | `{content, priority, targetScope (ALL\|TEAM\|ROLE), teamIds?, roleIds?}` | Đóng modal; thông báo xuất hiện ở tab Đã gửi |
-| Toast thông báo mới | (`useNewNotificationToast`, poll `unread-count`/list) | — | Toast khi có thông báo mới |
+| Kênh thời gian thực (V2) | `GET /api/v1/common/realtime/stream` (SSE, `useRealtimeSync` gắn ở layout); sự kiện `changed` → mọi truy vấn đang hiển thị được nạp lại sau ~600 ms; sự kiện `notification` → làm mới chuông/toast; nối lại sau khi đứt thì nạp lại một lần | — | Thông báo/dữ liệu cập nhật không cần reload |
+| Toast thông báo mới | `useNewNotificationToast`: hiện ngay khi nhận sự kiện `notification`; poll `unread-count`/list chỉ còn dự phòng mỗi 120 giây (trước 30 giây) | — | Toast khi có thông báo mới |
 | Nhật ký thay đổi | `GET /api/v1/admin/audit-logs` (+ danh sách bảng ở bộ lọc Đối tượng) | `tableName, action, keyword, from, to, page` | Bảng nhật ký + modal chi tiết |
 
 ## 4. Điểm nghi vấn lệch pha
@@ -52,8 +54,10 @@
 - `isSender` chỉ ẩn nút/tab trên FE (Admin/Manager); route `/notifications` vẫn mở cho mọi role → test phân quyền phải dựa trên nút/tab, không phải redirect.
 - Tiêu đề thông báo dùng `n.title`, còn form gửi chỉ có "Nội dung": tiêu đề do BE sinh; FE không hiển thị trước.
 - "Theo tổ"/"Theo vai trò" bắt buộc chọn ít nhất một giá trị nhưng FE không chặn gửi thông báo cho tổ đã ngừng.
-- Toast thông báo mới (`useNewNotificationToast`) phụ thuộc polling: thời điểm hiện toast không xác định → dễ test không ổn định nếu dùng `Task.Delay` (cấm) — cần dùng `Expect` có timeout.
+- (V2) Toast thông báo mới tới qua SSE (gần như tức thì) nhưng nếu SSE bị chặn thì chỉ còn poll 120 giây. `BaseSystemTest.BlockRealtime` mặc định `true` (chặn SSE để test ổn định) → case kiểm "thông báo/toast tới ngay không reload" BẮT BUỘC override `BlockRealtime => false`; case còn lại phải reload hoặc `Expect` timeout dài (>120 s không khả thi) — không dùng `Task.Delay`.
 - Nhật ký thay đổi chỉ đọc, không có thao tác ghi; nhãn Đối tượng lấy từ `auditTableLabel(t)` (map FE) → bảng mới ở BE chưa có nhãn FE sẽ hiện tên kỹ thuật.
 - Chuông và trang dùng cùng API nhưng hai cache khác nhau; đánh dấu đã đọc ở trang có thể chưa cập nhật số ở chuông ngay.
 - Bộ lọc nhật ký không có giới hạn khoảng ngày như màn phiếu lỗi (366 ngày); chưa rõ phía BE.
 - Các nút trong bảng thông báo là IconAction chỉ có `title` (Tooltip) → `GetByRole(Button,{Name})` có thể không khớp tên accessible.
+- (V2) Màn này cần `BlockRealtime => false` cho lớp test "Thông báo tới ngay" (người gửi Admin/Manager → người nhận role/tổ khác ở context khác); mở 2 context trình duyệt, assert chuông tăng + toast bằng `Expect(...).ToBeVisibleAsync()`.
+- (V2) Popup chuông co theo viewport (`min(360px, 100vw-32px)`); layout điện thoại khác → Locator theo `aria-label` "Thông báo" vẫn dùng được.

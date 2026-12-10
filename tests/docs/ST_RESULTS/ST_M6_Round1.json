@@ -1,0 +1,457 @@
+[
+  {
+    "Id": "ST_M6_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_002",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lỗi trùng không gắn vào ô Mã NVL"
+  },
+  {
+    "Id": "ST_M6_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_004",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: khổ 0: không báo lỗi FE / Lưu không disabled"
+  },
+  {
+    "Id": "ST_M6_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_006",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(\"Thêm\\\\ NVL$\") }) - - locator re…"
+  },
+  {
+    "Id": "ST_M6_007",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lộ dữ liệu kho"
+  },
+  {
+    "Id": "ST_M6_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_010",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.GetByLabel(\"Số cần\")"
+  },
+  {
+    "Id": "ST_M6_011",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.GetByLabel(\"Số cần\")"
+  },
+  {
+    "Id": "ST_M6_012",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.GetByLabel(\"Số cần\")"
+  },
+  {
+    "Id": "ST_M6_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_014",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không báo lỗi 'không trước lần trước' ở lần 2 | nút lưu không disabled"
+  },
+  {
+    "Id": "ST_M6_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_017",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Button, new() { NameRegex = new Regex(\"Lưu$\") }).Last"
+  },
+  {
+    "Id": "ST_M6_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_021",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.Locator(\"[id$='_material']\").First"
+  },
+  {
+    "Id": "ST_M6_022",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không hiện hộp 'Xác nhận tạo đơn mua?'"
+  },
+  {
+    "Id": "ST_M6_023",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.Locator(\"[id$='_material']\").First"
+  },
+  {
+    "Id": "ST_M6_024",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.Locator(\"[id$='_material']\").First"
+  },
+  {
+    "Id": "ST_M6_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_026",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: phiếu không ở trạng thái 'Chờ xác nhận' / nguồn 'Khách cấp' / sai ngày"
+  },
+  {
+    "Id": "ST_M6_027",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_028",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_029",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_030",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Error: Non-multiple file input can only accept single file Call log: - - waiting for GetByRole(AriaRole.Dialog).Last.Locator(\"input[type=file]\") - - locator…"
+  },
+  {
+    "Id": "ST_M6_031",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: số thiếu không phải 5"
+  },
+  {
+    "Id": "ST_M6_032",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_033",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_034",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_035",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_036",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_037",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_038",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không tải được PhieuNhap_PN-20261210-050.xlsx"
+  },
+  {
+    "Id": "ST_M6_039",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_040",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_041",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_042",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_043",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lộ dữ liệu kho"
+  },
+  {
+    "Id": "ST_M6_044",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lộ dữ liệu kho"
+  },
+  {
+    "Id": "ST_M6_045",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: WK không thấy dòng ở tab 'Giao bù' kèm ngày dự kiến"
+  },
+  {
+    "Id": "ST_M6_046",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_047",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_048",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_049",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_050",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_051",
+    "Outcome": "Failed",
+    "Message": "System.Threading.Tasks.TaskCanceledException : The request was canceled due to the configured HttpClient.Timeout of 60 seconds elapsing. ---- System.TimeoutException : The operation was canceled. ---…"
+  },
+  {
+    "Id": "ST_M6_052",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_053",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_054",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_055",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_056",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_057",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_058",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_059",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_121015412\" }).First"
+  },
+  {
+    "Id": "ST_M6_060",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_061",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_062",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Tổ nhận / Đơn hàng không tự điền và khóa | 'Đề xuất số cấp' không thêm dòng vải | không có toast thành công | sau F5 phiếu không gắn lệnh cắt / tổ"
+  },
+  {
+    "Id": "ST_M6_063",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Dữ liệu mồi POST /common/request-inbox/125/approve -> 404: {\"success\":false,\"errorCode\":\"COMMON_NOT_FOUND\",\"message\":\"Không tìm thấy dữ liệu hoặc bạn không có quyền…"
+  },
+  {
+    "Id": "ST_M6_064",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Dữ liệu mồi POST /common/requests -> 400: {\"success\":false,\"errorCode\":\"REQUEST_LINES_INVALID\",\"message\":\"Số xin vượt số khả dụng trong kho: ST_AUTO_SPBIA2 Trắng/M …"
+  },
+  {
+    "Id": "ST_M6_065",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu thông báo yêu cầu nhập số cấp"
+  },
+  {
+    "Id": "ST_M6_066",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: sau F5 phiếu không đủ 50 dòng"
+  },
+  {
+    "Id": "ST_M6_067",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_068",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_069",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.' | 51 > số cấp 50,5 không bị chặn"
+  },
+  {
+    "Id": "ST_M6_070",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_071",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByPlaceholder(\"Tìm theo mã, tên...\").First"
+  },
+  {
+    "Id": "ST_M6_072",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_073",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByPlaceholder(\"Tìm theo mã, tên...\").First"
+  },
+  {
+    "Id": "ST_M6_074",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_075",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không tải được PhieuCap_PC-20261210-069.xlsx"
+  },
+  {
+    "Id": "ST_M6_076",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lộ dữ liệu kho"
+  },
+  {
+    "Id": "ST_M6_077",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không điền sẵn 10,5 | chi tiết không đủ 2 dòng đúng số"
+  },
+  {
+    "Id": "ST_M6_078",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_079",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_080",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_081",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_082",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_083",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu 'Số đếm khác số trả, vui lòng nhập lý do.' | 12 > số trả 10,5 không bị chặn"
+  },
+  {
+    "Id": "ST_M6_084",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_085",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_086",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lộ dữ liệu kho"
+  },
+  {
+    "Id": "ST_M6_087",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_088",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_089",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M6_090",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không về đăng nhập / không báo hết phiên"
+  },
+  {
+    "Id": "ST_M6_091",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

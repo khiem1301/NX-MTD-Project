@@ -34,11 +34,11 @@ public sealed class B6CrossCheckTests(ITestOutputHelper output) : B6TestBase(out
     [Fact]
     public async Task IT_B6_123_Status_And_Code_Values_Are_Upper_Case()
     {
-        (await Call("warehouse", Post, MRW, CustBody())).Code.Should().Be(200);
+        (await SeedUploadAsync(NX_MTD.Domain.Constants.AttachmentOwnerTypes.MaterialReceipt, R.Mr2.MaterialReceiptId) > 0).Should().BeTrue();   // tải ảnh khi phiếu còn chờ
         (await Confirm(R.Mr2.MaterialReceiptId)).Code.Should().Be(200);
         (await ReturnMr(R.Mr1.MaterialReceiptId, new { Reason = "x" })).Code.Should().Be(200);
+        (await Call("warehouse", Post, MRW, CustBody())).Code.Should().Be(200);   // lập được sau khi hết phiếu chờ
         (await Resolve(R.Sd1.RequestId, ResolveBody("REPLENISH", [Rep(R.Rl1.RequestLineId, 10m)], "n", 1, [T.AddDays(5)]))).Code.Should().Be(200);
-        (await SeedUploadAsync(NX_MTD.Domain.Constants.AttachmentOwnerTypes.MaterialReceipt, R.Mr2.MaterialReceiptId) > 0).Should().BeTrue();
 
         await using var db = NewDb();
         var values = new List<string?>();
@@ -66,7 +66,7 @@ public sealed class B6CrossCheckTests(ITestOutputHelper output) : B6TestBase(out
 
         Graceful(dup, 400, 409);
         Graceful(again, 409);
-        Graceful(qty, 400);
+        Graceful(qty, 409);
         Graceful(nofile, 400);
         (await AuditMaxAsync()).Should().Be(audit);
         (await MaxStAsync()).Should().Be(stMax);

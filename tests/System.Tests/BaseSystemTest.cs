@@ -1,13 +1,51 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright;
-using Microsoft.Playwright.Xunit;
 
 namespace System.Tests;
 
 /// <summary>Nền System Test E2E: cấu hình, cache phiên theo Role, helper chuẩn, chụp ảnh khi Failed.</summary>
-public abstract class BaseSystemTest : PageTest
+public abstract class BaseSystemTest : IAsyncLifetime
 {
+    // Một Playwright + một Browser cho cả tiến trình test; mỗi ca chỉ tạo BrowserContext mới.
+    // Không dùng PageTest vì nó đóng/mở lại browser sau mỗi ca Failed.
+    private static readonly SemaphoreSlim BrowserLock = new(1, 1);
+    private static IPlaywright? _playwright;
+    private static IBrowser? _browser;
+
+    public IPlaywright Playwright { get; private set; } = null!;
+    public IBrowser Browser { get; private set; } = null!;
+    public IBrowserContext Context { get; private set; } = null!;
+    public IPage Page { get; private set; } = null!;
+
+    public static ILocatorAssertions Expect(ILocator locator) => Assertions.Expect(locator);
+    public static IPageAssertions Expect(IPage page) => Assertions.Expect(page);
+    public static IAPIResponseAssertions Expect(IAPIResponse response) => Assertions.Expect(response);
+
+    private static async Task<(IPlaywright, IBrowser)> SharedBrowserAsync()
+    {
+        await BrowserLock.WaitAsync();
+        try
+        {
+            _playwright ??= await Microsoft.Playwright.Playwright.CreateAsync();
+            if (_browser is not { IsConnected: true })
+            {
+                var headed = Environment.GetEnvironmentVariable("HEADED") == "1";
+                var name = Environment.GetEnvironmentVariable("BROWSER");
+                _browser = await _playwright[string.IsNullOrEmpty(name) ? "chromium" : name.ToLowerInvariant()]
+                    .LaunchAsync(new() { Headless = !headed });
+            }
+            return (_playwright, _browser);
+        }
+        finally { BrowserLock.Release(); }
+    }
+
+    /// <summary>Chặn ảnh/font/media để tải trang nhanh hơn. Lớp đo hiệu năng ghi đè thành false.</summary>
+    protected virtual bool BlockAssets => true;
+
+    /// <summary>Ca kiểm tra hiển thị ảnh bật true ở đầu ca.</summary>
+    protected bool AllowImages { get; set; }
+
     private static readonly IConfiguration Config = new ConfigurationBuilder()
         .SetBasePath(AppContext.BaseDirectory)
         .AddJsonFile("appsettings.SystemTest.json", optional: false)
@@ -17,6 +55,9 @@ public abstract class BaseSystemTest : PageTest
 
     public static readonly string BaseUrl =
         (Environment.GetEnvironmentVariable("ST_BASE_URL") ?? Config["BaseUrl"] ?? "http://localhost:5000").TrimEnd('/');
+
+    // Server dùng chung phản hồi chậm hơn máy dev: nới thời gian chờ mặc định của Expect (không đổi giá trị kỳ vọng)
+    static BaseSystemTest() => Assertions.SetDefaultExpectTimeout(10_000);
 
     private static readonly string AuthDir = Path.Combine(AppContext.BaseDirectory, ".auth");
     private static readonly SemaphoreSlim LoginLock = new(1, 1);
@@ -48,8 +89,9 @@ public abstract class BaseSystemTest : PageTest
 
     private string MethodName => GetType().GetMethods().FirstOrDefault(m => m.GetCustomAttributes(typeof(FactAttribute), true).Length > 0)?.Name ?? "unknown";
 
-    public override BrowserNewContextOptions ContextOptions() => new()
+    public virtual BrowserNewContextOptions ContextOptions() => new()
     {
+        ReducedMotion = ReducedMotion.Reduce,
         BaseURL = BaseUrl,
         IgnoreHTTPSErrors = true,
         Locale = "vi-VN",
@@ -72,6 +114,52 @@ public abstract class BaseSystemTest : PageTest
 
     private static string StatePath(string role) => Path.Combine(AuthDir, $"{role}.json");
 
+    /// <summary>Luồng SSE của MainLayout giữ request mở mãi nên NetworkIdle không bao giờ đạt: mặc định trả 204. Ca kiểm tra cập nhật thời gian thực ghi đè thành false.</summary>
+    protected virtual bool BlockRealtime => true;
+
+    // Đếm XHR/fetch đang chạy trong trang (bỏ luồng SSE) để WaitForReadyAsync không phải chờ NetworkIdle
+    private const string RequestTracker = """
+        (() => {
+          const s = window.__st = { pending: 0, last: performance.now() };
+          const begin = () => { s.pending++; s.last = performance.now(); };
+          const end = () => { s.pending--; s.last = performance.now(); };
+          const send = XMLHttpRequest.prototype.send;
+          XMLHttpRequest.prototype.send = function (...a) {
+            begin(); this.addEventListener('loadend', end, { once: true }); return send.apply(this, a);
+          };
+          const f = window.fetch;
+          window.fetch = (input, init) => {
+            if (String(input?.url ?? input).includes('/realtime/')) return f(input, init);
+            begin(); return f(input, init).finally(end);
+          };
+        })();
+        """;
+
+    private async Task<IBrowserContext> PrepareContextAsync(IBrowserContext ctx)
+    {
+        await ctx.AddInitScriptAsync(RequestTracker);
+        if (BlockAssets)
+        {
+            // Đăng ký trước route SSE: route đăng ký sau được ưu tiên
+            await ctx.RouteAsync("**/*", r => r.Request.ResourceType switch
+            {
+                "font" or "media" => r.AbortAsync(),
+                "image" when !AllowImages => r.AbortAsync(),
+                _ => r.FallbackAsync(),
+            });
+        }
+        if (BlockRealtime)
+            await ctx.RouteAsync("**/api/v1/common/realtime/stream", r => r.FulfillAsync(new() { Status = 204 }));
+        return ctx;
+    }
+
+    public virtual async Task InitializeAsync()
+    {
+        (Playwright, Browser) = await SharedBrowserAsync();
+        Context = await PrepareContextAsync(await Browser.NewContextAsync(ContextOptions()));
+        Page = await Context.NewPageAsync();
+    }
+
     /// <summary>Đăng nhập một lần cho mỗi Role, lưu StorageState vào .auth/ để dùng lại.</summary>
     private async Task EnsureStorageStateAsync(string role)
     {
@@ -83,14 +171,16 @@ public abstract class BaseSystemTest : PageTest
             if (File.Exists(path)) return;
             Directory.CreateDirectory(AuthDir);
             var (user, pass) = GetAccount(role);
-            await using var ctx = await Browser.NewContextAsync(ContextOptions());
+            await using var ctx = await PrepareContextAsync(await Browser.NewContextAsync(ContextOptions()));
             var page = await ctx.NewPageAsync();
             await page.GotoAsync("/login");
             await page.GetByLabel("Tên đăng nhập").FillAsync(user);
             await page.GetByLabel("Mật khẩu").FillAsync(pass);
             await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập" }).ClickAsync();
             await page.WaitForURLAsync(u => !u.Contains("/login"));
-            await ctx.StorageStateAsync(new() { Path = path });
+            // Ghi ra file tạm rồi đổi tên: lớp chạy song song không đọc phải file ghi dở
+            await ctx.StorageStateAsync(new() { Path = path + ".tmp" });
+            File.Move(path + ".tmp", path, overwrite: true);
         }
         finally { LoginLock.Release(); }
     }
@@ -98,10 +188,15 @@ public abstract class BaseSystemTest : PageTest
     /// <summary>Mở trang mới đã đăng nhập sẵn bằng phiên Role đã cache.</summary>
     public async Task<IPage> NewPageAsRoleAsync(string role)
     {
-        await EnsureStorageStateAsync(role);
         var opts = ContextOptions();
-        opts.StorageStatePath = StatePath(role);
-        var ctx = await Browser.NewContextAsync(opts);
+        // Lớp khác có thể InvalidateRole giữa lúc đăng nhập và lúc đọc: thử lại
+        for (var attempt = 0; ; attempt++)
+        {
+            await EnsureStorageStateAsync(role);
+            try { opts.StorageState = await File.ReadAllTextAsync(StatePath(role)); break; }
+            catch (IOException) when (attempt < 2) { }
+        }
+        var ctx = await PrepareContextAsync(await Browser.NewContextAsync(opts));
         var page = await ctx.NewPageAsync();
         _pages.Add(page);
         return page;
@@ -111,7 +206,7 @@ public abstract class BaseSystemTest : PageTest
 
     public async Task<IPage> NewAnonymousPageAsync()
     {
-        var ctx = await Browser.NewContextAsync(ContextOptions());
+        var ctx = await PrepareContextAsync(await Browser.NewContextAsync(ContextOptions()));
         var page = await ctx.NewPageAsync();
         _pages.Add(page);
         return page;
@@ -154,8 +249,23 @@ public abstract class BaseSystemTest : PageTest
 
     public static async Task GotoAndWaitAsync(IPage page, string relativeUrl)
     {
-        await page.GotoAsync(relativeUrl.StartsWith('/') ? relativeUrl : "/" + relativeUrl);
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.GotoAsync(relativeUrl.StartsWith('/') ? relativeUrl : "/" + relativeUrl,
+            new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await WaitForReadyAsync(page);
+    }
+
+    /// <summary>Trang sẵn sàng: khung chính đã hiện, hết spinner/skeleton, không còn XHR/fetch trong 100 ms.</summary>
+    public static async Task WaitForReadyAsync(IPage page)
+    {
+        // Sau đăng nhập là .app-page; trang ẩn danh (login) là nội dung đầu tiên của #root
+        await Assertions.Expect(page.Locator(".app-page, #root:not(:has(.app-page)) > *").First)
+            .ToBeVisibleAsync(new() { Timeout = 30_000 });
+        var busy = page.Locator(".ant-spin-spinning:visible, .ant-skeleton-active:visible");
+        await Assertions.Expect(busy).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await page.WaitForFunctionAsync(
+            "() => !window.__st || (window.__st.pending <= 0 && performance.now() - window.__st.last > 100)",
+            null, new() { Timeout = 30_000 });
+        await Assertions.Expect(busy).ToHaveCountAsync(0, new() { Timeout = 30_000 });
     }
 
     /// <summary>Chờ toast (antd message/notification) chứa nội dung kỳ vọng.</summary>
@@ -167,7 +277,7 @@ public abstract class BaseSystemTest : PageTest
     }
 
     /// <summary>Chụp ảnh các trang đang mở khi test lỗi, rồi đóng context.</summary>
-    public override async Task DisposeAsync()
+    public virtual async Task DisposeAsync()
     {
         var failed = Flag.Value?.Failed == true;
         if (failed)
@@ -189,7 +299,7 @@ public abstract class BaseSystemTest : PageTest
             }
         }
         foreach (var p in _pages) { try { await p.Context.CloseAsync(); } catch { } }
-        await base.DisposeAsync();
+        try { await Context.CloseAsync(); } catch { }
     }
 
     private static string ScreenshotDir()

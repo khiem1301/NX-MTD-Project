@@ -53,6 +53,7 @@ public sealed class CreateEmployeeDtoValidator : AbstractValidator<CreateEmploye
         RuleFor(x => x.Role).Cascade(CascadeMode.Stop)
             .Must(HrRules.IsKnownRole).WithMessage("Vai trò không hợp lệ.")
             .Must(r => RoleCodes.IsOfficeCreatable(Roles.ToRoleCode(r))).WithMessage(Messages.EmployeeFloorRoleWebCreateForbidden);
+        RuleFor(x => x.StartDate).NotEmpty().WithMessage(Messages.Required("ngày vào làm"));
         RuleFor(x => x.PayType).Must(HrRules.PayTypes.Contains).WithMessage("Kiểu lương không hợp lệ.");
         RuleFor(x => x.AttendanceCode).InclusiveBetween(1, 99_999_999).When(x => x.AttendanceCode is not null);
         RuleFor(x => x.TeamId).NotNull().When(x => HrRules.NeedsTeam(x.Role)).WithMessage(Messages.Required("tổ"));
@@ -136,6 +137,7 @@ public sealed class TransferMembersDtoValidator : AbstractValidator<TransferMemb
     {
         RuleFor(x => x.EmployeeIds).NotEmpty().Must(l => l.Count <= 200).WithMessage("Tối đa 200 nhân viên.")
             .Must(l => l.Distinct().Count() == l.Count).WithMessage("Danh sách nhân viên bị trùng.");
+        RuleFor(x => x.EffectiveDate).NotEmpty().WithMessage(Messages.Required("ngày hiệu lực"));
         RuleFor(x => x.Reason).MaximumLength(TextLimits.Reason);
     }
 }

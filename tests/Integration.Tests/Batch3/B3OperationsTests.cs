@@ -135,13 +135,17 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
     [Fact]
     public async Task IT_B3_077_Swap_Final_Step_Keeps_Exactly_One_Active()
     {
-        var off = await Acc(Post, OpUrl(P.Op3.OperationId, "discontinue"));
-        var on = await Acc(Post, OpUrl(P.Op4.OperationId, "reactivate"));
+        // Chốt Spec: không ngừng được công đoạn cuối duy nhất; phải có công đoạn cuối khác trước.
+        var early = await Acc(Post, OpUrl(P.Op3.OperationId, "discontinue"));
+        early.Code.Should().Be(409, early.ToString());
+        (await OpAsync(P.Op3.OperationId))!.Status.Should().Be("ACTIVE");
 
+        var move = await Acc(Put, OpUrl(P.Op1.OperationId), SaveOp(Pr1, "CD01", "Công đoạn CD01", 1, final: true));
+        move.Code.Should().Be(200, move.ToString());
+        var off = await Acc(Post, OpUrl(P.Op3.OperationId, "discontinue"));
         off.Code.Should().Be(200, off.ToString());
-        on.Code.Should().Be(200, on.ToString());
         (await OpAsync(P.Op3.OperationId))!.Status.Should().Be("DISCONTINUED");
-        (await OpAsync(P.Op4.OperationId))!.Status.Should().Be("ACTIVE");
+        (await OpAsync(P.Op1.OperationId))!.IsFinalStep.Should().BeTrue();
         (await FinalActiveCountAsync(Pr1)).Should().Be(1);
     }
 
@@ -281,7 +285,7 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
         Failed(noCode, 400);
         Failed(noName, 400);
         Failed(noProduct, 400, 404);
-        Failed(retired, 400);
+        Failed(retired, 409);
         await AssertSame(before);
     }
 
@@ -289,11 +293,11 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
     public async Task IT_B3_089_Update_Operation_Replaces_Components()
     {
         var lastAudit = await LastAuditIdAsync();
-        var r = await Acc(Put, OpUrl(P.Op2.OperationId), SaveOp(Pr1, "CD02", "May cổ", 2, comps: [B.Pr1Front.ProductComponentId, B.Pr1Label.ProductComponentId]));
+        var r = await Acc(Put, OpUrl(P.Op2.OperationId), SaveOp(Pr1, "CD02", "May cổ", 2, comps: [B.Pr1Front.ProductComponentId, B.Pr1Pocket.ProductComponentId]));
 
         r.Code.Should().Be(200, r.ToString());
         (await OpAsync(P.Op2.OperationId))!.OperationName.Should().Be("May cổ");
-        (await OpComponentsAsync(P.Op2.OperationId)).Should().BeEquivalentTo([B.Pr1Front.ProductComponentId, B.Pr1Label.ProductComponentId]);
+        (await OpComponentsAsync(P.Op2.OperationId)).Should().BeEquivalentTo([B.Pr1Front.ProductComponentId, B.Pr1Pocket.ProductComponentId]);
         await AssertAuditAddedAsync(lastAudit);
     }
 
@@ -326,7 +330,7 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
 
         Failed(missing, 404);
         Failed(notNumber, 404);
-        Failed(cross, 400, 404);
+        Failed(cross, 409);
         (await OpAsync(P.Op9.OperationId))!.ProductId.Should().Be(B.Pr2.ProductId);
         await AssertSame(before);
     }
@@ -352,8 +356,9 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
         var active = await Acc(Post, OpUrl(P.Op1.OperationId, "reactivate"));
         var missing = await Acc(Post, OpUrl(await MissingIdAsync(), "reactivate"));
 
-        Failed(already, 400, 409);
-        Failed(active, 400, 409);
+        // Chốt Spec: ngừng / mở lại là thao tác idempotent.
+        already.Code.Should().Be(200, already.ToString());
+        active.Code.Should().Be(200, active.ToString());
         Failed(missing, 404);
         await AssertSame(before);
     }

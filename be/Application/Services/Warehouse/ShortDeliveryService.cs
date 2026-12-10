@@ -148,7 +148,8 @@ public sealed class ShortDeliveryService : IShortDeliveryService
     {
         var input = (dto.Lines ?? Array.Empty<ReplenishInputDto>()).ToDictionary(l => l.RequestLineId);
         if (input.Keys.Any(id => request.RequestLines.All(l => l.RequestLineId != id)))
-            return Result.Failure(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.ShortageResolutionInvalid);
+            return Result.Failure(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.ShortageResolutionInvalid,
+                ResultKind.Validation);
 
         var done = await _shortages.ReplenishedAsync(request.RequestId, includePending: false, ct);
         var anyQty = false;

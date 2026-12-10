@@ -1,0 +1,2 @@
+thiếu cột 'Mét/SP (định mức)'
+thiếu cảnh báo 'cao hơn định mức'

@@ -20,9 +20,12 @@ public sealed class TeamService : ITeamService
     private readonly EmployeeScope _scope;
     private readonly IDailyWorkAllocationService _dailyAllocations;
 
+    private readonly IAppLock _locks;
+
     public TeamService(ITeamRepository teams, IEmployeeRepository employees, IAuditLogService audit, IUnitOfWork uow,
-        IClock clock, EmployeeScope scope, IDailyWorkAllocationService dailyAllocations)
+        IClock clock, EmployeeScope scope, IDailyWorkAllocationService dailyAllocations, IAppLock locks)
     {
+        _locks = locks;
         _teams = teams; _employees = employees; _audit = audit; _uow = uow; _clock = clock; _scope = scope;
         _dailyAllocations = dailyAllocations;
     }
@@ -132,7 +135,7 @@ public sealed class TeamService : ITeamService
         var idsError = ValidateMemberIds(dto.EmployeeIds);
         if (idsError is not null) return idsError;
         if (dto.EffectiveDate > _clock.Today)
-            return Result.Failure(ErrorCodes.TeamTransferFutureDate, Messages.TeamTransferFutureDate);
+            return Result.Failure(ErrorCodes.TeamTransferFutureDate, Messages.TeamTransferFutureDate, ResultKind.Validation);
         var team = await _teams.GetByIdAsync(targetTeamId);
         if (team is null) return Fail.NotFound();
         if (team.Status != RecordStatus.Active) return Result.Failure(ErrorCodes.TeamNotActive, Messages.TeamNotActive);
@@ -142,6 +145,10 @@ public sealed class TeamService : ITeamService
         var leader = people.FirstOrDefault(p => p.Role.RoleCode is RoleCodes.TeamLeader or RoleCodes.TeamDeputy);
         if (leader is not null)
             return Result.Failure(ErrorCodes.TeamTransferLeader, string.Format(Messages.TeamTransferLeader, leader.FullName));
+        var early = people.FirstOrDefault(p => dto.EffectiveDate < p.StartDate);
+        if (early is not null)
+            return Result.Failure(ErrorCodes.CommonValidation, $"Ngày hiệu lực không được trước ngày vào làm của {early.FullName} ({early.StartDate:dd/MM/yyyy}).",
+                ResultKind.Validation);
 
         var moving = people.Where(p => p.TeamId != targetTeamId).ToList();
         return await _uow.InTransactionAsync(async () =>
@@ -197,6 +204,12 @@ public sealed class TeamService : ITeamService
 
         return await _uow.InTransactionAsync(async () =>
         {
+            // Hai lần bổ nhiệm cùng lúc: xếp hàng theo tổ; người giữ chức đã đổi so với lúc đọc thì người đến sau phải tải lại.
+            await _locks.AcquireAsync($"team-appoint:{teamId}", ct);
+            var currentHolder = await _employees.FindTeamRoleHolderAsync(teamId, roleCode, person.EmployeeId, ct);
+            if (currentHolder?.EmployeeId != holder?.EmployeeId)
+                return Result.Failure(ErrorCodes.CommonConcurrencyConflict, Messages.ConcurrencyConflict);
+
             if (holder is not null)
             {
                 ChangeRole(holder, workerRoleId, roleCode, RoleCodes.Worker, "Thôi giữ chức do bổ nhiệm người khác");

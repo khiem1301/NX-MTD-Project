@@ -227,7 +227,8 @@ public sealed class AttendanceService : IAttendanceService
             return Result.Failure(ErrorCodes.AttendanceEmployeeInactive, Messages.AttendanceEmployeeInactive);
 
         if (await _attendance.HasAdjustmentAsync(dto.EmployeeId, dto.WorkDate, ct))
-            return Result.Failure(ErrorCodes.AttendanceAdjustmentExists, Messages.AttendanceAdjustmentExists);
+            // Cùng mã với lỗi UNIQUE của DB: hai request đồng thời hay gửi lại đều nhận một mã.
+            return Result.Failure(ErrorCodes.CommonDuplicate, Messages.AttendanceAdjustmentExists);
 
         if (dto.AdjustmentType == AdjustmentType.ApprovedRequest)
         {

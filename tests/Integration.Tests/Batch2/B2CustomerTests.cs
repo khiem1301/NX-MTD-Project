@@ -83,7 +83,8 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var r = await PostAsync(Url, token, CustomerBody("Khách trùng SĐT", "0901000001"));
-        r.Code.Should().Be(409, r.ToString());
+        r.Code.Should().Be(400, r.ToString());
+        r.Body.Should().Contain("PARTNER_PHONE_DUPLICATE");
         AssertNoSqlLeak(r);
         (await FindAsync("Khách trùng SĐT")).Should().BeNull();
         await AssertB2UnchangedAsync(before);
@@ -95,48 +96,48 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var exact = await PostAsync(Url, token, CustomerBody("Khách trùng mail 1", email: "cu1@mayviet.vn"));
-        exact.Code.Should().Be(409, exact.ToString());
+        exact.Code.Should().Be(400, exact.ToString());
+        exact.Body.Should().Contain("PARTNER_EMAIL_DUPLICATE");
         AssertNoSqlLeak(exact);
         await AssertB2UnchangedAsync(before);
 
         var upper = await PostAsync(Url, token, CustomerBody("Khách trùng mail 2", email: "CU1@MAYVIET.VN"));
         AssertNoSqlLeak(upper);
-        upper.Code.Should().BeOneOf(new[] { 200, 201, 409 }, upper.ToString());
-        Note($"Email khác hoa/thường → {upper.Code}");
-        (await FindAsync("Khách trùng mail 2") is null).Should().Be(upper.Code == 409);
+        upper.Code.Should().Be(400, upper.ToString());
+        (await FindAsync("Khách trùng mail 2")).Should().BeNull("email khác hoa/thường vẫn tính là trùng");
     }
 
     [Fact]
     public async Task IT_B2_025_Multiple_Customers_With_Null_Phone_And_Email_Are_Allowed()
     {
         var token = await TkAdm();
-        var nullPhones = await CountWhereAsync(q => q.Where(c => c.Phone == null));
-        var nullEmails = await CountWhereAsync(q => q.Where(c => c.Email == null));
-        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-N1", null, null)));
-        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-N2", null, null)));
-        (await CountWhereAsync(q => q.Where(c => c.Phone == null))).Should().Be(nullPhones + 2);
-        (await CountWhereAsync(q => q.Where(c => c.Email == null))).Should().Be(nullEmails + 2);
+        var before = await SnapshotB2Async();
+        // Chốt Spec: số điện thoại và email là bắt buộc.
+        foreach (var name in new[] { "KH-N1", "KH-N2" })
+        {
+            var r = await PostAsync(Url, token, CustomerBody(name, null, null));
+            r.Code.Should().Be(400, r.ToString());
+            (await FindAsync(name)).Should().BeNull();
+        }
+
+        await AssertB2UnchangedAsync(before);
     }
 
     [Fact]
     public async Task IT_B2_026_Empty_Phone_And_Email_Are_Normalized_To_Null_Or_Rejected()
     {
         var token = await TkAdm();
+        var before = await SnapshotB2Async();
         var first = await PostAsync(Url, token, CustomerBody("KH-E1", "", ""));
         var second = await PostAsync(Url, token, CustomerBody("KH-E2", "", ""));
         AssertNoSqlLeak(first);
         AssertNoSqlLeak(second);
-        first.Code.Should().BeOneOf(new[] { 200, 201 }, first.ToString());
-        second.Code.Should().BeOneOf(new[] { 200, 201, 409 }, second.ToString());
-
-        foreach (var (name, r) in new[] { ("KH-E1", first), ("KH-E2", second) })
-        {
-            var row = await FindAsync(name);
-            if (r.Code == 409) { row.Should().BeNull(); continue; }
-            row.Should().NotBeNull();
-            row!.Phone.Should().BeNull("'' phải được chuẩn hóa thành NULL để không vi phạm filtered unique");
-            row.Email.Should().BeNull();
-        }
+        // Chốt Spec: số điện thoại và email là bắt buộc, chuỗi rỗng bị từ chối.
+        first.Code.Should().Be(400, first.ToString());
+        second.Code.Should().Be(400, second.ToString());
+        (await FindAsync("KH-E1")).Should().BeNull();
+        (await FindAsync("KH-E2")).Should().BeNull();
+        await AssertB2UnchangedAsync(before);
     }
 
     [Fact]
@@ -160,17 +161,18 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await CountAllAsync("Customer");
 
-        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-P15", PhoneOf(15))));
-        (await PostAsync(Url, token, CustomerBody("KH-P16", PhoneOf(16)))).Code.Should().Be(400);
-        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-M100", null, EmailOf(100))));
-        (await PostAsync(Url, token, CustomerBody("KH-M101", null, EmailOf(101)))).Code.Should().Be(400);
-        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-A500", null, null, Viet(500))));
-        (await PostAsync(Url, token, CustomerBody("KH-A501", null, null, Viet(501)))).Code.Should().Be(400);
+        // Chốt Spec: số điện thoại chỉ nhận 10 số bắt đầu bằng 0 hoặc +84 và 9 số.
+        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-P84", "+84912345678")));
+        (await PostAsync(Url, token, CustomerBody("KH-P11", PhoneOf(11)))).Code.Should().Be(400);
+        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-M100", email: EmailOf(100))));
+        (await PostAsync(Url, token, CustomerBody("KH-M101", email: EmailOf(101)))).Code.Should().Be(400);
+        ShouldBeCreated(await PostAsync(Url, token, CustomerBody("KH-A500", address: Viet(500))));
+        (await PostAsync(Url, token, CustomerBody("KH-A501", address: Viet(501)))).Code.Should().Be(400);
 
-        (await FindAsync("KH-P15"))!.Phone!.Length.Should().Be(15);
+        (await FindAsync("KH-P84"))!.Phone.Should().Be("+84912345678");
         (await FindAsync("KH-M100"))!.Email!.Length.Should().Be(100);
         (await FindAsync("KH-A500"))!.DefaultAddress!.Length.Should().Be(500);
-        foreach (var rejected in new[] { "KH-P16", "KH-M101", "KH-A501" }) (await FindAsync(rejected)).Should().BeNull(rejected);
+        foreach (var rejected in new[] { "KH-P11", "KH-M101", "KH-A501" }) (await FindAsync(rejected)).Should().BeNull(rejected);
         (await CountAllAsync("Customer")).Should().Be(before + 3);
     }
 
@@ -231,12 +233,15 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
     {
         var token = await TkAdm();
         var lastAudit = await LastAuditIdAsync();
-        var r = await PutAsync(Url + "/" + B.Cu2.CustomerId, token, CustomerBody("Garment ABC Ltd", "0904000001", null, "KCN Tân Bình"));
+        // Chốt Spec: email là bắt buộc khi cập nhật.
+        var noEmail = await PutAsync(Url + "/" + B.Cu2.CustomerId, token, CustomerBody("Garment ABC Ltd", "0904000001", null, "KCN Tân Bình"));
+        noEmail.Code.Should().Be(400, noEmail.ToString());
+        var r = await PutAsync(Url + "/" + B.Cu2.CustomerId, token, CustomerBody("Garment ABC Ltd", "0904000001", "abc@it-b2.vn", "KCN Tân Bình"));
         r.Code.Should().Be(200, r.ToString());
         var row = (await CustomerAsync(B.Cu2.CustomerId))!;
         row.CustomerName.Should().Be("Garment ABC Ltd");
         row.Phone.Should().Be("0904000001");
-        row.Email.Should().BeNull();
+        row.Email.Should().Be("abc@it-b2.vn");
         row.DefaultAddress.Should().Be("KCN Tân Bình");
         row.Status.Should().Be("ACTIVE");
         await AssertAuditAddedAsync(lastAudit);
@@ -251,7 +256,8 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         byName.Code.Should().Be(409, byName.ToString());
         AssertNoSqlLeak(byName);
         var byPhone = await PutAsync(Url + "/" + B.Cu2.CustomerId, token, CustomerBody("Garment ABC", "0901000001"));
-        byPhone.Code.Should().Be(409, byPhone.ToString());
+        byPhone.Code.Should().Be(400, byPhone.ToString());
+        byPhone.Body.Should().Contain("PARTNER_PHONE_DUPLICATE");
         AssertNoSqlLeak(byPhone);
         await AssertB2UnchangedAsync(before);
     }
@@ -312,19 +318,21 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
     public async Task IT_B2_041_Discontinue_Without_Reason_Returns_400()
     {
         var token = await TkAdm();
-        var before = await SnapshotB2Async();
         var url = Url + $"/{B.Cu2.CustomerId}/discontinue";
+        var noBody = await PostAsync(url, token);
+        noBody.Code.Should().BeOneOf(new[] { 400, 415 }, noBody.ToString());
+        (await CustomerAsync(B.Cu2.CustomerId))!.Status.Should().Be("ACTIVE");
+
+        // Chốt Spec: lý do ngừng hợp tác không bắt buộc.
         foreach (var body in new object[] { new { Reason = (string?)null }, new { Reason = "" }, "{}" })
         {
             var r = await PostAsync(url, token, body);
-            r.Code.Should().Be(400, r.ToString());
+            r.Code.Should().Be(200, r.ToString());
         }
 
-        var noBody = await PostAsync(url, token);
-        noBody.Code.Should().BeOneOf(new[] { 400, 415 }, noBody.ToString());
-        noBody.ShouldNotBeServerError();
-        (await CustomerAsync(B.Cu2.CustomerId))!.Status.Should().Be("ACTIVE");
-        await AssertB2UnchangedAsync(before);
+        var row = (await CustomerAsync(B.Cu2.CustomerId))!;
+        row.Status.Should().Be("DISCONTINUED");
+        row.DiscontinueReason.Should().BeNullOrEmpty();
     }
 
     [Fact]
@@ -363,7 +371,7 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var r = await PostAsync(Url + $"/{B.Cu3.CustomerId}/discontinue", token, new { Reason = "Lý do mới" });
-        r.Code.Should().BeOneOf(new[] { 400, 409 }, r.ToString());
+        r.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + r);
         (await CustomerAsync(B.Cu3.CustomerId))!.DiscontinueReason.Should().Be("Hết hợp tác");
         await AssertB2UnchangedAsync(before);
     }
@@ -388,7 +396,7 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var active = await PostAsync(Url + $"/{B.Cu1.CustomerId}/reactivate", token);
-        active.Code.Should().BeOneOf(new[] { 400, 409 }, active.ToString());
+        active.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + active);
         var missing = await PostAsync(Url + $"/{await MissingIdAsync()}/reactivate", token);
         missing.Code.Should().Be(404, missing.ToString());
         await AssertB2UnchangedAsync(before);

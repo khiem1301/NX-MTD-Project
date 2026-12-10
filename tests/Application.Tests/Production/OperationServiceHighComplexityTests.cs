@@ -357,10 +357,10 @@ public sealed class OperationServiceHighComplexityTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task UTCID13_CreateAsync_OperationCodeMaxLength50_Succeeds()
+    public async Task UTCID13_CreateAsync_OperationCodeMaxLength30_Succeeds()
     {
-        // Arrange
-        var code = new string('A', 50);
+        // Arrange — cột OperationCode là VARCHAR(30)
+        var code = new string('A', 30);
 
         // Act
         var result = await _sut.CreateAsync(Dto(code, 13), default);

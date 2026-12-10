@@ -138,7 +138,7 @@ public sealed class B1AttendanceCodeTests(ITestOutputHelper output) : B1TestBase
         var overflow = await PostAsync(A + "Employees", token, Body("NV939", "Hoàng Thị Giang", 2147483648L));
 
         foreach (var r in new[] { max, zero, negative, overflow }) r.ShouldNotBeServerError();
-        max.Code.Should().BeOneOf(new[] { 200, 201 }, max.ToString());
+        max.Code.Should().Be(400, "chốt Spec: mã chấm công giới hạn 1–99.999.999. " + max);
         zero.Code.Should().BeOneOf(200, 201, 400);
         negative.Code.Should().BeOneOf(200, 201, 400);
         overflow.Code.Should().Be(400, overflow.ToString());

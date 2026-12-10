@@ -214,6 +214,17 @@ public sealed partial class OrderMaterialService : IOrderMaterialService
         if (dto.CustomerQty > entity.CustomerQty && await CustomerDeliveriesFullAsync(entity.OrderId, ct) is { } full)
             return Failure(ErrorCodes.CustomerDeliveryFull, full);
 
+        // Không hạ số cần xuống dưới số kho đã nhận (phiếu nhập đã xác nhận) của NVL này.
+        if (entity.OrderMaterialId != 0 && dto.RequiredQty < entity.RequiredQty)
+        {
+            var received = await _uow.Repository<MaterialReceiptLine>().Query().AsNoTracking()
+                .Where(l => l.OrderMaterialId == entity.OrderMaterialId && l.MaterialReceipt.Status == ReceiptStatuses.Confirmed)
+                .SumAsync(l => (decimal?)l.AcceptedQty, ct) ?? 0m;
+            if (dto.RequiredQty < received)
+                return Failure(ErrorCodes.WarehouseOrderMaterialInUse,
+                    string.Format(WarehouseMessages.OrderMaterialBelowReceived, received.ToString("0.###")));
+        }
+
         entity.MaterialId = dto.MaterialId;
         entity.RequiredQty = dto.RequiredQty;
         entity.CustomerQty = dto.CustomerQty;

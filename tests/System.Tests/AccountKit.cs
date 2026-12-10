@@ -20,7 +20,7 @@ public static class AccountKit
         await admin.GetByRole(AriaRole.Button, new() { Name = "Thêm nhân viên văn phòng" }).ClickAsync();
         var form = admin.GetByRole(AriaRole.Dialog).Filter(new() { HasText = "Mã nhân viên" });
         await form.GetByLabel("Mã nhân viên", new() { Exact = true }).FillAsync(code);
-        await form.GetByLabel("Họ tên", new() { Exact = true }).FillAsync("Kiem Thu Tu Dong");
+        await form.GetByLabel("Họ tên", new() { Exact = true }).FillAsync(UiKit.PersonName()); // tên ngẫu nhiên: tên cố định làm cạn hậu tố username (server trả 500)
         await form.GetByLabel("Vai trò", new() { Exact = true }).ClickAsync();
         await admin.Locator(".ant-select-item-option[title='Thủ kho']").ClickAsync();
         await form.GetByRole(AriaRole.Button, new() { Name = "Lưu" }).ClickAsync();
@@ -73,11 +73,27 @@ public static class AccountKit
 
 public sealed class CleanupFixture : IAsyncLifetime
 {
-    public Task InitializeAsync() => Task.CompletedTask;
+    // Các lớp chạy song song dùng chung danh sách: chỉ lớp kết thúc sau cùng mới dọn
+    private static readonly object Gate = new();
+    private static int _active;
+
+    public Task InitializeAsync()
+    {
+        lock (Gate) _active++;
+        return Task.CompletedTask;
+    }
 
     public async Task DisposeAsync()
     {
-        if (AccountKit.Created.IsEmpty && AccountKit.Teams.IsEmpty) return;
+        var codes = new List<string>();
+        var teams = new List<string>();
+        lock (Gate)
+        {
+            if (--_active > 0) return;
+            while (AccountKit.Created.TryTake(out var c)) codes.Add(c);
+            while (AccountKit.Teams.TryTake(out var t)) teams.Add(t);
+        }
+        if (codes.Count == 0 && teams.Count == 0) return;
         using var pw = await Playwright.CreateAsync();
         await using var browser = await pw.Chromium.LaunchAsync();
         var ctx = await browser.NewContextAsync(new() { BaseURL = BaseSystemTest.BaseUrl, Locale = "vi-VN" });
@@ -85,11 +101,11 @@ public sealed class CleanupFixture : IAsyncLifetime
         page.SetDefaultTimeout(10000);
         var (u, p) = BaseSystemTest.GetAccount("Admin");
         await BaseSystemTest.LoginUiAsync(page, u, p);
-        foreach (var code in AccountKit.Created.Distinct())
+        foreach (var code in codes.Distinct())
         {
             try { await AccountKit.ResignAsync(page, code); } catch { }
         }
-        foreach (var team in AccountKit.Teams.Distinct())
+        foreach (var team in teams.Distinct())
         {
             try
             {

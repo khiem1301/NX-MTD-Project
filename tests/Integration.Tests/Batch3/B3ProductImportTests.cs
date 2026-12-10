@@ -211,7 +211,8 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
         var before = await Snap();
         var r = await Import([OMarker("S2", 1, 6.00m, 1.50m)], $"orderId={P.Od2.OrderId}&parts=markers");
 
-        Failed(r, 400, 404);
+        Failed(r, 409);
+        r.ToString().Should().Contain("ORDER_MARKER_INVALID");
         (await MarkersAsync(P.Od2.OrderId, B.Pr1.ProductId)).Should().BeEmpty();
         await AssertSame(before);
     }
@@ -249,7 +250,8 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
     {
         var wb = Workbook(
             comps: [.. new[] { XComp(1, "Thân trước"), XComp(2, "Túi", pieces: 2), XComp(3, "Nhãn", "TRIM"), XComp(4, "Cổ") }],
-            norms: [new { RowNumber = 1, Color = "Đen", ComponentName = "Cổ", MaterialCode = "V-0002", SpecNote = (string?)null, ParseError = (string?)null }],
+            // Chốt Spec: màu đã có nhóm bìa thì chi tiết cắt mới phải nằm trong nhóm, nên dùng màu chưa có nhóm bìa.
+            norms: [new { RowNumber = 1, Color = "Trắng", ComponentName = "Cổ", MaterialCode = "V-0002", SpecNote = (string?)null, ParseError = (string?)null }],
             markers: [OMarker("S9", 1, 6.00m, 1.50m)]);
 
         var r = await Adm(Post, ImportData($"orderId={B.Od1.OrderId}&parts=COMPONENTS,norms,,components"), wb);

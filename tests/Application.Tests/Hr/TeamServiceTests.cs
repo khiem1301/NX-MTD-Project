@@ -87,7 +87,7 @@ public class TeamServiceTests
             .Returns(ci => _settle(ci.ArgAt<int>(0), ci.ArgAt<IReadOnlyList<int>>(1)));
     }
 
-    private TeamService Sut() => new(_teams, _employees, _audit, _uow, _clock, new EmployeeScope(_user), _daily);
+    private TeamService Sut() => new(_teams, _employees, _audit, _uow, _clock, new EmployeeScope(_user), _daily, Substitute.For<IAppLock>());
 
     private Team SeedTeam(int id, string type, string code, string status = RecordStatus.Active) 
     {

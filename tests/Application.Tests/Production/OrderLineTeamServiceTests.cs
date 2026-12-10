@@ -53,7 +53,7 @@ public class OrderLineTeamServiceTests : ProductionTestBase
         _settings.GetIntAsync(SettingKeys.TeamOrderProgressGatePct, 90, Arg.Any<CancellationToken>()).Returns(90);
         Line(LineRed, OrderId, ProductId, "MH3", "Đỏ", "M", 30);
         Line(LineBlue, OrderId, ProductId, "MH3", "Xanh", "L", 20);
-        _sut = new OrderLineTeamService(Uow, Audit, Notifier, _settings);
+        _sut = new OrderLineTeamService(Uow, Audit, Notifier, _settings, Substitute.For<IAppLock>());
     }
 
     private OrderLine Line(int id, int orderId, int productId, string code, string color, string size, int qty)

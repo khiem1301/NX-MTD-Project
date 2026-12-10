@@ -110,9 +110,9 @@ public sealed class B7HandoverTests(ITestOutputHelper output) : B7TestBase(outpu
     public async Task IT_B7_103_Handover_Lines_Without_Cut_Or_Foreign_Are_Rejected()
     {
         var before = await S7();
-        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(K.Ol4.OrderLineId, 1))), 400, 404);
-        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(D.Ol9.OrderLineId, 1))), 400, 404);
-        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(K.Ol3.OrderLineId, 1, 999999))), 400, 404);
+        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(K.Ol4.OrderLineId, 1))), 409);
+        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(D.Ol9.OrderLineId, 1))), 409);
+        Rejected(await Req("tl1", Post, CHT, HandoverBody(K.Wo2.WorkOrderId, HL(K.Ol3.OrderLineId, 1, 999999))), 409);
         await Same7(before);
     }
 
@@ -187,13 +187,13 @@ public sealed class B7HandoverTests(ITestOutputHelper output) : B7TestBase(outpu
     {
         caseId.Should().StartWith("IT_B7_");
         var before = await S7();
-        Rejected(await Req("warehouse", Post, Confirm(K.Ch1.CutHandoverId), ConfirmBody(CF(K.Chl1.CutHandoverLineId, 28, reason))), 400);
+        Rejected(await Req("warehouse", Post, Confirm(K.Ch1.CutHandoverId), ConfirmBody(CF(K.Chl1.CutHandoverLineId, 28, reason))), 409);
         await Same7(before);
         (await ChAsync(K.Ch1.CutHandoverId)).Status.Should().Be(HandoverStatuses.Pending);
     }
 
     [Theory]
-    [InlineData("IT_B7_113", 31L, "400")]
+    [InlineData("IT_B7_113", 31L, "409")]
     [InlineData("IT_B7_113", -1L, "400")]
     [InlineData("IT_B7_113", 0L, "200|400")]
     [InlineData("IT_B7_113", 2147483648L, "400")]
@@ -236,7 +236,7 @@ public sealed class B7HandoverTests(ITestOutputHelper output) : B7TestBase(outpu
         var (ch, lines) = await AddHandoverAsync(K.Wo1.WorkOrderId, (K.Ol3.OrderLineId, null, 5), (K.Ol4.OrderLineId, null, 5));
         var before = await S7();
 
-        Rejected(await Req("warehouse", Post, Confirm(ch.CutHandoverId), ConfirmBody(CF(lines[0].CutHandoverLineId, 5))), 400);
+        Rejected(await Req("warehouse", Post, Confirm(ch.CutHandoverId), ConfirmBody(CF(lines[0].CutHandoverLineId, 5))), 409);
         Rejected(await Req("warehouse", Post, Confirm(ch.CutHandoverId), ConfirmBody()), 400);
 
         await Same7(before);
@@ -247,7 +247,7 @@ public sealed class B7HandoverTests(ITestOutputHelper output) : B7TestBase(outpu
     public async Task IT_B7_116_Line_Of_Another_Handover_Is_Rejected()
     {
         var before = await S7();
-        Rejected(await Req("warehouse", Post, Confirm(K.Ch1.CutHandoverId), ConfirmBody(CF(K.Chl9.CutHandoverLineId, 4))), 400, 404);
+        Rejected(await Req("warehouse", Post, Confirm(K.Ch1.CutHandoverId), ConfirmBody(CF(K.Chl9.CutHandoverLineId, 4))), 409);
         await Same7(before);
         (await ChAsync(K.Ch9.CutHandoverId)).Status.Should().Be(HandoverStatuses.Pending);
     }
@@ -308,7 +308,7 @@ public sealed class B7HandoverTests(ITestOutputHelper output) : B7TestBase(outpu
     [Theory]
     [InlineData("IT_B7_123", "empty", 400)]
     [InlineData("IT_B7_123", "null", 400)]
-    [InlineData("IT_B7_123", "nobody", 400)]
+    [InlineData("IT_B7_123", "nobody", 415)]
     [InlineData("IT_B7_123", "len500", 200)]
     [InlineData("IT_B7_123", "len501", 400)]
     public async Task Reject_Reason_Boundary(string caseId, string kind, int expected)

@@ -1,17 +1,20 @@
 # ST Module 2 — Round 1: các ca Failed
 
-Kết quả: **35 ca, 24 Passed, 11 Failed**. Log: `ST_M2_Round1.trx` (các ca sai do code test đã sửa và chạy lại, kết quả gộp vào Round 1).
+Kết quả: **35 ca, 21 Passed, 14 Failed**. Log: `ST_M1_5_Round3_Unlock2.trx`.
 
 | Ca | Thông báo lỗi |
 |---|---|
-| 001 | `POST /admin/employees` trả 200, đặc tả yêu cầu 201. Các bước sau mã HTTP (toast, mật khẩu tạm, F5, đăng nhập) chưa được kiểm |
-| 004 | Ô Mã nhân viên nhận được 21 ký tự (đặc tả: 21 ký tự không nhập được). Các bước sau chưa được kiểm |
-| 005 | Gõ "Nguyễn Văn 2": ô tự xóa chữ số còn "Nguyễn Văn ", không báo lỗi. Các bước mã chấm công 0/100000000 chưa được kiểm |
-| 010 | Form "Thêm nhân viên văn phòng" không có vai trò "Công nhân" trong danh sách Vai trò |
-| 012 | Cho nghỉ việc với ngày mai được chấp nhận: payload resignDate=2026-11-28, API trả 200 (đặc tả: phải từ chối) |
-| 020 | Ô Mã tổ nhận được 21 ký tự (đặc tả: 21 ký tự bị chặn). Các bước sau chưa được kiểm |
-| 023 | Chuyển tổ với ngày hiệu lực 01/01/2026, trước ngày vào làm 01/06/2026, vẫn thành công: API trả 200 và nhân viên đã sang tổ đích |
-| 025 | Bổ nhiệm tổ trưởng: API 2xx nhưng không có toast "Đã lưu." (FE `useAppoint` không khai báo successMessage). Các bước đổi vai trò, vào /team/meals, /hr/grades chưa được kiểm |
-| 027 | Gõ mã bậc "b-1": ô tự xóa dấu "-" còn "b1", không báo lỗi pattern. Các bước sau chưa được kiểm |
-| 033 | Phần Worker và Manager đạt. Phần TeamLeader tổ cắt không chạy được: thiếu tài khoản tổ trưởng tổ cắt (thiếu dữ liệu mồi) |
-| 035 | `POST /grade-suggestions/generate` trả lỗi GRADE_AI_UNAVAILABLE: server deploy chưa cấu hình khóa Gemini (lỗi môi trường) |
+| 001 | Expected value to be 201, but found 200 (difference of -1). |
+| 004 | Expected value to be less than or equal to 20, but found 21 (difference of 1). |
+| 005 | Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for GetByRole(AriaRole.Dialog, new() { Name… |
+| 010 | Microsoft.Playwright.PlaywrightException : Locator expected to have count '1' But was: '0' Call log: - - LocatorAssertions.ToHaveCountAsync with timeout 10000ms - - waiting for Locator(".ant-select-d… |
+| 012 | Expected value to be between 400 and 499 because ngày nghỉ 10/12/2026 không hợp lệ, payload {"resignDate":"2026-12-10","reason":"ST_AUTO_ ngay khong hop le","rowVer":"AAAAAAABMuY="}, but found 200. |
+| 020 | Expected value to be 20, but found 21 (difference of 1). |
+| 023 | Expected value to be between 400 and 499 because payload gửi {"employeeIds":[203],"effectiveDate":"2026-01-01","reason":null}, but found 200. |
+| 025 | Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for Locator(".ant-message-notice").Filter(n… |
+| 027 | Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for GetByRole(AriaRole.Dialog, new() { Name… |
+| 029 | Expected value to be between 200 and 299 because {"success":false,"errorCode":"GRADE_INVALID","message":"Hôm nay bạn đã đề xuất bậc cho công nhân này."}, but found 409. |
+| 030 | Expected value to be between 200 and 299 because {"success":false,"errorCode":"GRADE_INVALID","message":"Hôm nay bạn đã đề xuất bậc cho công nhân này."}, but found 409. |
+| 031 | Expected value to be between 200 and 299 because {"success":false,"errorCode":"GRADE_INVALID","message":"Hôm nay bạn đã đặt bậc cho công nhân này."}, but found 409. |
+| 033 | System.TimeoutException : Timeout 15000ms exceeded. =========================== logs =========================== waiting for navigation until "Load" ==================================================… |
+| 035 | Expected value to be 200 because tạo gợi ý AI: {"success":false,"errorCode":"GRADE_AI_UNAVAILABLE","message":"Chức năng AI gợi ý bậc chưa được cấu hình (thiếu khóa Gemini). Vui lòng liên hệ Admin."},… |

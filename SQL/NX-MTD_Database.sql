@@ -2613,12 +2613,12 @@ BEGIN
             CheckIn = @inM, CheckOut = @outM, WorkedHours = @worked, WorkdayValue = @workday,
             OvertimeHours = @ot, IsMissingPunch = IIF(@inM IS NULL OR @outM IS NULL, 1, 0),
             HasExtraPunch = 0, AttendanceAdjustmentId = @aid,
-            Note = @Reason, UpdatedAt = dbo.fn_VnNow()
+            Note = LEFT(@Reason, 300), UpdatedAt = dbo.fn_VnNow()
         WHEN NOT MATCHED THEN INSERT
             (EmployeeId, WorkDate, CheckIn, CheckOut, WorkedHours, WorkdayValue, OvertimeHours,
              IsMissingPunch, HasExtraPunch, AttendanceAdjustmentId, Note)
             VALUES (@EmployeeId, @WorkDate, @inM, @outM, @worked, @workday, @ot,
-                    IIF(@inM IS NULL OR @outM IS NULL, 1, 0), 0, @aid, @Reason);
+                    IIF(@inM IS NULL OR @outM IS NULL, 1, 0), 0, @aid, LEFT(@Reason, 300));
 
         INSERT dbo.AuditLog (TableName, RecordId, Action, NewValues, Reason, ChangedBy)
         VALUES ('AttendanceAdjustment', @aid, 'INSERT',

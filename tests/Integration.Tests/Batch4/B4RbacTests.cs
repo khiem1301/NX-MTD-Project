@@ -61,10 +61,17 @@ public sealed class B4RbacTests(ITestOutputHelper output) : B4TestBase(output)
         DenyAsync("manager", [404, 405], (Post, M + $"order-materials/import/preview-data?orderId={D.Od1.OrderId}"));
 
     [Fact]
-    public Task IT_B4_006_Manager_Cannot_Import_Through_Admin_Prefix() => DenyAsync("manager", [403],
-        (Post, A + $"order-materials/import/preview-data?orderId={D.Od1.OrderId}"),
-        (Post, A + $"order-materials/import-data?orderId={D.Od1.OrderId}"),
-        (Post, A + $"order-materials/import?orderId={D.Od1.OrderId}"));
+    public async Task IT_B4_006_Manager_Cannot_Import_Through_Admin_Prefix()
+    {
+        await DenyAsync("manager", [403],
+            (Post, A + $"order-materials/import/preview-data?orderId={D.Od1.OrderId}"),
+            (Post, A + $"order-materials/import-data?orderId={D.Od1.OrderId}"));
+
+        // Route upload chỉ nhận multipart: phải gửi file thì mới tới bước phân quyền.
+        var upload = await UploadXlsxAsync(A + $"order-materials/import?orderId={D.Od1.OrderId}", await TkMgr(), [1, 2, 3], "om.xlsx");
+        upload.Code.Should().Be(403, upload.ToString());
+        (await OmsAsync(D.Od1.OrderId)).Should().BeEmpty();
+    }
 
     [Fact]
     public async Task IT_B4_007_Manager_Can_ImportData_On_Manager_Prefix()
@@ -84,13 +91,13 @@ public sealed class B4RbacTests(ITestOutputHelper output) : B4TestBase(output)
     public async Task IT_B4_009_Admin_Can_Call_Manager_Prefix()
     {
         var list = await Adm(Get, M + "customer-orders");
-        var team = await Adm(Put, M + "order-line-teams", new { OrderLineId = D.Ol1.OrderLineId, TeamIds = new[] { S0.TSew01.TeamId } });
+        var team = await Adm(Put, M + "order-line-teams", new { OrderLineId = D.Ol1.OrderLineId, TeamIds = new[] { S0.TSew02.TeamId } });
         var marker = await Adm(Put, MarkersUrl(D.Od1), SaveMarkers(MarkerIn("S1", 1, 6.00m, 1.50m)));
 
         list.Code.Should().Be(200, list.ToString());
         team.Code.Should().Be(200, team.ToString());
         marker.Code.Should().Be(200, marker.ToString());
-        (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().Equal(S0.TSew01.TeamId);
+        (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().Equal(S0.TSew02.TeamId);
         (await MarkersAsync(D.Od1.OrderId, B.Pr1.ProductId)).Should().ContainSingle(m => m.MarkerCode == "S1");
     }
 

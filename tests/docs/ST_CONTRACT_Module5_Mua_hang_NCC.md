@@ -64,3 +64,10 @@
 - Ngày thanh toán / Ngày đặt hàng không chặn ngày tương lai/quá khứ.
 - Đơn giá nhập bằng `InputNumber precision 0` nhưng rule `min: 0.01`: giá trị 0 < giá < 1 bị làm tròn về 0 trước khi kiểm, hành vi không rõ.
 - Nhiều nút Ngừng/Hợp tác lại là IconAction (icon) → nên có `data-testid`.
+
+## Thay đổi sau bảo vệ lần 1 (đã đối chiếu Frontend)
+
+- Nút Lưu/Xác nhận của form modal bị `disabled` khi form đang có lỗi (`useFormErrors`): assert nút disabled + thông báo lỗi dưới ô, không chờ bấm được (`UiKit.SaveOrBlockedAsync`).
+- Đơn mua "Chờ đặt hàng": chưa tìm được thao tác trên giao diện / API công khai để tạo; test dùng bản có sẵn trên server.
+
+- **Ô tiền VND:** `MoneyInput` chỉ nhận số nguyên (nhỏ nhất 1 đồng); "0,01" gõ vào thành "1".

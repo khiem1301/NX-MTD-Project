@@ -24,7 +24,7 @@
 | Bảng NV | Cột Mã nhân viên, Họ tên, Vai trò, Tổ, Kiểu lương, Bậc thợ, Mã chấm công, Ngày vào làm, Trạng thái, Tài khoản, Thao tác | `GetByRole(Row, new{Name=<mã NV>})` |
 | Xem (mắt) | IconAction title "Xem" | `row.GetByRole(Button, new{Name="Xem"})` |
 | Thêm nhân viên văn phòng | Button primary | `GetByRole(Button, new{Name="Thêm nhân viên văn phòng"})` |
-| Mã nhân viên | required+whitespace, max 20, pattern chữ/số/`. _ -` ("Mã chỉ gồm chữ, số và . _ -"), khóa khi sửa | `GetByLabel("Mã nhân viên")` |
+| Mã nhân viên | required+whitespace, max 20 (rule validate, ô KHÔNG có maxLength: gõ 21 ký tự vẫn nhận nhưng báo lỗi), chỉ nhận chữ/số/`. _ -` (ô tự bỏ ký tự lạ qua normalizeCode, không còn hiện lỗi pattern), khóa khi sửa | `GetByLabel("Mã nhân viên")` |
 | Tên đăng nhập | disabled, tự sinh từ họ tên | `GetByLabel("Tên đăng nhập")` |
 | Họ tên | required+whitespace, max 100, chỉ chữ + khoảng trắng | `GetByLabel("Họ tên")` |
 | Giới tính / Ngày sinh | Select Nam/Nữ; DatePicker không chọn ngày tương lai | `GetByLabel("Giới tính")`, `GetByLabel("Ngày sinh")` |
@@ -40,7 +40,7 @@
 | Nhập từ Excel | Upload.Dragger `.xlsx` (1 file); xem trước (Alert tóm tắt + bảng); nút "Nhập N dòng hợp lệ" (disable khi `validCount=0`) → Modal.confirm; kết quả có "Sao chép tất cả" | `GetByRole(Button, "Nhập từ Excel")`, `Locator("input[type=file]")`, `GetByRole(Button, "Sao chép tất cả")` |
 | Tab Lịch sử | Tabs trong chi tiết NV | `GetByRole(Tab, "Lịch sử")` |
 | Bảng tổ | Cột Mã tổ, Loại tổ, Tổ trưởng, Tổ phó, Số người, Trạng thái, Thao tác | `GetByRole(Row, new{Name=<mã tổ>})` |
-| Thêm tổ | Mã tổ required, max 20, pattern mã; Loại tổ required | `GetByRole(Button, "Thêm tổ")`, `GetByLabel("Mã tổ")`, `GetByLabel("Loại tổ")` |
+| Thêm tổ | Mã tổ required, max 20 (rule validate, ô KHÔNG có maxLength: gõ 21 ký tự vẫn nhận nhưng báo lỗi), pattern mã; Loại tổ required | `GetByRole(Button, "Thêm tổ")`, `GetByLabel("Mã tổ")`, `GetByLabel("Loại tổ")` |
 | Ngừng / Dùng lại tổ | IconAction (Ngừng có Popconfirm) | `row.GetByRole(Button, "Ngừng")`, `"Dùng lại"` |
 | Thêm nhân viên vào tổ | Select nhiều "Nhân viên chưa thuộc tổ nào" required; Lý do max | `GetByRole(Button, "Thêm nhân viên")`, `GetByLabel("Nhân viên chưa thuộc tổ nào")` |
 | Chuyển sang tổ khác | Tổ đích required; Ngày hiệu lực required (không tương lai); Lý do max | `GetByRole(Button, "Chuyển sang tổ khác")`, `GetByLabel("Tổ đích")`, `GetByLabel("Ngày hiệu lực")` |
@@ -92,3 +92,10 @@
 - Hai quy tắc ngày khác nhau cho mức tiền: `EditLevelModal` bắt buộc sau hôm nay, `ChangeAmountModal` dùng `earliest`.
 - `GradePage` không tách quyền theo tab: cần kiểm bằng UI xem TL/TD có thấy nút sửa ở tab "Bậc & mức tiền" không.
 - Nút AI chỉ là icon, không có tên accessible → khó dùng Semantic Locator.
+
+## Thay đổi sau bảo vệ lần 1 (đã đối chiếu Frontend)
+
+- Nút Lưu/Xác nhận của form modal bị `disabled` khi form đang có lỗi (`useFormErrors`): assert nút disabled + thông báo lỗi dưới ô, không chờ bấm được (`UiKit.SaveOrBlockedAsync`).
+- `/hr/grades` chỉ còn màn đề xuất / quyết định bậc, không còn tab. Cấu hình "Bậc & mức tiền" ở `/admin/grade-levels` (chỉ Admin; role khác redirect `/`).
+- Bảng nhân viên phân trang: tìm theo mã rồi đặt 100 dòng/trang trước khi chọn dòng.
+- (Đồng bộ BE) `POST` tạo mới (nhân viên, khách hàng...) hiện trả HTTP 200, không phải 201.

@@ -1,0 +1,2 @@
+thiếu nút 'Lập phiếu bàn giao'
+thiếu ô 'Giao lần này' theo dòng

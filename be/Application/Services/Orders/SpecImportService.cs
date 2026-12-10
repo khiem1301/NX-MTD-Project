@@ -75,11 +75,25 @@ public sealed partial class SpecImportService : ISpecImportService
             var plan = await PlanAsync(productId, orderId, read, parts, ct, replace, createColors: true);
             if (!plan.IsSuccess) return Fail.As<SpecImportResultDto>(plan);
             var preview = plan.Data!.Preview;
+            // Còn dòng lỗi thì không lưu gì (đúng như sheet Hướng dẫn); dòng lặp lại y hệt (DuplicateCount) vẫn được bỏ qua.
+            if (preview.ErrorCount > 0)
+                return Result<SpecImportResultDto>.Failure(ErrorCodes.SpecImportInvalid, ErrorRows(preview), ResultKind.Validation);
             if (!preview.CanImport)
                 return Result<SpecImportResultDto>.Failure(ErrorCodes.SpecImportInvalid,
                     preview.CrossErrors.FirstOrDefault() ?? Messages.SpecImportNothing, ResultKind.Validation);
             return await WriteAsync(productId, orderId, plan.Data.Builder, ct);
         });
+    }
+
+    private static string ErrorRows(SpecImportPreviewDto preview)
+    {
+        var rows = preview.Components.Select(r => (r.RowNumber, r.Error))
+            .Concat(preview.Norms.Select(r => (r.RowNumber, r.Error)))
+            .Concat(preview.MarkerGroups.Select(r => (r.RowNumber, r.Error)))
+            .Concat(preview.OrderMarkers.Select(r => (r.RowNumber, r.Error)))
+            .Where(r => r.Error is not null)
+            .Select(r => string.Format(Messages.SpecImportErrorRow, r.RowNumber, r.Error));
+        return string.Format(Messages.SpecImportHasErrors, string.Join(" ", rows.Take(10)));
     }
 
     /// <summary>

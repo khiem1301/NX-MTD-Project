@@ -269,7 +269,9 @@ public sealed partial class WorkAllocationService : IWorkAllocationService
         if (allocation.Status != HandoverStatuses.Pending) return (null, WarehouseFailures.InvalidStatus());
 
         await _locks.AcquireAsync($"work-allocation:{allocation.SewingTeamId}:{allocation.OrderLineId}", ct);
-        return (allocation, null);
+        // Đọc lại sau khi có khóa: công nhân và tổ trưởng cùng bấm thì người đến sau thấy phiếu đã được quyết định.
+        var status = await Allocations.Where(m => m.WorkAllocationId == allocationId).Select(m => m.Status).FirstAsync(ct);
+        return status == HandoverStatuses.Pending ? (allocation, null) : (null, WarehouseFailures.InvalidStatus());
     }
 
     /// <summary>Phiếu chỉ được quyết định khi đang chờ, nên trạng thái trước luôn là PENDING.</summary>

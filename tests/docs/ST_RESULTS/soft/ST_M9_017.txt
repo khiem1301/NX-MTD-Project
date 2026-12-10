@@ -1,0 +1,2 @@
+FE không hiện nút Sửa/Xóa cho đợt này
+sửa đợt QcLoss: không phản hồi rõ ràng

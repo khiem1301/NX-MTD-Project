@@ -1,3 +1,4 @@
+<!-- SYNCED_V2 -->
 # ST_CONTRACT — Module 13: Lương & Công nợ đơn hàng
 
 > Nguồn: `fe/src/features/payroll/*`, `features/order-payment/*`, `constants/apiEndpoints.ts`. Không đọc Backend.
@@ -6,7 +7,7 @@
 
 | Route URL | Màn hình | Role hợp lệ | Luồng điều hướng trước/sau |
 | :--- | :--- | :--- | :--- |
-| `/payrolls` | AccountantPayrollPage ("Bảng lương") | Accountant | Chọn tháng → Xuất dữ liệu tính lương → Nhập bảng lương (Excel đã tính) → Xem trước → Nhập → Gửi duyệt |
+| `/payrolls` | AccountantPayrollPage ("Bảng lương") | Accountant | Chọn tháng → Xuất dữ liệu tính lương → Nhập bảng lương (Excel đã tính) → Nhập (chọn file là xem trước ngay, không có nút "Xem trước") → Gửi duyệt |
 | `/payrolls/approval` | PayrollApprovalPage ("Duyệt bảng lương") | Admin | Lọc trạng thái → xem chi tiết → Duyệt (khóa tháng) / Từ chối / Mở lại về Nháp |
 | `/my/payslips` | MyPayslipPage ("Phiếu lương của tôi") | Mọi role đã đăng nhập (route không khai báo `roles`) | Danh sách tháng đã duyệt → chi tiết phiếu → Quay lại |
 | `/my/estimated-pay` | MyEstimatedPayPage ("Sản lượng ước tính") | Worker | Chọn khoảng ngày → xem tổng ước tính → chi tiết theo ngày |
@@ -20,10 +21,11 @@
 | :--- | :--- | :--- |
 | Chọn tháng | MonthPicker "Tháng" | `GetByLabel("Tháng")` |
 | Xuất dữ liệu tính lương | Button tải `BangLuong_<yyyy-MM>.xlsx` | `GetByRole(Button, "Xuất dữ liệu tính lương")` |
-| Chọn file Excel | Upload `.xlsx`; sau đó nút "Xem trước" | `Locator("input[type=file]")`, `GetByRole(Button, "Xem trước")` |
+| Chọn file Excel | Upload `.xlsx`; chọn file là xem trước ngay (không có nút "Xem trước"); nút "Nhập từ Excel" chỉ bật khi tháng chưa có bảng lương/Nháp/Bị từ chối | `Locator("input[type=file]")` |
 | Tóm tắt xem trước | Hợp lệ / Lỗi / Trùng; bảng: Sheet (tổ), Dòng, SLĐ, Họ tên, Số công, Thực lĩnh, Số khoản, Trạng thái, Ghi chú | `GetByText("Hợp lệ")` |
 | Nhập bảng lương | Button + Modal.confirm "Nhập bảng lương?" | `GetByRole(Button, "Nhập bảng lương")`, `GetByRole(Button, "Xác nhận")` |
 | Gửi duyệt | Button (Kế toán) | `GetByRole(Button, "Gửi duyệt")` |
+| Hủy gửi duyệt (V2) | Button danger "Hủy gửi duyệt" chỉ hiện khi bảng lương "Chờ duyệt" (PendingApproval); hộp xác nhận `confirmWithdraw`; toast "Đã hủy gửi duyệt, bảng lương về trạng thái Nháp." | `GetByRole(Button, "Hủy gửi duyệt")` |
 | Tải file gốc | Button | `GetByRole(Button, "Tải file gốc")` |
 | Tháng chưa có bảng lương | Empty "Tháng này chưa có bảng lương. Hãy nhập file Excel đã tính…" | `GetByText("Tháng này chưa có bảng lương")` |
 | Admin: lọc trạng thái | Select "Lọc theo trạng thái" (Nháp, Chờ duyệt, Đã duyệt, Từ chối) | `GetByPlaceholder("Lọc theo trạng thái")` |
@@ -33,7 +35,7 @@
 | Sản lượng ước tính | Khoảng ngày; thẻ Tạm tính, Sản lượng, Thành tiền, Chủ nhật, Phế phẩm; xem chi tiết ngày (DayDetail) | `GetByText("Tạm tính")` |
 | Công nợ: tìm / lọc | "Tìm theo mã đơn hoặc khách hàng"; "Mọi trạng thái" | `GetByPlaceholder("Tìm theo mã đơn hoặc khách hàng")` |
 | Chốt / đổi giá trị | Giá trị chốt required số ("Nhập giá trị chốt."), phải sao cho tổng đã thanh toán nằm giữa 0 và giá trị chốt ("Tổng đã thanh toán phải nằm giữa 0 và giá trị chốt của đơn hàng."); Lý do required+whitespace ("Vui lòng nhập lý do.", max `REASON_MAX_LENGTH`) | `GetByRole(Button, "Chốt / đổi giá trị")`, `GetByLabel("Giá trị chốt")`, `GetByLabel("Lý do")` |
-| Thêm lần thanh toán | Ngày thanh toán required; Số tiền required ≠ 0 ("Nhập số tiền khác 0.") trong khoảng "Còn nhập được"; Hình thức required (Chuyển khoản/Tiền mặt); Ghi chú max 500; sửa: Lý do sửa required | `GetByRole(Button, "Thêm lần thanh toán")`, `GetByLabel("Ngày thanh toán")`, `GetByLabel("Số tiền")`, `GetByLabel("Hình thức")` |
+| Thêm lần thanh toán | (V2) Nhãn ghi chú "Ghi chú (không bắt buộc)"; nút Lưu disable khi form còn lỗi; validate "giá trị chốt"/"số tiền" chạy ngay khi nhập (bỏ `validateTrigger="onSubmit"`). Ngày thanh toán required; Số tiền required ≠ 0 ("Nhập số tiền khác 0.") trong khoảng "Còn nhập được"; Hình thức required (Chuyển khoản/Tiền mặt); Ghi chú max 500; sửa: Lý do sửa required | `GetByRole(Button, "Thêm lần thanh toán")`, `GetByLabel("Ngày thanh toán")`, `GetByLabel("Số tiền")`, `GetByLabel("Hình thức")` |
 | Sửa lần thanh toán | Button trong bảng "Các lần thanh toán" | `GetByRole(Button, "Sửa lần thanh toán")` |
 | Cảnh báo chưa chốt | "Chốt giá trị đơn hàng trước khi ghi nhận thanh toán." | `GetByText("Chốt giá trị đơn hàng trước khi ghi nhận thanh toán.")` |
 
@@ -45,6 +47,7 @@
 | Xuất dữ liệu | `GET /api/v1/accountant/payrolls/export?periodMonth` | — | Tải `BangLuong_<tháng>.xlsx` |
 | Xem trước / nhập | `POST /api/v1/accountant/payrolls/import/preview`; `POST .../payrolls/import?periodMonth` | multipart `.xlsx` | Bảng xem trước; nhập xong reload |
 | Gửi duyệt | `POST /api/v1/accountant/payrolls/{id}/submit` | — | Trạng thái "Chờ duyệt" |
+| Hủy gửi duyệt (V2) | `POST /api/v1/accountant/payrolls/{id}/withdraw` | — | Trạng thái về "Nháp"; Admin không còn thấy trong hàng chờ |
 | Tải file gốc | `GET /api/v1/{accountant\|admin}/payrolls/{id}/file` | — | Tải file |
 | Danh sách / chi tiết (Admin) | `GET /api/v1/admin/payrolls?status&pageSize=100`; `GET .../admin/payrolls/{id}` | — | Bảng + modal |
 | Duyệt / Từ chối / Mở lại | `POST /api/v1/admin/payrolls/{id}/approve`; `.../reject` `{reason}`; `.../reopen` `{reason}` | — | Trạng thái "Đã duyệt" / "Từ chối" / "Nháp"; đóng modal khi duyệt |
@@ -66,3 +69,6 @@
 - `MyEstimatedPayPage` hiển thị nhãn "Tạm tính" nhưng tổng lấy hoàn toàn từ API; FE không tự cộng.
 - Cùng role Accountant có hai màn hình lương và công nợ nhưng khác module menu; đường dẫn `/payrolls` (không tiền tố `/accounting`) và `/accounting/order-payments` không đồng nhất.
 - Nhiều nút (xem chi tiết, tải file) là icon → nên thêm `data-testid`.
+- (V2) Kế toán rút bảng lương khỏi hàng chờ duyệt (`withdraw`) trong khi Admin đang mở chi tiết → Admin chỉ biết qua SSE/API lỗi; ca đa tài khoản cần `BlockRealtime => false` cho `/payrolls/approval`.
+- (V2) Chốt giá trị/thanh toán không còn `validateTrigger="onSubmit"`: lỗi hiện ngay khi nhập và nút Lưu disable (`useFormErrors`) → assert disabled + thông báo inline thay vì toast.
+- (V2) Bảng phiếu lương/ước tính dùng card-table trên điện thoại (`STAT_CARD_CLASS`); không còn cuộn ngang `scroll.x`.

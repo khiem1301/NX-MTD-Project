@@ -53,7 +53,7 @@ public abstract class B5ConcurrentTestBase : B4ConcurrentTestBase
 
     protected static Dictionary<string, object?> Conf(byte[] rowVer, decimal paid = 9_600_000m) => new()
     {
-        ["PaymentDate"] = T, ["PaidAmount"] = paid, ["PaymentMethod"] = "BankTransfer", ["PaymentNote"] = "UNC", ["RowVer"] = rowVer, ["ActualAmount"] = paid,
+        ["PaymentDate"] = T, ["PaidAmount"] = paid, ["PaymentMethod"] = "BankTransfer", ["PaymentNote"] = "UNC", ["RowVer"] = rowVer,
     };
 
     protected static Dictionary<string, object?> Upd(byte[] rowVer, decimal amount) => new()
@@ -99,6 +99,12 @@ public abstract class B5ConcurrentTestBase : B4ConcurrentTestBase
             {
                 PurchaseOrderId = po.PurchaseOrderId, PaymentDate = T, Amount = 3_000_000m, PaymentMethod = PaymentMethods.BankTransfer, CreatedAt = Clock.Now.AddHours(-1),
             });
+        await db.SaveChangesAsync();
+        db.Attachments.Add(new Attachment
+        {
+            OwnerType = "PURCHASE_ORDER", OwnerId = po.PurchaseOrderId, Purpose = "PAYMENT_PROOF", FileUrl = $"it-b5/proof-{po.PurchaseOrderId}.jpg",
+            FileName = "proof.jpg", ContentType = "image/jpeg", IsCurrent = true, UploadedAt = Clock.Now,
+        });
         await db.SaveChangesAsync();
         return po;
     }

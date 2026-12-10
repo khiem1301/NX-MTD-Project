@@ -33,6 +33,7 @@ public abstract class B4ConcurrentTestBase : B2ConcurrentTestBase
     {
         ["OrderCode"] = code, ["CustomerId"] = B.Cu1.CustomerId, ["ReceivedDate"] = Today, ["DueDate"] = Today.AddDays(30),
         ["DeliveryAddress"] = "KCN Tân Tạo", ["Note"] = null,
+        ["MaterialBudgetPercent"] = 30m, ["LaborBudgetPercent"] = 40m,
         ["Lines"] = lines == 2
             ? new[] { Ln(B.Pr1.ProductId, "Đen", "M", 100), Ln(B.Pr1.ProductId, "Đen", "L", 50) }
             : new[] { Ln(B.Pr1.ProductId, "Đen", "M", 100) },
@@ -46,6 +47,7 @@ public abstract class B4ConcurrentTestBase : B2ConcurrentTestBase
         {
             ["OrderCode"] = cur.OrderCode, ["CustomerId"] = cur.CustomerId, ["ReceivedDate"] = cur.ReceivedDate, ["DueDate"] = due,
             ["DeliveryAddress"] = cur.DeliveryAddress, ["Note"] = cur.Note, ["Lines"] = lines, ["RowVer"] = rowVer ?? cur.RowVer,
+            ["MaterialBudgetPercent"] = cur.MaterialBudgetPercent ?? 30m, ["LaborBudgetPercent"] = cur.LaborBudgetPercent ?? 40m,
         };
     }
 
@@ -124,6 +126,14 @@ public abstract class B4ConcurrentTestBase : B2ConcurrentTestBase
 
     /// <summary>Số vòng lặp bên trong mỗi ca đồng thời (mỗi vòng dùng dữ liệu riêng, assert ngay).</summary>
     protected const int Rounds = 6;
+
+    /// <summary>Tổ may chỉ nhận đơn mới khi đã rảnh: gỡ phân công cũ của hai tổ may test trước mỗi vòng.</summary>
+    protected async Task FreeSewingTeamsAsync()
+    {
+        var teams = new[] { S0.TSew01.TeamId, S0.TSew02.TeamId };
+        await using var db = NewDb();
+        await db.OrderLineTeams.Where(t => teams.Contains(t.SewingTeamId)).ExecuteDeleteAsync();
+    }
 
     protected static void OneWinner(Api[] results, params int[] loserCodes)
     {

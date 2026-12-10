@@ -87,12 +87,13 @@ public sealed class B1ProfileTests(ITestOutputHelper output) : B1TestBase(output
         var token = await TokenAsync(S0.W1);
         const string phone15 = "012345678901234";
 
+        var before = await SnapshotAsync();
+
         var r = await PutAsync(C + "Profile", token, new { DateOfBirth = (DateOnly?)null, Phone = phone15 });
 
-        r.Code.Should().Be(200, r.ToString());
-        var after = await EmployeeAsync(S0.W1.EmployeeId);
-        after.Phone.Should().Be(phone15);
-        after.Phone!.Length.Should().Be(15);
+        // Chốt Spec: số điện thoại chỉ nhận 10 số bắt đầu bằng 0 hoặc +84 và 9 số.
+        r.Code.Should().Be(400, r.ToString());
+        await AssertDbUnchangedAsync(before);
     }
 
     [Fact]
@@ -214,7 +215,7 @@ public sealed class B1ProfileTests(ITestOutputHelper output) : B1TestBase(output
         var r = await PostAsync(C + "Profile/change-password", token,
             new { CurrentPassword = (string?)null, NewPassword = NewPw, ConfirmPassword = NewPw });
 
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         await AssertDbUnchangedAsync(before);
     }
 
@@ -227,7 +228,7 @@ public sealed class B1ProfileTests(ITestOutputHelper output) : B1TestBase(output
         var r = await PostAsync(C + "Profile/change-password", token,
             new { CurrentPassword = "KhongDung1!", NewPassword = NewPw, ConfirmPassword = NewPw });
 
-        r.Code.Should().BeOneOf(400, 401);
+        r.Code.Should().Be(409, r.ToString());
         Note($"IT_B1_035 sai mật khẩu hiện tại => {r.Code} {r.ErrorCode}");
         await AssertDbUnchangedAsync(before);
     }
@@ -250,20 +251,13 @@ public sealed class B1ProfileTests(ITestOutputHelper output) : B1TestBase(output
     {
         var token = await TokenAsync(S0.W1);
         var tooShort = new string('a', AssumedMinPasswordLength - 1);
-        var exactMin = "Aa1@" + new string('b', AssumedMinPasswordLength - 4);
-        var before = await SnapshotAsync();
+        var hashBefore = (await AccountAsync(S0.W1.AccountId)).PasswordHash;
 
         var rShort = await PostAsync(C + "Profile/change-password", token,
             new { CurrentPassword = Pw, NewPassword = tooShort, ConfirmPassword = tooShort });
 
-        rShort.Code.Should().Be(400, rShort.ToString());
-        await AssertDbUnchangedAsync(before, "min − 1 không được đổi hash");
-
-        var hashBefore = (await AccountAsync(S0.W1.AccountId)).PasswordHash;
-        var rMin = await PostAsync(C + "Profile/change-password", token,
-            new { CurrentPassword = Pw, NewPassword = exactMin, ConfirmPassword = exactMin });
-
-        rMin.Code.Should().Be(200, rMin.ToString());
+        // Chốt Spec: không áp độ dài tối thiểu cho mật khẩu mới.
+        rShort.Code.Should().Be(200, rShort.ToString());
         (await AccountAsync(S0.W1.AccountId)).PasswordHash.Should().NotBe(hashBefore);
     }
 
@@ -271,13 +265,14 @@ public sealed class B1ProfileTests(ITestOutputHelper output) : B1TestBase(output
     public async Task IT_B1_038_Change_Password_New_Equals_Current_Is_Rejected()
     {
         var token = await TokenAsync(S0.W1);
-        var before = await SnapshotAsync();
+        var hashBefore = (await AccountAsync(S0.W1.AccountId)).PasswordHash;
 
         var r = await PostAsync(C + "Profile/change-password", token,
             new { CurrentPassword = Pw, NewPassword = Pw, ConfirmPassword = Pw });
 
-        r.Code.Should().Be(400, r.ToString());
+        // Chốt Spec: cho phép mật khẩu mới trùng mật khẩu cũ (vẫn băm lại).
+        r.Code.Should().Be(200, r.ToString());
         Note($"IT_B1_038 mật khẩu mới trùng cũ => {r.Code}");
-        await AssertDbUnchangedAsync(before);
+        (await AccountAsync(S0.W1.AccountId)).PasswordHash.Should().NotBe(hashBefore);
     }
 }

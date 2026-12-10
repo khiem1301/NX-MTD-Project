@@ -1,0 +1,2 @@
+không báo lỗi 'không trước lần trước' ở lần 2
+nút lưu không disabled

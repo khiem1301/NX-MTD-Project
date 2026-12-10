@@ -10,7 +10,8 @@ public sealed class ConfirmTeamMealDtoValidator : AbstractValidator<ConfirmTeamM
     public ConfirmTeamMealDtoValidator()
     {
         RuleFor(x => x.MealDate).NotEmpty().WithMessage("Vui lòng chọn ngày.");
-        // MealCount bỏ qua — số suất lấy từ checklist WillEat.
+        // MealCount bỏ qua — số suất lấy từ checklist WillEat; chỉ chặn giá trị âm.
+        RuleFor(x => x.MealCount).GreaterThanOrEqualTo(0).WithMessage(Messages.MealCountInvalid);
     }
 }
 

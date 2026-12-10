@@ -65,7 +65,7 @@ public class MaterialReceiptServiceHighComplexityTests
 
     private MaterialReceiptService Sut() =>
         new(_uow, _stock, _codes, _requests, Supply(), _clock, _notifier, new DeliveryCountGuard(_uow), Shortages(),
-            NullLogger<MaterialReceiptService>.Instance);
+            NullLogger<MaterialReceiptService>.Instance, Substitute.For<IAppLock>());
 
     private int _nextReceiptId = 500;
 

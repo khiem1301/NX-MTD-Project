@@ -419,8 +419,13 @@ public sealed class B2ProductTests(ITestOutputHelper output) : B2TestBase(output
     [Fact]
     public async Task IT_B2_133_Upload_Just_Under_Size_Limit_Succeeds()
     {
-        var r = await UploadAsync(Url + "/sample-image", await TkAdm(), Jpeg(6_291_456 - 2_048), "img_limit.jpg", "image/jpeg");
+        // Chốt Spec: ảnh tối đa 5 MB.
+        var token = await TkAdm();
+        var r = await UploadAsync(Url + "/sample-image", token, Jpeg(5_242_880 - 2_048), "img_limit.jpg", "image/jpeg");
         r.Code.Should().Be(200, r.ToString());
+        var over = await UploadAsync(Url + "/sample-image", token, Jpeg(5_242_880 + 2_048), "img_over.jpg", "image/jpeg");
+        over.Code.Should().Be(400, over.ToString());
+        over.Body.Should().Contain("ATTACHMENT_FILE_TOO_LARGE");
     }
 
     [Fact]

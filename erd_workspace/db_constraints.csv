@@ -1,0 +1,305 @@
+﻿Account,CHECK,CK_Account_Status,Status,([Status]='LOCKED' OR [Status]='ACTIVE')
+Account,CHECK,CK_Account_Lock,NULL,([Status]<>'LOCKED' OR [LockedAt] IS NOT NULL)
+Account,UNIQUE,UQ_Account_Employee,EmployeeId,NULL
+Account,UNIQUE,UQ_Account_Username,Username,NULL
+AccountingPeriod,CHECK,CK_AP_Status,Status,([Status]='LOCKED' OR [Status]='OPEN')
+AccountingPeriod,CHECK,CK_AP_Locked,NULL,([Status]<>'LOCKED' OR [LockedAt] IS NOT NULL)
+AccountingPeriod,CHECK,CK_AP_Month,PeriodMonth,([PeriodMonth] like '[12][0-9][0-9][0-9]-[01][0-9]')
+AccountingPeriod,CHECK,CK_AP_Dates,NULL,([EndDate]>=[StartDate])
+AccountingPeriod,UNIQUE,UQ_AccountingPeriod,PeriodMonth,NULL
+Announcement,CHECK,CK_Announcement_Scope,TargetScope,([TargetScope]='ROLE' OR [TargetScope]='TEAM' OR [TargetScope]='ALL')
+Announcement,CHECK,CK_Announcement_Priority,Priority,([Priority]='URGENT' OR [Priority]='NORMAL')
+AnnouncementTarget,CHECK,CK_AnnTarget_OneOf,NULL,([TeamId] IS NOT NULL AND [RoleId] IS NULL OR [TeamId] IS NULL AND [RoleId] IS NOT NULL)
+Attachment,CHECK,CK_Attachment_Owner,OwnerType,([OwnerType]='ATTENDANCE_IMPORT' OR [OwnerType]='ACCOUNTING_PERIOD' OR [OwnerType]='PAYROLL' OR [OwnerType]='VEHICLE_TRIP' OR [OwnerType]='DISPATCH_NOTE' OR [OwnerType]='DEFECT_RECORD' OR [OwnerType]='MATERIAL_RETURN' OR [OwnerType]='MATERIAL_RECEIPT' OR [OwnerType]='PURCHASE_ORDER' OR [OwnerType]='REQUEST')
+Attachment,CHECK,CK_Attachment_Purpose,Purpose,([Purpose]='IMPORT_FILE' OR [Purpose]='FUEL_RECEIPT' OR [Purpose]='SIGNED_DELIVERY_NOTE' OR [Purpose]='SIGNED_ISSUE_SLIP' OR [Purpose]='PAYMENT_PROOF' OR [Purpose]='DOCUMENT_PHOTO' OR [Purpose]='PHOTO')
+AttendanceAdjustment,CHECK,CK_AA_Type,AdjustmentType,([AdjustmentType]='APPROVED_REQUEST' OR [AdjustmentType]='OFFSITE_WORK' OR [AdjustmentType]='FINGERPRINT_FAIL' OR [AdjustmentType]='FORGOT_PUNCH')
+AttendanceAdjustment,CHECK,CK_AA_Request,NULL,([AdjustmentType]<>'APPROVED_REQUEST' OR [RequestId] IS NOT NULL)
+AttendanceAdjustment,UNIQUE,UQ_AA,"EmployeeId, WorkDate",NULL
+AttendanceLog,UNIQUE,UQ_AttendanceLog,"AttendanceCode, PunchTime",NULL
+AttendanceLog,UNIQUE,UX_AL_SourceRecord,SourceRecordId,NULL
+AttendanceSyncSession,CHECK,CK_ASS_Source,Source,([Source]='EXCEL_IMPORT' OR [Source]='RJ_SYNC')
+AttendanceSyncSession,CHECK,CK_ASS_Status,Status,([Status]='FAILED' OR [Status]='SUCCEEDED' OR [Status]='RUNNING')
+AuditLog,CHECK,CK_AuditLog_Action,Action,([Action]='LOGIN' OR [Action]='UNLOCK' OR [Action]='LOCK' OR [Action]='CONFIRM' OR [Action]='REJECT' OR [Action]='APPROVE' OR [Action]='DELETE' OR [Action]='UPDATE' OR [Action]='INSERT')
+AuditLog,CHECK,CK_AuditLog_Json,NULL,(([OldValues] IS NULL OR isjson([OldValues])=(1)) AND ([NewValues] IS NULL OR isjson([NewValues])=(1)))
+BreakEvenResult,CHECK,CK_BER_Basis,AllocationBasis,([AllocationBasis]='OUTPUT' OR [AllocationBasis]='LABOUR_HOURS')
+BreakEvenResult,UNIQUE,UQ_BER,"PeriodId, CalculatedAt, ProductId, AllocationBasis",NULL
+Customer,CHECK,CK_Customer_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Customer,UNIQUE,UQ_Customer_Email,Email,NULL
+Customer,UNIQUE,UQ_Customer_Name,CustomerName,NULL
+Customer,UNIQUE,UQ_Customer_Phone,Phone,NULL
+CustomerOrder,CHECK,CK_CustomerOrder_Final,NULL,([FinalAmount] IS NULL OR [FinalAmountReason] IS NOT NULL)
+CustomerOrder,CHECK,CK_CO_CustomerDelivery,NULL,(([CustomerDeliveryCount] IS NULL OR [CustomerDeliveryCount]>=(1)) AND ([CustomerDeliveryDateTo] IS NULL OR [CustomerDeliveryDate] IS NOT NULL AND [CustomerDeliveryDateTo]>=[CustomerDeliveryDate] AND [CustomerDeliveryCount]>=(2)))
+CustomerOrder,CHECK,CK_CustomerOrder_MatStatus,MaterialStatus,([MaterialStatus]='COMPLETE' OR [MaterialStatus]='PARTIAL' OR [MaterialStatus]='AWAITING')
+CustomerOrder,CHECK,CK_CustomerOrder_Status,Status,([Status]='STOPPED' OR [Status]='CANCELLED' OR [Status]='COMPLETED' OR [Status]='DELIVERED' OR [Status]='PARTIALLY_DELIVERED' OR [Status]='IN_DELIVERY' OR [Status]='IN_PRODUCTION' OR [Status]='NEW')
+CustomerOrder,CHECK,CK_CustomerOrder_Dates,NULL,([DueDate]>=[ReceivedDate])
+CustomerOrder,CHECK,CK_CustomerOrder_Stop,NULL,([Status]<>'STOPPED' OR [StopReason] IS NOT NULL)
+CustomerOrder,CHECK,CK_CustomerOrder_MaterialPct,MaterialBudgetPercent,([MaterialBudgetPercent]>=(0) AND [MaterialBudgetPercent]<=(100))
+CustomerOrder,CHECK,CK_CustomerOrder_LaborPct,LaborBudgetPercent,([LaborBudgetPercent]>=(0) AND [LaborBudgetPercent]<=(100))
+CustomerOrder,UNIQUE,UQ_CustomerOrder_Code,OrderCode,NULL
+CutHandover,CHECK,CK_CH_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+CutHandover,CHECK,CK_CH_Status,Status,([Status]='CANCELLED' OR [Status]='REJECTED' OR [Status]='CONFIRMED' OR [Status]='PENDING')
+CutHandover,UNIQUE,UQ_CutHandover_Code,HandoverCode,NULL
+CutHandoverLine,CHECK,CK_CHL_Confirmed,ConfirmedQty,([ConfirmedQty] IS NULL OR [ConfirmedQty]>=(0))
+CutHandoverLine,CHECK,CK_CHL_Handed,HandedQty,([HandedQty]>(0))
+CutHandoverLine,CHECK,CK_CHL_Reason,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]=[HandedQty] OR [DiscrepancyReason] IS NOT NULL)
+CutHandoverLine,UNIQUE,UQ_CHL,"CutHandoverId, OrderLineId, ProductComponentMaterialId",NULL
+CuttingLay,CHECK,CK_CL_Status,Status,([Status]='LOCKED' OR [Status]='RECORDED')
+CuttingLay,CHECK,CK_CL_Shift,ShiftCode,([ShiftCode]='OVERTIME' OR [ShiftCode]='AFTERNOON' OR [ShiftCode]='MORNING')
+CuttingLay,UNIQUE,UQ_CL,"CuttingTeamId, WorkDate, ShiftCode, LaySequence",NULL
+CuttingLayFabric,CHECK,CK_CLF_UsedM,UsedM,([UsedM]>(0))
+CuttingLayFabric,UNIQUE,UQ_CLF,"CuttingLayId, MaterialId",NULL
+CuttingLayLine,CHECK,CK_CLL_Actual,ActualQty,([ActualQty]>=(0))
+CuttingLayLine,UNIQUE,UQ_CLL,"CuttingLayId, OrderLineId, ProductComponentMaterialId",NULL
+DailyMeal,CHECK,CK_DM_Status,Status,([Status]='KITCHEN_NOTIFIED' OR [Status]='CLOSED' OR [Status]='AUTO_CLOSED' OR [Status]='OPEN')
+DailyMeal,CHECK,CK_DM_Counts,NULL,([OfficeCount]>=(0) AND [GuestCount]>=(0))
+DailyMeal,CHECK,CK_DM_Price,MealPrice,([MealPrice] IS NULL OR [MealPrice]>=(0))
+DailyMeal,UNIQUE,UQ_DailyMeal_Date,MealDate,NULL
+DailyTimesheet,CHECK,CK_DT_Workday,WorkdayValue,([WorkdayValue]>=(0) AND [WorkdayValue]<=(1.5))
+DailyTimesheet,CHECK,CK_DT_OT,OvertimeHours,([OvertimeHours]>=(0))
+DailyTimesheet,UNIQUE,UQ_DailyTimesheet,"EmployeeId, WorkDate",NULL
+DefectRecord,CHECK,CK_DR_Operation,NULL,([DefectType]='QC_LOSS' AND [OperationId] IS NULL OR [DefectType]<>'QC_LOSS' AND [OperationId] IS NOT NULL)
+DefectRecord,CHECK,CK_DR_Type,DefectType,([DefectType]='QC_LOSS' OR [DefectType]='OUTPUT_ERR' OR [DefectType]='SCRAP' OR [DefectType]='REWORK')
+DefectRecord,CHECK,CK_DR_Rate,NULL,([DefectType]='QC_LOSS' OR [DefectType]='REWORK' OR [PieceRateId] IS NOT NULL)
+DefectRecord,CHECK,CK_DR_Qty,Quantity,([Quantity]>(0))
+DefectRecord,CHECK,CK_DR_Shift,ShiftCode,([ShiftCode]='OVERTIME' OR [ShiftCode]='AFTERNOON' OR [ShiftCode]='MORNING')
+DefectRecord,CHECK,CK_DR_Reason,DefectReasonCode,([DefectReasonCode]='OTHER' OR [DefectReasonCode]='STAINED' OR [DefectReasonCode]='TORN' OR [DefectReasonCode]='WRONG_SIZE' OR [DefectReasonCode]='CROOKED_SEAM' OR [DefectReasonCode]='SKIPPED_STITCH')
+DefectRecord,CHECK,CK_DR_Other,NULL,([DefectReasonCode]<>'OTHER' OR [ReasonNote] IS NOT NULL)
+DefectRecord,CHECK,CK_DR_Status,Status,([Status]='LOCKED' OR [Status]='CANCELLED' OR [Status]='CONFIRMED' OR [Status]='RECORDED')
+DefectRecord,UNIQUE,UQ_DefectRecord_Code,DefectCode,NULL
+DeliveryScheduleDate,CHECK,CK_DSD_Seq,SeqNo,([SeqNo]>=(1))
+DeliveryScheduleDate,CHECK,CK_DSD_Owner,NULL,(((case when [PurchaseOrderId] IS NULL then (0) else (1) end+case when [OrderId] IS NULL then (0) else (1) end)+case when [RequestId] IS NULL then (0) else (1) end)=(1))
+DeliveryScheduleDate,UNIQUE,UQ_DSD_Order,"OrderId, SeqNo",NULL
+DeliveryScheduleDate,UNIQUE,UQ_DSD_PurchaseOrder,"PurchaseOrderId, SeqNo",NULL
+DeliveryScheduleDate,UNIQUE,UQ_DSD_Request,"RequestId, SeqNo",NULL
+DispatchNote,CHECK,CK_DN_Status,Status,([Status]='DELIVERED' OR [Status]='IN_DELIVERY' OR [Status]='CANCELLED' OR [Status]='REJECTED' OR [Status]='PENDING')
+DispatchNote,CHECK,CK_DN_Delivered,NULL,([Status]<>'DELIVERED' OR [CustomerReceivedDate] IS NOT NULL)
+DispatchNote,CHECK,CK_DN_Dispatched,NULL,(NOT ([Status]='DELIVERED' OR [Status]='IN_DELIVERY') OR [DispatchedBy] IS NOT NULL AND [DispatchedAt] IS NOT NULL)
+DispatchNote,CHECK,CK_DN_DeliveryMethod,DeliveryMethod,([DeliveryMethod] IS NULL OR ([DeliveryMethod]='COMPANY_VEHICLE' OR [DeliveryMethod]='CUSTOMER_PICKUP'))
+DispatchNote,CHECK,CK_DN_DeliveryMethodSet,NULL,(NOT ([Status]='DELIVERED' OR [Status]='IN_DELIVERY') OR [DeliveryMethod] IS NOT NULL)
+DispatchNote,CHECK,CK_DN_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+DispatchNote,UNIQUE,UQ_DispatchNote_Code,DispatchCode,NULL
+DispatchNoteLine,CHECK,CK_DNL_Qty,IssueQty,([IssueQty]>(0))
+DispatchNoteLine,UNIQUE,UQ_DNL,"DispatchNoteId, OrderLineId",NULL
+Employee,CHECK,CK_Employee_Status,Status,([Status]='RESIGNED' OR [Status]='ACTIVE')
+Employee,CHECK,CK_Employee_Resign,NULL,([Status]='RESIGNED' AND [ResignDate] IS NOT NULL OR [Status]='ACTIVE')
+Employee,CHECK,CK_Employee_PayType,PayType,([PayType]='MONTHLY' OR [PayType]='DAILY' OR [PayType]='PIECE_RATE')
+Employee,CHECK,CK_Employee_Gender,Gender,([Gender]='F' OR [Gender]='M')
+Employee,UNIQUE,UQ_Employee_Code,EmployeeCode,NULL
+Employee,UNIQUE,UX_Employee_AttendanceCode,AttendanceCode,NULL
+FgHandover,CHECK,CK_FGH_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+FgHandover,CHECK,CK_FGH_Status,Status,([Status]='CANCELLED' OR [Status]='REJECTED' OR [Status]='CONFIRMED' OR [Status]='PENDING')
+FgHandover,UNIQUE,UQ_FgHandover_Code,HandoverCode,NULL
+FgHandoverLine,CHECK,CK_FGHL_Handed,HandedQty,([HandedQty]>(0))
+FgHandoverLine,CHECK,CK_FGHL_Confirmed,ConfirmedQty,([ConfirmedQty] IS NULL OR [ConfirmedQty]>=(0))
+FgHandoverLine,CHECK,CK_FGHL_Reason,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]=[HandedQty] OR [DiscrepancyReason] IS NOT NULL)
+FgHandoverLine,UNIQUE,UQ_FGHL,"FgHandoverId, OrderLineId",NULL
+GradeEvaluation,CHECK,CK_GradeEval_Status,Status,([Status]='NOT_APPLIED' OR [Status]='APPLIED' OR [Status]='SUBMITTED')
+GradeEvaluation,CHECK,CK_GradeEval_Applied,NULL,([Status]<>'APPLIED' OR [EffectiveDate] IS NOT NULL AND [ConsideredAt] IS NOT NULL)
+GradeEvaluation,UNIQUE,UQ_GradeEval,"WorkerId, ProposedBy, EvaluationDate",NULL
+GradeLevel,CHECK,CK_GradeLevel_Amount,MonthlyAmount,([MonthlyAmount]>=(0))
+GradeLevel,UNIQUE,UQ_GradeLevel,"GradeCode, EffectiveDate",NULL
+GradeLevelCode,CHECK,CK_GLC_Code,GradeCode,(NOT [GradeCode] like '%[^A-Z0-9]%')
+GradeLevelCode,CHECK,CK_GLC_Status,Status,([Status]='INACTIVE' OR [Status]='ACTIVE')
+KpiDailyTarget,CHECK,CK_KpiDaily_Qty,TargetQty,([TargetQty]>(0))
+KpiDailyTarget,UNIQUE,UQ_KpiDaily,"KpiTargetId, WorkDate",NULL
+KpiTarget,CHECK,CK_Kpi_Dates,NULL,([EndDate]>=[StartDate])
+KpiTarget,CHECK,CK_Kpi_Days,WorkingDays,([WorkingDays]>(0))
+KpiTarget,CHECK,CK_Kpi_Status,Status,([Status]='CANCELLED' OR [Status]='CLOSED' OR [Status]='ACTIVE')
+KpiTarget,CHECK,CK_Kpi_Result,Result,([Result] IS NULL OR ([Result]='NOT_ACHIEVED' OR [Result]='ACHIEVED'))
+KpiTarget,CHECK,CK_Kpi_Target,TargetFinishedQty,([TargetFinishedQty]>(0))
+KpiTarget,UNIQUE,UQ_Kpi,"OrderId, ProductId, SewingTeamId, StartDate",NULL
+KpiTargetLine,CHECK,CK_KpiLine_Qty,TargetQty,([TargetQty]>(0))
+KpiTargetLine,UNIQUE,UQ_KpiTargetLine,"KpiTargetId, OrderLineId",NULL
+Material,CHECK,CK_Material_Width,WidthM,([WidthM] IS NULL OR [WidthM]>(0) AND [WidthM]<=(3.5))
+Material,CHECK,CK_Material_Type,MaterialType,([MaterialType]='SCRAP' OR [MaterialType]='TRIM' OR [MaterialType]='FABRIC')
+Material,CHECK,CK_Material_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Material,UNIQUE,UQ_Material_Code,MaterialCode,NULL
+Material,UNIQUE,UQ_Material_NameType,"MaterialName, MaterialType, Color",NULL
+MaterialIssue,CHECK,CK_MI_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+MaterialIssue,CHECK,CK_MI_Status,Status,([Status]='REJECTED' OR [Status]='RECEIVED' OR [Status]='PENDING_RECEIPT')
+MaterialIssue,CHECK,CK_MI_WH,WarehouseType,([WarehouseType]='SEMI_FINISHED' OR [WarehouseType]='MATERIAL')
+MaterialIssue,UNIQUE,UQ_MaterialIssue_Code,IssueCode,NULL
+MaterialIssueLine,CHECK,CK_MIL_Component,NULL,([ProductComponentMaterialId] IS NULL OR [OrderLineId] IS NOT NULL)
+MaterialIssueLine,CHECK,CK_MIL_Item,NULL,([MaterialId] IS NOT NULL AND [OrderLineId] IS NULL OR [MaterialId] IS NULL AND [OrderLineId] IS NOT NULL)
+MaterialIssueLine,CHECK,CK_MIL_Issued,IssuedQty,([IssuedQty]>(0))
+MaterialIssueLine,CHECK,CK_MIL_Confirmed,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]>=(0) AND [ConfirmedQty]<=[IssuedQty])
+MaterialIssueLine,CHECK,CK_MIL_Reason,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]=[IssuedQty] OR [DiscrepancyReason] IS NOT NULL)
+MaterialIssueLine,UNIQUE,UQ_MIL,"MaterialIssueId, MaterialId, OrderLineId, ProductComponentMaterialId",NULL
+MaterialReceipt,CHECK,CK_MR_Return,NULL,([Status]<>'RETURNED' OR [ReturnReason] IS NOT NULL)
+MaterialReceipt,CHECK,CK_MR_Order,NULL,([PurchaseOrderId] IS NOT NULL OR [OrderId] IS NOT NULL)
+MaterialReceipt,CHECK,CK_MR_Status,Status,([Status]='RETURNED' OR [Status]='CONFIRMED' OR [Status]='PENDING')
+MaterialReceipt,UNIQUE,UQ_MaterialReceipt_Code,ReceiptCode,NULL
+MaterialReceiptLine,CHECK,CK_MRL_Target,NULL,([OrderMaterialId] IS NOT NULL AND [MaterialId] IS NULL OR [OrderMaterialId] IS NULL AND [MaterialId] IS NOT NULL)
+MaterialReceiptLine,CHECK,CK_MRL_Qty,AcceptedQty,([AcceptedQty]>=(0))
+MaterialReceiptLine,UNIQUE,UQ_MRL,"MaterialReceiptId, OrderMaterialId",NULL
+MaterialReceiptLine,UNIQUE,UQ_MRL_Stock,"MaterialReceiptId, MaterialId",NULL
+MaterialReturn,CHECK,CK_MRet_Status,Status,([Status]='CANCELLED' OR [Status]='REJECTED' OR [Status]='CONFIRMED' OR [Status]='PENDING')
+MaterialReturn,CHECK,CK_MRet_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+MaterialReturn,CHECK,CK_MRet_Warehouse,WarehouseType,([WarehouseType]='SEMI_FINISHED' OR [WarehouseType]='MATERIAL')
+MaterialReturn,UNIQUE,UQ_MaterialReturn_Code,ReturnCode,NULL
+MaterialReturnLine,CHECK,CK_MRetL_Reason,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]=[ReturnedQty] OR [DiscrepancyReason] IS NOT NULL)
+MaterialReturnLine,CHECK,CK_MRetL_Item,NULL,([MaterialId] IS NOT NULL AND [OrderLineId] IS NULL OR [MaterialId] IS NULL AND [OrderLineId] IS NOT NULL)
+MaterialReturnLine,CHECK,CK_MRetL_Qty,ReturnedQty,([ReturnedQty]>(0))
+MaterialReturnLine,CHECK,CK_MRetL_Confirmed,ConfirmedQty,([ConfirmedQty] IS NULL OR [ConfirmedQty]>=(0))
+MaterialReturnLine,UNIQUE,UQ_MRetL_Material,"MaterialReturnId, MaterialId",NULL
+MaterialReturnLine,UNIQUE,UQ_MRetL_OrderLine,"MaterialReturnId, OrderLineId",NULL
+MealRegistration,UNIQUE,UQ_MR,"DailyMealId, EmployeeId",NULL
+MonthlyCost,CHECK,CK_MC_Type,CostType,([CostType]='VARIABLE' OR [CostType]='FIXED')
+MonthlyCost,CHECK,CK_MC_Category,CostCategoryCode,([CostCategoryCode]='OTHER' OR [CostCategoryCode]='SCRAP' OR [CostCategoryCode]='MATERIALS_BOUGHT' OR [CostCategoryCode]='STATIONERY' OR [CostCategoryCode]='MACHINE_SUPPLIES' OR [CostCategoryCode]='MACHINE_REPAIR' OR [CostCategoryCode]='PREMISES' OR [CostCategoryCode]='UTILITIES' OR [CostCategoryCode]='FUEL' OR [CostCategoryCode]='MEALS')
+MonthlyCost,CHECK,CK_MC_Amount,Amount,([Amount]>=(0))
+MonthlyCost,CHECK,CK_MC_Product,NULL,([CostType]='FIXED' OR [ProductId] IS NOT NULL)
+MonthlyCost,UNIQUE,UQ_MC,"PeriodId, CostCategoryCode, ProductId",NULL
+Notification,CHECK,CK_Notification_Source,SourceType,([SourceType]='SYSTEM' OR [SourceType]='PRODUCTION' OR [SourceType]='WAREHOUSE' OR [SourceType]='REQUEST' OR [SourceType]='ANNOUNCEMENT')
+Notification,CHECK,CK_Notification_Push,PushStatus,([PushStatus]='SKIPPED' OR [PushStatus]='FAILED' OR [PushStatus]='SENT' OR [PushStatus]='PENDING')
+Operation,CHECK,CK_Operation_Skill,SkillLevel,([SkillLevel] IS NULL OR [SkillLevel]>=(1) AND [SkillLevel]<=(9))
+Operation,CHECK,CK_Operation_Sequence,StationSequence,([StationSequence]>(0))
+Operation,CHECK,CK_Operation_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Operation,CHECK,CK_Operation_TeamType,TeamType,([TeamType]='SEWING' OR [TeamType]='CUTTING')
+Operation,CHECK,CK_Operation_Time,StandardTimeSec,([StandardTimeSec] IS NULL OR [StandardTimeSec]>(0))
+Operation,UNIQUE,UQ_Operation,"ProductId, OperationCode",NULL
+Operation,UNIQUE,UQ_Operation_IdProduct,"OperationId, ProductId",NULL
+Operation,UNIQUE,UX_Operation_FinalStep,ProductId,NULL
+OperationAssignment,CHECK,CK_OA_Dates,NULL,([ValidTo] IS NULL OR [ValidTo]>=[ValidFrom])
+OperationAssignment,UNIQUE,UX_OA_Current,"SewingTeamId, OrderId, OperationId, WorkerId",NULL
+OperationGroup,UNIQUE,UQ_OG_Name,"ProductId, GroupName",NULL
+OperationGroup,UNIQUE,UQ_OG_Product,"OperationGroupId, ProductId",NULL
+OrderLine,CHECK,CK_OrderLine_Qty,OrderedQty,([OrderedQty]>(0))
+OrderLine,CHECK,CK_OrderLine_Price,CmtUnitPrice,([CmtUnitPrice]>=(0))
+OrderLine,UNIQUE,UQ_OrderLine,"OrderId, ProductVariantId",NULL
+OrderLineTeam,UNIQUE,UQ_OrderLineTeam,"OrderLineId, SewingTeamId",NULL
+OrderMaterial,CHECK,CK_OM_Qty,NULL,([RequiredQty]>=(0) AND [CustomerQty]>=(0))
+OrderMaterial,UNIQUE,UQ_OM,"OrderId, MaterialId",NULL
+OrderPayment,CHECK,CK_OP_Method,PaymentMethod,([PaymentMethod]='CASH' OR [PaymentMethod]='BANK_TRANSFER')
+OrderPayment,CHECK,CK_OP_Edit,NULL,([UpdatedAt] IS NULL AND [EditReason] IS NULL OR [UpdatedAt] IS NOT NULL AND [EditReason] IS NOT NULL)
+OrderPayment,CHECK,CK_OP_Amount,Amount,([Amount]<>(0))
+OutputRecord,CHECK,CK_OR_Status,Status,([Status]='LOCKED' OR [Status]='SAVED')
+OutputRecord,CHECK,CK_OR_Qty,Quantity,([Quantity]>(0))
+OutputRecord,CHECK,CK_OR_Shift,ShiftCode,([ShiftCode]='OVERTIME' OR [ShiftCode]='AFTERNOON' OR [ShiftCode]='MORNING')
+OutputRecord,UNIQUE,UQ_OutputRecord,"WorkDate, ShiftCode, SewingTeamId, OrderLineId, OperationId, WorkerId",NULL
+Payroll,CHECK,CK_Payroll_Approved,NULL,([Status]<>'APPROVED' OR [ApprovedAt] IS NOT NULL)
+Payroll,CHECK,CK_Payroll_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+Payroll,CHECK,CK_Payroll_Status,Status,([Status]='REJECTED' OR [Status]='APPROVED' OR [Status]='PENDING_APPROVAL' OR [Status]='DRAFT')
+Payroll,UNIQUE,UQ_Payroll_Period,PeriodId,NULL
+Payslip,UNIQUE,UQ_Payslip,"PayrollId, EmployeeId",NULL
+PayslipItem,CHECK,CK_PayslipItem_Group,ItemGroup,([ItemGroup]='INFO' OR [ItemGroup]='INSURANCE' OR [ItemGroup]='DEDUCTION' OR [ItemGroup]='ADDITION')
+PieceRate,CHECK,CK_PieceRate_Rate,Rate,([Rate]>(0))
+PieceRate,CHECK,CK_PieceRate_Status,Status,([Status]='REJECTED' OR [Status]='APPROVED' OR [Status]='PENDING_APPROVAL' OR [Status]='DRAFT')
+PieceRate,CHECK,CK_PieceRate_Reject,NULL,([Status]<>'REJECTED' OR [DecisionNote] IS NOT NULL)
+PieceRate,CHECK,CK_PieceRate_Approved,NULL,([Status]<>'APPROVED' OR [ApprovedAt] IS NOT NULL)
+PieceRate,UNIQUE,UQ_PieceRate,"OperationId, EffectiveDate",NULL
+Product,CHECK,CK_Product_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Product,UNIQUE,UQ_Product_Code,ProductCode,NULL
+ProductColor,UNIQUE,UQ_PCol,"ProductId, Color",NULL
+ProductColor,UNIQUE,UQ_PCol_IdProduct,"ProductColorId, ProductId",NULL
+ProductComponent,CHECK,CK_PC_Type,ComponentType,([ComponentType]='TRIM' OR [ComponentType]='PANEL')
+ProductComponent,CHECK,CK_PC_Pieces,PiecesPerGarment,([PiecesPerGarment]>(0))
+ProductComponent,CHECK,CK_PC_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+ProductComponent,UNIQUE,UQ_PC,"ProductId, ComponentName",NULL
+ProductComponent,UNIQUE,UQ_PC_IdProduct,"ProductComponentId, ProductId",NULL
+ProductComponentMaterial,CHECK,CK_PCM_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+ProductComponentMaterial,UNIQUE,UQ_PCM,"ProductColorId, ProductComponentId, MaterialId",NULL
+ProductImage,CHECK,CK_ProductImage_Sort,SortOrder,([SortOrder]>=(1) AND [SortOrder]<=(5))
+ProductImage,UNIQUE,UQ_ProductImage_Sort,"ProductId, SortOrder",NULL
+ProductMarker,CHECK,CK_PM_Width,WidthM,([WidthM]>(0) AND [WidthM]<=(3.5))
+ProductMarker,CHECK,CK_PM_No,MarkerNo,([MarkerNo]>(0))
+ProductMarker,CHECK,CK_PM_Length,LengthM,([LengthM]>(0))
+ProductMarker,CHECK,CK_PM_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+ProductMarker,UNIQUE,UQ_PM,"OrderId, ProductId, MarkerNo, MarkerCode",NULL
+ProductMarkerComponent,CHECK,CK_PMC_No,MarkerNo,([MarkerNo]>(0))
+ProductMarkerFabric,CHECK,CK_PMF_No,MarkerNo,([MarkerNo]>(0))
+ProductMarkerFabric,UNIQUE,UQ_PMF,"ProductId, MarkerNo, ProductColorId",NULL
+ProductMarkerRatio,CHECK,CK_PMR_Pieces,PiecesPerPly,([PiecesPerPly]>(0))
+ProductVariant,CHECK,CK_PV_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+ProductVariant,UNIQUE,UQ_PV,"ProductColorId, SizeCode",NULL
+ProductVariant,UNIQUE,UQ_PV_IdProduct,"ProductVariantId, ProductId",NULL
+PurchaseOrder,CHECK,CK_PO_ActualAmount,ActualAmount,([ActualAmount] IS NULL OR [ActualAmount]>(0))
+PurchaseOrder,CHECK,CK_PO_DeliveryCount,ExpectedDeliveryCount,([ExpectedDeliveryCount] IS NULL OR [ExpectedDeliveryCount]>=(1))
+PurchaseOrder,CHECK,CK_PO_GoodsStatus,GoodsStatus,([GoodsStatus]='REJECTED' OR [GoodsStatus]='CUSTOMER_SUPPLIED' OR [GoodsStatus]='CLOSED_SHORT' OR [GoodsStatus]='RECEIVED' OR [GoodsStatus]='PARTIALLY_RECEIVED' OR [GoodsStatus]='ORDERED' OR [GoodsStatus]='PENDING_FINALISATION')
+PurchaseOrder,CHECK,CK_PO_DeliveryDate,NULL,([ExpectedDeliveryDate] IS NULL OR [OrderDate] IS NULL OR [ExpectedDeliveryDate]>=[OrderDate])
+PurchaseOrder,CHECK,CK_PO_PaymentMethod,PaymentMethod,([PaymentMethod] IS NULL OR ([PaymentMethod]='CASH' OR [PaymentMethod]='BANK_TRANSFER'))
+PurchaseOrder,CHECK,CK_PO_Ordered,NULL,([GoodsStatus]='REJECTED' OR [GoodsStatus]='CUSTOMER_SUPPLIED' OR [GoodsStatus]='PENDING_FINALISATION' OR [SupplierId] IS NOT NULL AND [OrderDate] IS NOT NULL)
+PurchaseOrder,CHECK,CK_PO_Reject,NULL,([GoodsStatus]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+PurchaseOrder,CHECK,CK_PO_PayReturn,NULL,([PaymentStatus]<>'RETURNED' OR [PaymentReturnReason] IS NOT NULL)
+PurchaseOrder,CHECK,CK_PO_Paid,NULL,(NOT ([PaymentStatus]='PARTIALLY_PAID' OR [PaymentStatus]='PAID') OR [PaymentDate] IS NOT NULL AND [PaidAmount]>(0) AND [PaymentMethod] IS NOT NULL)
+PurchaseOrder,CHECK,CK_PO_PaymentStatus,PaymentStatus,([PaymentStatus]='RETURNED' OR [PaymentStatus]='PARTIALLY_PAID' OR [PaymentStatus]='PAID' OR [PaymentStatus]='UNPAID')
+PurchaseOrder,CHECK,CK_PO_DeliveryDateTo,NULL,([ExpectedDeliveryDateTo] IS NULL OR [ExpectedDeliveryDate] IS NOT NULL AND [ExpectedDeliveryDateTo]>=[ExpectedDeliveryDate] AND [ExpectedDeliveryCount]>=(2))
+PurchaseOrder,UNIQUE,UQ_PurchaseOrder_Code,PoCode,NULL
+PurchaseOrderLine,CHECK,CK_POL_Qty,NULL,([NotReplenishedQty]>=(0) AND [NotReplenishedQty]<=[OrderedQty])
+PurchaseOrderLine,CHECK,CK_POL_Ordered,OrderedQty,([OrderedQty]>(0))
+PurchaseOrderLine,CHECK,CK_POL_Target,NULL,([OrderMaterialId] IS NOT NULL AND [MaterialId] IS NULL OR [OrderMaterialId] IS NULL AND [MaterialId] IS NOT NULL)
+PurchaseOrderLine,UNIQUE,UQ_POL,"PurchaseOrderId, OrderMaterialId",NULL
+PurchaseOrderLine,UNIQUE,UQ_POL_Stock,"PurchaseOrderId, MaterialId",NULL
+PurchasePayment,CHECK,CK_PP_Edit,NULL,([UpdatedAt] IS NULL AND [EditReason] IS NULL OR [UpdatedAt] IS NOT NULL AND [EditReason] IS NOT NULL)
+PurchasePayment,CHECK,CK_PP_Amount,Amount,([Amount]>(0))
+PurchasePayment,CHECK,CK_PP_Method,PaymentMethod,([PaymentMethod]='CASH' OR [PaymentMethod]='BANK_TRANSFER')
+QcBatch,CHECK,CK_QC_Shift,ShiftCode,([ShiftCode]='OVERTIME' OR [ShiftCode]='AFTERNOON' OR [ShiftCode]='MORNING')
+QcBatch,CHECK,CK_QC_Qty,NULL,([FinishedQty]<>(0) AND ([FinishedQty]>(0) OR [DefectRecordId] IS NOT NULL))
+QcBatch,UNIQUE,UQ_QcBatch,"WorkDate, ShiftCode, BatchTime, SewingTeamId, OrderLineId",NULL
+QcBatch,UNIQUE,UX_QC_Defect,DefectRecordId,NULL
+Request,CHECK,CK_Request_Reject,NULL,([Status]<>'REJECTED' OR [DecisionNote] IS NOT NULL)
+Request,CHECK,CK_Request_Shortage,ShortageResolution,([ShortageResolution] IS NULL OR ([ShortageResolution]='NO_REPLENISH' OR [ShortageResolution]='REPLENISH'))
+Request,CHECK,CK_Request_NotComplete,NULL,([Status]<>'NOT_COMPLETED' OR [ResultNote] IS NOT NULL)
+Request,CHECK,CK_Request_Status,Status,([Status]='NOT_COMPLETED' OR [Status]='CANCELLED' OR [Status]='COMPLETED' OR [Status]='REJECTED' OR [Status]='APPROVED' OR [Status]='PENDING_PROCESSING' OR [Status]='PENDING_APPROVAL')
+Request,CHECK,CK_Request_Handler,NULL,"([RequestTypeCode]='OTHER' AND (isnull([HandlerRoleCode],'')='TEAM_LEADER' AND [HandlerTeamId] IS NOT NULL OR (isnull([HandlerRoleCode],'')='WAREHOUSE_KEEPER' OR isnull([HandlerRoleCode],'')='ACCOUNTANT' OR isnull([HandlerRoleCode],'')='MANAGER' OR isnull([HandlerRoleCode],'')='ADMIN') AND [HandlerTeamId] IS NULL) OR [RequestTypeCode]<>'OTHER' AND [HandlerRoleCode] IS NULL AND [HandlerTeamId] IS NULL)"
+Request,CHECK,CK_Request_Delivery,NULL,(([ExpectedDeliveryCount] IS NULL OR [ExpectedDeliveryCount]>=(1)) AND ([TargetDateTo] IS NULL OR [TargetDate] IS NOT NULL AND [TargetDateTo]>=[TargetDate] AND [ExpectedDeliveryCount]>=(2)))
+Request,CHECK,CK_Request_Type,RequestTypeCode,([RequestTypeCode]='MACHINE_REPAIR' OR [RequestTypeCode]='OTHER' OR [RequestTypeCode]='MATERIAL_PURCHASE' OR [RequestTypeCode]='SEMI_FINISHED_REQUISITION' OR [RequestTypeCode]='MATERIAL_REQUISITION' OR [RequestTypeCode]='SHORT_DELIVERY' OR [RequestTypeCode]='REPLACEMENT_CUTTING' OR [RequestTypeCode]='DEFECTIVE_MATERIAL' OR [RequestTypeCode]='MATERIAL_SUPPLEMENT' OR [RequestTypeCode]='ATTENDANCE_CORRECTION' OR [RequestTypeCode]='MACHINE_SUPPLIES' OR [RequestTypeCode]='NEW_MACHINE' OR [RequestTypeCode]='SPARE_PARTS')
+Request,UNIQUE,UQ_Request_Code,RequestCode,NULL
+Request,UNIQUE,UX_Request_Defect,DefectRecordId,NULL
+Request,UNIQUE,UX_Request_Receipt,MaterialReceiptId,NULL
+RequestLine,CHECK,CK_RequestLine_Item,NULL,([MaterialId] IS NOT NULL OR [OrderLineId] IS NOT NULL OR [ProductComponentMaterialId] IS NOT NULL OR [ItemDescription] IS NOT NULL)
+RequestLine,CHECK,CK_RequestLine_Kind,NULL,([MaterialId] IS NULL OR [OrderLineId] IS NULL)
+RequestLine,CHECK,CK_RequestLine_Qty,Quantity,([Quantity]>(0))
+RequestLine,CHECK,CK_RequestLine_Source,NULL,([PurchaseOrderLineId] IS NULL OR [OrderMaterialId] IS NULL)
+Role,UNIQUE,UQ_Role_Code,RoleCode,NULL
+StockBalance,CHECK,CK_SB_Component,NULL,([ProductComponentMaterialId] IS NULL OR [WarehouseType]='SEMI_FINISHED')
+StockBalance,CHECK,CK_SB_Item,NULL,([WarehouseType]='MATERIAL' AND [MaterialId] IS NOT NULL AND [OrderLineId] IS NULL OR [WarehouseType]<>'MATERIAL' AND [MaterialId] IS NULL AND [OrderLineId] IS NOT NULL)
+StockBalance,CHECK,CK_SB_WH,WarehouseType,([WarehouseType]='FINISHED' OR [WarehouseType]='SEMI_FINISHED' OR [WarehouseType]='MATERIAL')
+StockBalance,CHECK,CK_SB_OnHand,OnHandQty,([OnHandQty]>=(0))
+StockBalance,UNIQUE,UQ_SB_Item,"WarehouseType, MaterialId, OrderLineId, ProductComponentMaterialId",NULL
+Stocktake,CHECK,CK_Stocktake_WH,WarehouseType,([WarehouseType]='FINISHED' OR [WarehouseType]='SEMI_FINISHED' OR [WarehouseType]='MATERIAL')
+Stocktake,CHECK,CK_Stocktake_Status,Status,([Status]='RETURNED' OR [Status]='APPROVED' OR [Status]='PENDING_APPROVAL')
+Stocktake,CHECK,CK_Stocktake_Return,NULL,([Status]<>'RETURNED' OR [ReturnReason] IS NOT NULL)
+Stocktake,CHECK,CK_Stocktake_Approved,NULL,([Status]<>'APPROVED' OR [ApprovedAt] IS NOT NULL)
+Stocktake,UNIQUE,UQ_Stocktake_Code,StocktakeCode,NULL
+StocktakeLine,UNIQUE,UQ_STL,"StocktakeId, StockBalanceId",NULL
+StockTransaction,CHECK,CK_ST_Balance,BalanceAfter,([BalanceAfter]>=(0))
+StockTransaction,CHECK,CK_ST_Qty,QtyChange,([QtyChange]<>(0))
+StockTransaction,CHECK,CK_ST_DocType,SourceDocType,([SourceDocType]='STOCKTAKE' OR [SourceDocType]='DISPATCH_NOTE' OR [SourceDocType]='FG_HANDOVER' OR [SourceDocType]='CUT_HANDOVER' OR [SourceDocType]='MATERIAL_RETURN' OR [SourceDocType]='MATERIAL_ISSUE' OR [SourceDocType]='MATERIAL_RECEIPT')
+StockTransaction,UNIQUE,UQ_ST_SourceLine,"SourceDocType, SourceDocId, SourceLineId, StockBalanceId",NULL
+Supplier,CHECK,CK_Supplier_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Supplier,UNIQUE,UQ_Supplier_Email,Email,NULL
+Supplier,UNIQUE,UQ_Supplier_Name,SupplierName,NULL
+Supplier,UNIQUE,UQ_Supplier_Phone,Phone,NULL
+Team,CHECK,CK_Team_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Team,CHECK,CK_Team_Type,TeamType,([TeamType]='OFFICE' OR [TeamType]='SEWING' OR [TeamType]='CUTTING')
+Team,UNIQUE,UQ_Team_Code,TeamCode,NULL
+TeamMealConfirmation,CHECK,CK_TMC_Count,MealCount,([MealCount]>=(0))
+TeamMealConfirmation,CHECK,CK_TMC_Confirmed,NULL,([Source]='ATTENDANCE' OR [ConfirmedAt] IS NOT NULL)
+TeamMealConfirmation,CHECK,CK_TMC_Source,Source,([Source]='ATTENDANCE' OR [Source]='CONFIRMED')
+TeamMealConfirmation,UNIQUE,UQ_TMC,"DailyMealId, TeamId",NULL
+Vehicle,CHECK,CK_Vehicle_Status,Status,([Status]='DISCONTINUED' OR [Status]='ACTIVE')
+Vehicle,CHECK,CK_Vehicle_Norm,FuelNormPer100Km,([FuelNormPer100Km]>(0))
+Vehicle,UNIQUE,UQ_Vehicle_Plate,PlateNumber,NULL
+VehicleTrip,CHECK,CK_VT_Start,OdometerStart,([OdometerStart]>=(0))
+VehicleTrip,CHECK,CK_VT_End,NULL,([OdometerEnd] IS NULL OR [OdometerEnd]>[OdometerStart])
+VehicleTrip,CHECK,CK_VT_Status,Status,([Status]='COMPLETED' OR [Status]='STARTED')
+VehicleTrip,CHECK,CK_VT_Completed,NULL,([Status]='STARTED' OR [OdometerEnd] IS NOT NULL)
+VehicleTrip,CHECK,CK_VT_Fuel,FuelLiters,([FuelLiters] IS NULL OR [FuelLiters]>=(0))
+VehicleTrip,CHECK,CK_VT_Cost,FuelCost,([FuelCost] IS NULL OR [FuelCost]>=(0))
+VehicleTrip,CHECK,CK_VT_Driver,NULL,([DriverEmployeeId] IS NULL AND [DriverName] IS NOT NULL OR [DriverEmployeeId] IS NOT NULL AND [DriverName] IS NULL)
+VehicleTrip,UNIQUE,UQ_VT,"VehicleId, TripDate, OdometerStart",NULL
+VehicleTrip,UNIQUE,UQ_VT_OneOpen,VehicleId,NULL
+WorkAllocation,CHECK,CK_WA_Behalf,NULL,([ConfirmMode]<>'ON_BEHALF' OR [OnBehalfReason] IS NOT NULL)
+WorkAllocation,CHECK,CK_WA_Retr,NULL,([MovementType]='HANDOVER' OR ([RetrievalReason]='ADJUSTED' OR [RetrievalReason]='END_OF_DAY' OR [RetrievalReason]='STYLE_FINISHED' OR [RetrievalReason]='WORKER_ABSENT' OR [RetrievalReason]='OPERATION_CHANGED'))
+WorkAllocation,CHECK,CK_WA_Mode,ConfirmMode,([ConfirmMode]='SYSTEM' OR [ConfirmMode]='LEADER' OR [ConfirmMode]='ON_BEHALF' OR [ConfirmMode]='WORKER')
+WorkAllocation,CHECK,CK_WA_Qty,Quantity,([Quantity]>(0))
+WorkAllocation,CHECK,CK_WA_Type,MovementType,([MovementType]='RETRIEVAL' OR [MovementType]='HANDOVER')
+WorkAllocation,CHECK,CK_WA_Reject,NULL,([Status]<>'REJECTED' OR [RejectReason] IS NOT NULL)
+WorkAllocation,CHECK,CK_WA_Status,Status,([Status]='REJECTED' OR [Status]='CONFIRMED' OR [Status]='PENDING')
+WorkAllocation,CHECK,CK_WA_Confirmed,NULL,([ConfirmedQty] IS NULL OR [ConfirmedQty]>=(0) AND ([ConfirmedQty]=[Quantity] OR [DiscrepancyReason] IS NOT NULL))
+WorkAllocation,CHECK,CK_WA_ConfirmedStatus,NULL,([Status]<>'CONFIRMED' OR [ConfirmedQty] IS NOT NULL)
+WorkOrder,CHECK,CK_WO_Status,Status,([Status]='CANCELLED' OR [Status]='COMPLETED' OR [Status]='CUTTING' OR [Status]='OPEN')
+WorkOrder,CHECK,CK_WO_FabricTolerance,FabricTolerancePercent,([FabricTolerancePercent]>=(0) AND [FabricTolerancePercent]<=(100))
+WorkOrder,UNIQUE,UQ_WorkOrder_Code,WorkOrderCode,NULL
+WorkOrderLine,CHECK,CK_WOL_Qty,PlannedQty,([PlannedQty]>(0))
+WorkOrderLine,UNIQUE,UQ_WOL,"WorkOrderId, OrderLineId, ProductComponentMaterialId",NULL

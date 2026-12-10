@@ -63,7 +63,9 @@ public sealed class B4CustomerOrderQueryTests(ITestOutputHelper output) : B4Test
             foreach (var (size, ok) in new[] { (0, false), (1, true), (100, true), (101, false) })
             {
                 var r = await Mgr(Get, url + $"PageSize={size}");
-                AssertPage(r, size, ok);
+                // Chốt Spec: danh sách phân tổ tự đưa PageSize về khoảng hợp lệ, các danh sách khác trả 400.
+                if (url.Contains("order-line-teams")) r.Code.Should().Be(200, r.ToString());
+                else AssertPage(r, size, ok);
             }
 
         await Same(before);
@@ -143,6 +145,9 @@ public sealed class B4CustomerOrderQueryTests(ITestOutputHelper output) : B4Test
         B1Json.Prop(d, "history").Should().NotBeNull();
         B1Json.Str(d, "rowVer").Should().NotBeNullOrEmpty();
         HasKey(d, "stopReason").Should().BeTrue();
+        HasKey(d, "materialBudgetPercent").Should().BeTrue();
+        HasKey(d, "laborBudgetPercent").Should().BeTrue();
+        B1Json.Prop(d, "productOperations")!.Value.ValueKind.Should().Be(System.Text.Json.JsonValueKind.Array);
         var apiLines = B1Json.Prop(d, "lines")!.Value.EnumerateArray().ToList();
         apiLines.Should().OnlyContain(l => HasKey(l, "cmtUnitPrice"));
         var db = await LineVariantsAsync(D.Od2.OrderId);
@@ -161,7 +166,7 @@ public sealed class B4CustomerOrderQueryTests(ITestOutputHelper output) : B4Test
 
         detail.Code.Should().Be(200, detail.ToString());
         list.Code.Should().Be(200, list.ToString());
-        foreach (var key in new[] { "cmtUnitPrice", "totalAmount", "history", "rowVer" })
+        foreach (var key in new[] { "cmtUnitPrice", "totalAmount", "history", "rowVer", "materialBudgetPercent", "laborBudgetPercent" })
         {
             HasKey(detail.Root, key).Should().BeFalse($"GBR-02: detail không được có '{key}'");
             HasKey(list.Root, key).Should().BeFalse($"GBR-02: list không được có '{key}'");

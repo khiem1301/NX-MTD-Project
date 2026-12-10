@@ -95,7 +95,7 @@ public sealed class B4CrossCheckTests(ITestOutputHelper output) : B4TestBase(out
 
         Rejected(await Adm(Post, A + "customer-orders", OrderBody(Code(), [Ln(B.Pr1.ProductId, "Đen", "M", 1), Ln(B.Pr1.ProductId, "Đen", "M", 2)])), 409, 400);
         Rejected(await Adm(Put, A + $"customer-orders/{D.Od1.OrderId}", await UpdateBodyAsync(D.Od1, KeepOd1(), staleRowVer)), 409);
-        Rejected(await Mgr(Put, M + "order-line-teams", new { OrderLineId = D.Ol1.OrderLineId, TeamIds = new[] { S0.TSew02.TeamId, await NonExistingTeamIdAsync() } }), 400, 404);
+        Rejected(await Mgr(Put, M + "order-line-teams", new { OrderLineId = D.Ol1.OrderLineId, TeamIds = new[] { S0.TSew02.TeamId, await NonExistingTeamIdAsync() } }), 409);
         Rejected(await Mgr(Put, MarkersUrl(D.Od1), SaveMarkers(MarkerIn("S1", 1, 6.00m, 1.50m, ratios: [RatioIn("XXL", 1)]))), 400, 409);
         Rejected(await Adm(Post, A + "order-materials/batch", new { OrderId = D.Od1.OrderId, Lines = new[] { OmLine(B.Ma1.MaterialId, 10m, 0m), OmLine(B.Ma2.MaterialId, -1m, 0m) } }), 400);
         var file = await OmFileAsync(D.Od1.OrderId, (B.Ma1.MaterialCode, 10m, 0m), (B.Ma2.MaterialCode, -5m, 0m));

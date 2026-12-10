@@ -84,7 +84,7 @@ public sealed class B6SupplementaryTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Supp(SuppBody(lines: [SuppLine(R.Rl2.RequestLineId, 10m), SuppLine(R.Rl9.RequestLineId, 5m)]));
 
-        Graceful(r, 400, 404);
+        Graceful(r, 409);
         (await MaxMrIdAsync()).Should().Be(maxId);
         await Unchanged6(before);
     }
@@ -101,7 +101,7 @@ public sealed class B6SupplementaryTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Supp(SuppBody(lines: [SuppLine(R.Rl2.RequestLineId, qty)]));
 
-        if (raw == "41") Graceful(r, 200, 400); else Graceful(r, 400);
+        if (raw == "41") Graceful(r, 409); else Graceful(r, 400);   // 409 SHORTAGE_EXCEEDED
         if (r.Code != 200) { (await MaxMrIdAsync()).Should().Be(maxId); await Unchanged6(before); }
         else (await MrlAsync((await NewestMrAsync(maxId)).MaterialReceiptId)).Should().OnlyContain(l => l.AcceptedQty > 0m);
     }

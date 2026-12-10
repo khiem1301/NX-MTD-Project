@@ -1,0 +1,1 @@
+Manager gọi sync-health không bị 403

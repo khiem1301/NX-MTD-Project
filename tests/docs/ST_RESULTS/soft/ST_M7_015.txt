@@ -1,0 +1,3 @@
+trống: không báo required / OK không disabled
+thiếu toast 'Đã đóng lệnh cắt thiếu, lệnh cắt hoàn thành.'
+trạng thái không là 'Hoàn thành' sau F5
