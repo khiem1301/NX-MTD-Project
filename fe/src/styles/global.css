@@ -66,7 +66,8 @@ body {
   visibility: hidden;
 }
 
-.ant-form-item-control:hover > .ant-form-item-extra {
+/* antd 5.x bọc gợi ý trong .ant-form-item-additional nên phải dùng selector con cháu (không dùng >) */
+.ant-form-item-control:hover .ant-form-item-extra {
   opacity: 1;
   visibility: visible;
 }

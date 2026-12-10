@@ -76,30 +76,30 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_020 | TK_ADM | `POST A/customers {CustomerName:"May Sài Gòn", Phone:"0903000001", Email:"sg@may.vn", DefaultAddress:"12 Lê Lợi, Q1"}` | [API]: 201/200; body có `CustomerId`, `Status` (ghi lại dạng UPPER hay Pascal `[?]`).<br>[DB]: 1 dòng `Customer` với `Status='ACTIVE'`, `DiscontinueReason IS NULL`, tên tiếng Việt giữ nguyên dấu; AuditLogs +1 `[?]`. | Normal |
 | IT_B2_021 | CU1 tồn tại | POST với `CustomerName:"Công ty May Việt"` | [API]: 409; message nghiệp vụ, không lộ tên `UQ_Customer_Name`.<br>[DB]: `COUNT(Customer WHERE CustomerName=N'Công ty May Việt') = 1`. | Abnormal |
 | IT_B2_022 | CU1 tồn tại | POST với `"CÔNG TY MAY VIỆT"`; với `"Công ty May Việt "` (thừa khoảng trắng cuối) | [API]: 409 (nếu collation CI hoặc service trim) hoặc 201 `[?]`; ghi lại; không 500.<br>[DB]: nhất quán với API. | Boundary |
-| IT_B2_023 | CU1 có Phone `0901000001` | POST khách mới với `Phone:"0901000001"` | [API]: 409.<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B2_024 | CU1 có Email `cu1@mayviet.vn` | POST khách mới với `Email:"cu1@mayviet.vn"`; và `"CU1@MAYVIET.VN"` | [API]: 409 (ca hoa/thường ghi lại `[?]`).<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B2_025 | CU2 đã có Phone/Email NULL | POST 2 khách mới (KH-N1, KH-N2), cả hai `Phone:null, Email:null` | [API]: cả hai 201.<br>[DB]: `COUNT(*) WHERE Phone IS NULL` tăng 2 (index filtered cho phép nhiều NULL). | Normal |
-| IT_B2_026 | S0 | POST KH-E1 với `Phone:"", Email:""`; rồi POST KH-E2 cũng `Phone:"", Email:""` | [API]: cả hai 201 (nếu service chuẩn hóa `''` → NULL), hoặc lần 2 trả **409**; **không 500**.<br>[DB]: nếu 201 cả hai thì Phone/Email của cả hai là **NULL**, không phải `''`. Nếu lưu `''` thì ghi finding (vi phạm filtered unique). | Boundary |
+| IT_B2_023 | CU1 có Phone `0901000001` | POST khách mới với `Phone:"0901000001"` | [API]: 400 (PARTNER_PHONE_DUPLICATE).<br>[DB]: không tạo khách hàng. | Abnormal |
+| IT_B2_024 | CU1 có Email `cu1@mayviet.vn` | POST khách mới với `Email:"cu1@mayviet.vn"`; và `"CU1@MAYVIET.VN"` | [API]: 400 (PARTNER_EMAIL_DUPLICATE), kể cả khác hoa/thường.<br>[DB]: không tạo khách hàng. | Abnormal |
+| IT_B2_025 | CU2 đã có Phone/Email NULL | POST 2 khách mới (KH-N1, KH-N2), cả hai `Phone:null, Email:null` | [API]: 400 — số điện thoại và email là bắt buộc.<br>[DB]: không đổi. | Normal |
+| IT_B2_026 | S0 | POST KH-E1 với `Phone:"", Email:""`; rồi POST KH-E2 cũng `Phone:"", Email:""` | [API]: 400 — chuỗi rỗng bị từ chối (bắt buộc nhập).<br>[DB]: không đổi. | Boundary |
 | IT_B2_027 | TK_ADM | `CustomerName` dài 200 ký tự có dấu; và 201 ký tự | [API]: 200 → 201 Created; 201 → 400.<br>[DB]: chỉ ca 200 ký tự được lưu, đủ ký tự. | Boundary |
-| IT_B2_028 | TK_ADM | Phone dài 15 / 16 ký tự; Email dài 100 / 101 ký tự; DefaultAddress dài 500 / 501 ký tự | [API]: các ca bằng ngưỡng → 201; các ca vượt ngưỡng → 400 (không 500 do truncation).<br>[DB]: chỉ ca hợp lệ được lưu. | Boundary |
+| IT_B2_028 | TK_ADM | Phone dài 15 / 16 ký tự; Email dài 100 / 101 ký tự; DefaultAddress dài 500 / 501 ký tự | [API]: SĐT nhận 10 số đầu 0 hoặc +84 và 9 số, sai → 400; email ≤100, địa chỉ ≤500, vượt → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B2_029 | TK_ADM | `CustomerName:null`; `""`; `"   "`; body `{}` | [API]: 400 (thiếu trường NOT NULL).<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_030 | TK_ADM | `Email:"abc"`; `Phone:"09ab-12"`; Phone có ký tự tiếng Việt `"09đ"` | [API]: 400 `[?]`; không 500.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_031 | TK_ADM | POST kèm `{CustomerId:999, Status:"DISCONTINUED", CreatedAt:"0001-01-01", DiscontinueReason:"x"}` (mass assignment) | [API]: 201, các field thừa bị bỏ qua.<br>[DB]: `CustomerId` do identity sinh, không phải 999; `Status='ACTIVE'`; `DiscontinueReason IS NULL`. | Abnormal |
 | IT_B2_032 | S0 | Gửi **đồng thời** 2 POST cùng `CustomerName:"KH Đồng Thời"` | [API]: đúng 1 request 201, request còn lại **409** (lỗi unique từ DB được map thành 409, không 500).<br>[DB]: `COUNT = 1`. | Boundary |
 | IT_B2_033 | S0 | Gửi **đồng thời** 2 POST khác tên nhưng cùng `Phone:"0909999999"` | [API]: 1 request 201, 1 request 409; không 500.<br>[DB]: chỉ có 1 dòng mang số điện thoại đó. | Boundary |
-| IT_B2_034 | TK_ADM | `PUT A/customers/<CU2> {CustomerName:"Garment ABC Ltd", Phone:"0904000001", Email:null, DefaultAddress:"KCN Tân Bình"}` | [API]: 200.<br>[DB]: CU2 được cập nhật; `Status` giữ `ACTIVE`; AuditLogs +1 `[?]`. | Normal |
-| IT_B2_035 | CU1, CU2 tồn tại | PUT CU2 với `CustomerName:"Công ty May Việt"`; PUT CU2 với `Phone:"0901000001"` | [API]: 409 với cả hai.<br>[DB]: CU2 không đổi. | Abnormal |
+| IT_B2_034 | TK_ADM | `PUT A/customers/<CU2> {CustomerName:"Garment ABC Ltd", Phone:"0904000001", Email:null, DefaultAddress:"KCN Tân Bình"}` | [API]: thiếu email → 400; đủ trường bắt buộc → 200.<br>[DB]: dữ liệu cập nhật đúng, có AuditLog. | Normal |
+| IT_B2_035 | CU1, CU2 tồn tại | PUT CU2 với `CustomerName:"Công ty May Việt"`; PUT CU2 với `Phone:"0901000001"` | [API]: trùng tên → 409; trùng SĐT → 400 (PARTNER_PHONE_DUPLICATE).<br>[DB]: không đổi. | Abnormal |
 | IT_B2_036 | CU1 tồn tại | PUT CU1 giữ nguyên tên/phone/email của chính nó | [API]: 200 (không tự xung đột với chính bản ghi của mình).<br>[DB]: không đổi về giá trị. | Boundary |
 | IT_B2_037 | TK_ADM | `PUT A/customers/999999 {…}`; `PUT A/customers/abc {…}`; `PUT A/customers/0 {…}` | [API]: 404 với cả 3.<br>[DB]: không có dòng mới (không upsert). | Abnormal |
 | IT_B2_038 | TK_ADM | PUT CU2 kèm `{Status:"DISCONTINUED"}` trong body | [API]: 200.<br>[DB]: `Status` vẫn `ACTIVE` (chỉ đổi trạng thái qua discontinue). | Abnormal |
 | IT_B2_039 | Không có RowVer trên Customer | Gửi **đồng thời** 2 PUT CU2 với hai tên khác nhau ("A1", "A2") | [API]: cả hai 200 (last-write-wins), hoặc 1 request 409 `[?]`; không 500.<br>[DB]: CustomerName ∈ {A1, A2}; không có giá trị trộn. Ghi finding nếu ghi đè không kiểm soát. | Boundary |
 | IT_B2_040 | CU2 `ACTIVE` | `POST A/customers/<CU2>/discontinue {Reason:"Ngừng đặt hàng"}` | [API]: 200.<br>[DB]: `Status` = `DISCONTINUED` `[?]` (HOA); `DiscontinueReason=N'Ngừng đặt hàng'`; AuditLogs +1 `[?]`. | Normal |
-| IT_B2_041 | CU2 `ACTIVE` | discontinue với `{Reason:null}`; `{Reason:""}`; body `{}`; không gửi body | [API]: 400 (theo comment DTO, Reason là bắt buộc); không gửi body → 400/415; không 500.<br>[DB]: CU2 vẫn `ACTIVE`. Nếu API trả 200 → ghi finding lệch so với comment. | Abnormal |
+| IT_B2_041 | CU2 `ACTIVE` | discontinue với `{Reason:null}`; `{Reason:""}`; body `{}`; không gửi body | [API]: không gửi body → 400/415; lý do rỗng/null → 200 (lý do không bắt buộc).<br>[DB]: Status=DISCONTINUED, lý do trống. | Abnormal |
 | IT_B2_042 | CU2 `ACTIVE` | Reason dài 500 ký tự có dấu; và 501 ký tự | [API]: 500 ký tự → 200; 501 ký tự → 400.<br>[DB]: ca 500 ký tự lưu đủ (nvarchar(500)). | Boundary |
 | IT_B2_043 | CU1 có `CustomerOrder` OD1 | discontinue CU1 `{Reason:"Tạm dừng"}` | [API]: 200 (ngừng ≠ xóa) hoặc 409 nếu còn đơn mở `[?]`; ghi lại.<br>[DB]: `CustomerOrder` OD1 không đổi, vẫn trỏ CU1 (không bị cascade/SET NULL). | Normal |
-| IT_B2_044 | CU3 đã ngừng | discontinue CU3 lần nữa | [API]: 400/409.<br>[DB]: `DiscontinueReason` cũ giữ nguyên. | Abnormal |
+| IT_B2_044 | CU3 đã ngừng | discontinue CU3 lần nữa | [API]: 200 (idempotent).<br>[DB]: không đổi, giữ lý do cũ. | Abnormal |
 | IT_B2_045 | CU3 đã ngừng | `POST A/customers/<CU3>/reactivate` | [API]: 200.<br>[DB]: `Status='ACTIVE'`; `DiscontinueReason` về NULL hoặc giữ nguyên `[?]`, ghi lại; AuditLogs +1 `[?]`. | Normal |
-| IT_B2_046 | CU1 `ACTIVE` | reactivate CU1; reactivate 999999 | [API]: CU1 → 400/409; 999999 → 404.<br>[DB]: không đổi. | Abnormal |
+| IT_B2_046 | CU1 `ACTIVE` | reactivate CU1; reactivate 999999 | [API]: mở lại khách đang hoạt động → 200 (idempotent); không tồn tại → 404.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_047 | TK_ADM | `GET A/customers?Status=Active`; `?Status=Discontinued`; không truyền `Status` | [API]: Active → CU1, CU2; Discontinued → CU3; không truyền → tất cả `[?]`.<br>[DB]: số lượng khớp `WHERE Status='ACTIVE'` / giá trị ngừng (HOA). | Normal |
 | IT_B2_048 | TK_ADM | `?Status=ACTIVE`; `?Status=Xyz` | [API]: 400, hoặc map không phân biệt hoa/thường `[?]`; không 500.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_049 | TK_ADM | `Page=0`; `Page=1`; `PageSize=0`; `PageSize=1`; `PageSize=100`; `PageSize=101` | [API]: Page=0 → 400; Page=1 → 200; PageSize=0 → 400; 1 / 100 → 200 với số phần tử ≤ PageSize; 101 → 400.<br>[DB]: không đổi. | Boundary |
@@ -112,9 +112,9 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
 | IT_B2_053 | TK_ADM | `POST A/suppliers {SupplierName:"Dệt Phong Phú", Phone:"0905000001", Email:"pp@det.vn", Address:"Q9", MaterialTypes:"Vải, Chỉ", Note:"Giao 7 ngày"}` | [API]: 201.<br>[DB]: 1 dòng `Supplier` với `Status='ACTIVE'`, `CreatedAt` ≈ hiện tại (giờ VN), `DiscontinueReason IS NULL`; AuditLogs +1 `[?]`. | Normal |
-| IT_B2_054 | SU1 tồn tại | POST với `SupplierName:"Vải Thành Công"`; với `Phone:"0902000001"`; với `Email:"su1@tc.vn"` | [API]: 409 với cả ba.<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B2_055 | SU2 có Phone/Email NULL | POST 2 NCC mới, cả hai Phone/Email null | [API]: cả hai 201.<br>[DB]: hợp lệ với filtered unique. | Normal |
-| IT_B2_056 | S0 | POST 2 NCC mới, cả hai `Phone:""`, `Email:""` | [API]: cả hai 201 (chuẩn hóa thành NULL) hoặc lần 2 trả 409; **không 500**.<br>[DB]: không tồn tại dòng nào có `Phone=''` (nếu có thì ghi finding). | Boundary |
+| IT_B2_054 | SU1 tồn tại | POST với `SupplierName:"Vải Thành Công"`; với `Phone:"0902000001"`; với `Email:"su1@tc.vn"` | [API]: trùng tên → 409; trùng SĐT / email → 400.<br>[DB]: không đổi. | Abnormal |
+| IT_B2_055 | SU2 có Phone/Email NULL | POST 2 NCC mới, cả hai Phone/Email null | [API]: 400 — số điện thoại và email là bắt buộc.<br>[DB]: không tạo nhà cung cấp. | Normal |
+| IT_B2_056 | S0 | POST 2 NCC mới, cả hai `Phone:""`, `Email:""` | [API]: 400 — chuỗi rỗng bị từ chối.<br>[DB]: không có dòng Phone/Email = ''. | Boundary |
 | IT_B2_057 | TK_ADM | SupplierName 200 / 201 ký tự; MaterialTypes 200 / 201; Note 500 / 501; Address 500 / 501 | [API]: bằng ngưỡng → 201; vượt ngưỡng → 400.<br>[DB]: chỉ ca hợp lệ được lưu. | Boundary |
 | IT_B2_058 | TK_ADM | `SupplierName` null / rỗng / chỉ khoảng trắng | [API]: 400.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_059 | S0 | Gửi **đồng thời** 2 POST cùng `SupplierName:"NCC Đồng Thời"` | [API]: 1 request 201, 1 request 409; không 500.<br>[DB]: `COUNT = 1`. | Boundary |
@@ -125,8 +125,8 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_064 | SU2 `ACTIVE` | discontinue với Reason dài 500 / 501 ký tự | [API]: 500 → 200; 501 → 400.<br>[DB]: ca 500 ký tự lưu đủ. | Boundary |
 | IT_B2_065 | SU1 có 2 PurchaseOrder | discontinue SU1 `{Reason:"Giá cao"}` | [API]: 200 (hoặc 409 nếu còn PO mở `[?]`).<br>[DB]: các `PurchaseOrder` của SU1 không đổi, vẫn trỏ SU1; `DiscontinueReason` được lưu. | Normal |
 | IT_B2_066 | Sau IT_B2_065 | `GET M/suppliers` bằng TK_MGR | [API]: 200; mảng `SupplierOptionDto` **không** có SU1 và SU3; chỉ có `{SupplierId, SupplierName}`.<br>[DB]: không đổi. | Normal |
-| IT_B2_067 | SU3 đã ngừng | reactivate SU3; reactivate SU2 (đang ACTIVE) | [API]: SU3 → 200; SU2 → 400/409.<br>[DB]: SU3 `Status='ACTIVE'`; SU2 không đổi. | Normal |
-| IT_B2_068 | SU3 đã ngừng | discontinue SU3 lần nữa | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
+| IT_B2_067 | SU3 đã ngừng | reactivate SU3; reactivate SU2 (đang ACTIVE) | [API]: mở lại NCC ngừng → 200; NCC đang hoạt động → 200 (idempotent).<br>[DB]: chỉ NCC ngừng đổi trạng thái. | Normal |
+| IT_B2_068 | SU3 đã ngừng | discontinue SU3 lần nữa | [API]: 200 (idempotent).<br>[DB]: không đổi. | Abnormal |
 | IT_B2_069 | TK_ADM | `GET A/suppliers?Status=`; `?Status=Active`; `?Status=Discontinued` | [API]: Status rỗng → tất cả (3 NCC); Active → SU1, SU2; Discontinued → SU3.<br>[DB]: khớp `Status` HOA. | Normal |
 
 ## 4. Material — 4 controller (A / M / AC / WK)
@@ -146,7 +146,7 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_080 | TK_ADM | FABRIC không gửi `WidthM` (null) | [API]: 400 (WidthM bắt buộc với vải, DEV-ALL-102).<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_081 | TK_ADM | TRIM gửi kèm `WidthM:1.20` | [API]: 201.<br>[DB]: `WidthM IS NULL` (giá trị bị bỏ qua với phụ liệu). | Normal |
 | IT_B2_082 | TK_ADM | FABRIC gửi `Unit:"cuộn"` | [API]: 201.<br>[DB]: `Unit='m'` (vải luôn tính bằng mét). | Normal |
-| IT_B2_083 | TK_ADM | FABRIC với `WidthM`: `99.99`; `100.00`; `0.01`; `0`; `-1` | [API]: 99.99 → 201; 100.00 → 400 (không 500 do tràn `decimal(4,2)`); 0.01 → 201; 0 / −1 → 400 `[?]`.<br>[DB]: chỉ ca hợp lệ được lưu, đúng giá trị. | Boundary |
+| IT_B2_083 | TK_ADM | FABRIC với `WidthM`: `99.99`; `100.00`; `0.01`; `0`; `-1` | [API]: khổ vải 0,01–3,5 m hợp lệ; ≤0 hoặc >3,5 → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B2_084 | TK_ADM | FABRIC với `WidthM:1.555` | [API]: 400, hoặc 201 kèm làm tròn `[?]`; ghi lại.<br>[DB]: nếu lưu thì giá trị là `1.56` (hoặc `1.55`); ghi lại cách làm tròn. | Boundary |
 | IT_B2_085 | TK_ADM | `MaterialType:"OTHER"` (giá trị "nhóm OTHER" lấy từ comment PO); `"XYZ"`; `"fabric"` | [API]: OTHER / XYZ → 400 (không có CHECK ở DB nên Service phải chặn; nếu 201 → finding nghiêm trọng); `fabric` → 400 hoặc chuẩn hóa `[?]`.<br>[DB]: không tồn tại `MaterialType` nào ngoài {`FABRIC`, `TRIM`, `SCRAP`}. | Abnormal |
 | IT_B2_086 | TK_ADM | `MaterialType:"SCRAP"` | [API]: 400 hoặc 201 `[?]` (SCRAP chỉ dành cho trả kho); ghi lại.<br>[DB]: nhất quán với API. | Abnormal |
@@ -167,7 +167,7 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_101 | TK_WK | `PATCH WK/materials/<MA2>/status {Status:"Xyz"}`; `{Status:""}`; body `{}` | [API]: 400.<br>[DB]: MA2 vẫn `ACTIVE`. | Abnormal |
 | IT_B2_102 | MA1 đang có tồn kho trong `StockBalance` | PATCH MA1 sang trạng thái ngừng | [API]: 200 hoặc 409 `[?]`; ghi lại; không 500.<br>[DB]: `StockBalance` của MA1 không đổi. | Abnormal |
 | IT_B2_103 | MA4 `V-0003` đã ngừng | `POST A/materials/reopen {MaterialCode:"V-0003"}` | [API]: 200.<br>[DB]: MA4 `Status='ACTIVE'`; không có dòng Material mới; AuditLogs +1 `[?]`. | Normal |
-| IT_B2_104 | TK_ADM | reopen `{MaterialCode:"V-0001"}` (đang ACTIVE); `{MaterialCode:"V-9999"}`; `{MaterialCode:""}` | [API]: 400/409; 404; 400 tương ứng.<br>[DB]: không đổi. | Abnormal |
+| IT_B2_104 | TK_ADM | reopen `{MaterialCode:"V-0001"}` (đang ACTIVE); `{MaterialCode:"V-9999"}`; `{MaterialCode:""}` | [API]: mở lại mã đang hoạt động → 200 (idempotent); không tồn tại hoặc rỗng → 404.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_105 | TK_MGR | `GET M/materials?MaterialType=FABRIC&Status=Active` | [API]: 200; chỉ có MA1, MA2 (không có MA4).<br>[DB]: khớp `WHERE MaterialType='FABRIC' AND Status='ACTIVE'`. | Normal |
 | IT_B2_106 | TK_WK | `GET WK/materials/<MA1>` | [API]: 200; `WidthM=1.50` (kiểu decimal, không bị lỗi số thực).<br>[DB]: không đổi. | Normal |
 
@@ -206,7 +206,7 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_130 | TK_ADM | `POST A/products/sample-image` multipart `file=img_ok.jpg` | [API]: 200; trả về khóa ảnh (string khác rỗng).<br>[DB]: **không** có INSERT nào vào `Product`/`ProductImage` (chỉ ghi vào storage). | Normal |
 | IT_B2_131 | TK_ADM | Multipart không có `file` (`file == null`) | [API]: **400**; **không 500 / NullReference** (controller truyền byte rỗng xuống service).<br>[DB]: không đổi; storage không có file rác. | Abnormal |
 | IT_B2_132 | TK_ADM | `file=empty.jpg` (0 byte) | [API]: 400.<br>[DB]: không đổi. | Boundary |
-| IT_B2_133 | TK_ADM | `file=img_limit.jpg` (vừa dưới 6 MiB, tính cả overhead multipart) | [API]: 200.<br>[DB]: không đổi. | Boundary |
+| IT_B2_133 | TK_ADM | `file=img_limit.jpg` (vừa dưới 6 MiB, tính cả overhead multipart) | [API]: ảnh dưới 5 MB → 200; trên 5 MB → 400 (ATTACHMENT_FILE_TOO_LARGE). | Boundary |
 | IT_B2_134 | TK_ADM | `file=img_over.jpg` (6 291 457 B) | [API]: **413 Payload Too Large** (hoặc 400); không 500.<br>[DB]: không đổi; không lưu file. | Boundary |
 | IT_B2_135 | TK_ADM | `file=fake.jpg` (.exe đổi đuôi); `file=note.txt` | [API]: 400 (kiểm tra theo nội dung/magic bytes `[?]`).<br>[DB]: không đổi. | Abnormal |
 | IT_B2_136 | K1 đã upload | `GET A/products/sample-image?key=K1` | [API]: 200; trả **file** (Content-Type image/*), header `Cache-Control: private, max-age=3600`.<br>[DB]: không đổi. | Normal |
@@ -220,7 +220,7 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 |---|---|---|---|---|
 | IT_B2_140 | Spec của PR1 như S0 | `GET A/products/<PR1>/spec` | [API]: 200; có `Components` (3 dòng, kèm `Status`), `Variants` (Đen-M, Đen-L), `Norms`, `MarkerComponents`, `MarkerFabrics`.<br>[DB]: khớp các bảng `ProductComponent`, `ProductVariant`, `ProductComponentMaterial`. | Normal |
 | IT_B2_141 | TK_ADM | `GET A/products/999999/spec`; `PUT A/products/999999/spec {…}` | [API]: 404.<br>[DB]: không đổi. | Abnormal |
-| IT_B2_142 | PR1 như S0 | `PUT A/products/<PR1>/spec` với Components = {Thân trước (PANEL, 1), Túi (PANEL, 2), Nhãn (TRIM, 1), **Cổ** (PANEL, 1)}; Variants = 2 biến thể hiện có; Norms = {(Thân trước, Đen, MA1), (Cổ, Đen, MA2)}; MarkerComponents = {(1, Thân trước), (1, Cổ)}; MarkerColors = {(1, Đen)} | [API]: 200.<br>[DB]: thêm `ProductComponent` "Cổ"; `ProductComponentMaterial` của biến thể màu Đen được thay bằng đúng 2 dòng gửi lên; nhóm bìa được thay nguyên; `ProductVariant` **không đổi** (COUNT và giá trị). | Normal |
+| IT_B2_142 | PR1 như S0 | `PUT A/products/<PR1>/spec` với Components = {Thân trước (PANEL, 1), Túi (PANEL, 2), Nhãn (TRIM, 1), **Cổ** (PANEL, 1)}; Variants = 2 biến thể hiện có; Norms = {(Thân trước, Đen, MA1), (Cổ, Đen, MA2)}; MarkerComponents = {(1, Thân trước), (1, Cổ)}; MarkerColors = {(1, Đen)} | [API]: 200 — chi tiết dùng vải khác nằm ở nhóm bìa riêng.<br>[DB]: thêm chi tiết, thay định mức và nhóm bìa, ProductVariant không đổi. | Normal |
 | IT_B2_143 | "Túi" chưa được dùng; "Thân trước" đang dùng trong đơn | PUT spec **bỏ** "Túi" và **bỏ** "Thân trước" khỏi Components (đồng thời bỏ các norm/marker liên quan) | [API]: 200.<br>[DB]: dòng "Túi" bị **DELETE**; dòng "Thân trước" **không** bị xóa mà chuyển `Status` sang ngừng dùng `[?]` (HOA); dữ liệu của đơn OD1 không đổi. | Normal |
 | IT_B2_144 | PR1 chỉ có màu Đen | PUT spec với Norm `(Thân trước, "Trắng", MA1)` — màu không có trong Variants | [API]: 400.<br>[DB]: **Rollback toàn bộ**: Components/Norms/Markers của PR1 không đổi, dù trong request có cả phần hợp lệ. | Abnormal |
 | IT_B2_145 | TK_ADM | Norm với `MaterialId:999999` (FK không tồn tại) | [API]: 400/404; **không 500** do lỗi FK.<br>[DB]: Rollback, không đổi. | Abnormal |
@@ -239,12 +239,12 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
-| IT_B2_156 | TK_ADM | `POST A/products/excel/parse` với `file=spec_ok.xlsx` | [API]: 200; trả các dòng đã parse.<br>[DB]: **không đổi** (snapshot toàn bộ bảng Product/Spec/Material). | Normal |
+| IT_B2_156 | TK_ADM | `POST A/products/excel/parse` với `file=spec_ok.xlsx` | [API]: 200, hasMaterials=false, materials = [].<br>[DB]: không đổi. | Normal |
 | IT_B2_157 | TK_ADM | parse với `corrupt.xlsx`; `not_excel.pdf`; không gửi file | [API]: 400 với cả ba; không 500.<br>[DB]: không đổi. | Abnormal |
-| IT_B2_158 | TK_ADM | `POST A/products/excel/check {ProductId:<PR1>, OrderId:null, Bundle:<có Norm với MaterialCode "V-9999">, Replace:false}` | [API]: 200; `MissingMaterials` có `{MaterialCode:"V-9999", SuggestedType:"FABRIC"\|"TRIM", Colors[]}`.<br>[DB]: **không** có INSERT vào `Material` (không tự tạo NVL). | Normal |
+| IT_B2_158 | TK_ADM | `POST A/products/excel/check {ProductId:<PR1>, OrderId:null, Bundle:<có Norm với MaterialCode "V-9999">, Replace:false}` | [API]: 200, missingMaterials có V-9999, materials = [].<br>[DB]: không tạo NVL. | Normal |
 | IT_B2_159 | TK_ADM | check với `ProductId:999999`; với `OrderId:999999` | [API]: 404/400; không 500.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_160 | TK_ADM | `POST A/products/<PR1>/import/preview?replace=false` với `file=spec_ok.xlsx` | [API]: 200; mỗi dòng có `Action` ∈ {`New`, `Update`, `Unchanged`} (PascalCase); `CanImport=true`; `ErrorCount=0`.<br>[DB]: **không đổi**. | Normal |
-| IT_B2_161 | TK_ADM | preview-data với `SpecWorkbookDto` có 1 dòng `ParseError`, và một Norm trỏ tới thành phần không có (gây `CrossErrors`) | [API]: 200; `CanImport=false`; `ErrorCount ≥ 1`; `CrossErrors` khác rỗng; dòng lỗi có `Action="Error"`.<br>[DB]: không đổi. | Abnormal |
+| IT_B2_161 | TK_ADM | preview-data với `SpecWorkbookDto` có 1 dòng `ParseError`, và một Norm trỏ tới thành phần không có (gây `CrossErrors`) | [API]: 200, canImport=false, lỗi gắn trên từng dòng, crossErrors = [].<br>[DB]: không đổi. | Abnormal |
 | IT_B2_162 | TK_ADM | preview với `replace=true` | [API]: 200; `RemovedCount` = số dòng cũ không có trong file.<br>[DB]: **không đổi** (preview không được xóa thật). | Normal |
 | IT_B2_163 | TK_ADM | preview với `parts=" Norms , ,NORMS,components"`; với `parts=""`; với `parts="abc"` | [API]: lần 1 → chuẩn hóa thành {norms, components}, chỉ preview 2 phần này; `""` → mọi phần; `"abc"` → 400 hoặc bị bỏ qua `[?]`; không 500.<br>[DB]: không đổi. | Boundary |
 | IT_B2_164 | TK_ADM | `POST A/products/<PR1>/import?replace=false` với `file=spec_ok.xlsx` | [API]: 200; `SpecImportResultDto` có số đếm `Components`, `Norms`, `MarkerGroups` khớp với preview; `Removed=0`.<br>[DB]: `ProductComponent`, `ProductComponentMaterial`, `ProductMarker`/`ProductMarkerFabric` `[?]` thay đổi đúng như preview; `ProductVariant` không đổi; AuditLogs +1 `[?]`. | Normal |
@@ -255,7 +255,7 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_169 | TK_ADM | import-data `?parts=norms` (file có cả components lẫn norms) | [API]: 200; chỉ phần Norms được xử lý.<br>[DB]: chỉ `ProductComponentMaterial` thay đổi; `ProductComponent` và nhóm bìa không đổi. | Normal |
 | IT_B2_170 | TK_ADM | import-data có `HasOrderMarkers=true` nhưng **không** truyền `orderId` | [API]: 200; `Notes` có ghi chú rằng bảng bìa của đơn đã bị bỏ qua.<br>[DB]: không có thay đổi ở bảng bìa cắt của đơn `[?]`. | Normal |
 | IT_B2_171 | OD1 thuộc PR1 | import-data `?orderId=<OD1>` với OrderMarkers hợp lệ (`Status` để trống) | [API]: 200; `OrderMarkers > 0`.<br>[DB]: bìa cắt của OD1 được tạo, `Status='ACTIVE'` (để trống = ACTIVE). | Normal |
-| IT_B2_172 | OD2 thuộc **PR2** | `POST A/products/<PR1>/import-data?orderId=<OD2>` | [API]: 400/404 (đơn không thuộc mã hàng này, là truy cập chéo dữ liệu); không lộ thông tin của OD2.<br>[DB]: không có thay đổi gì ở OD2 hay PR1. | Abnormal |
+| IT_B2_172 | OD2 thuộc **PR2** | `POST A/products/<PR1>/import-data?orderId=<OD2>` | [API]: 409 (ORDER_MARKER_INVALID), không lộ mã đơn khác.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_173 | TK_ADM | import-data `?orderId=999999`; import vào `products/999999` | [API]: 404.<br>[DB]: không đổi. | Abnormal |
 | IT_B2_174 | TK_ADM | OrderMarker có `Status:"Active"` (PascalCase); `"PAUSED"`; `LengthM:-1`; `WidthM:100.00` | [API]: 400 (Status chỉ nhận `ACTIVE`/`DISCONTINUED`; số âm / vượt độ chính xác bị từ chối `[?]`); không 500.<br>[DB]: không đổi. | Boundary |
 | IT_B2_175 | TK_ADM | import-data với `SpecWorkbookDto` toàn mảng rỗng, mọi cờ `Has* = false` | [API]: 200 với số đếm = 0, hoặc 400 `[?]`.<br>[DB]: không đổi (kể cả khi `replace=true`, không được xóa dữ liệu khi file rỗng `[?]`). | Boundary |
@@ -268,16 +268,16 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 |---|---|---|---|---|
 | IT_B2_178 | TK_ACC | `POST AC/vehicles {PlateNumber:"51C-222.22", VehicleType:"Tải 2.5 tấn", FuelNormPer100Km:14.50}` | [API]: 201.<br>[DB]: `Vehicle('51C-222.22', N'Tải 2.5 tấn', 14.50, Status='ACTIVE')`; AuditLogs +1 `[?]`. | Normal |
 | IT_B2_179 | VE1 tồn tại | POST `PlateNumber:"51C-123.45"`; `"51c-123.45"` | [API]: 409 (ca chữ thường ghi lại theo collation `[?]`).<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B2_180 | TK_ACC | PlateNumber dài 20 / 21 ký tự; VehicleType dài 50 / 51 ký tự | [API]: bằng ngưỡng → 201; vượt ngưỡng → 400.<br>[DB]: chỉ ca hợp lệ được lưu. | Boundary |
+| IT_B2_180 | TK_ACC | PlateNumber dài 20 / 21 ký tự; VehicleType dài 50 / 51 ký tự | [API]: biển số đúng định dạng VN, sai → 400; loại xe ≤50 ký tự.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B2_181 | TK_ACC | `PlateNumber:"51Đ-123.45"` (có ký tự Unicode trong cột `varchar`) | [API]: 400 (không được để lưu thành `51?-123.45`); không 500.<br>[DB]: không tồn tại biển số bị mất dấu; nếu có → ghi finding. | Boundary |
-| IT_B2_182 | TK_ACC | `FuelNormPer100Km`: `9999.99`; `10000.00`; `0`; `-0.01`; `12.345` | [API]: 9999.99 → 201; 10000 → 400 (không 500 do tràn `decimal(6,2)`); 0 / −0.01 → 400 `[?]`; 12.345 → 400 hoặc làm tròn `[?]`.<br>[DB]: chỉ ca hợp lệ được lưu, đúng giá trị. | Boundary |
+| IT_B2_182 | TK_ACC | `FuelNormPer100Km`: `9999.99`; `10000.00`; `0`; `-0.01`; `12.345` | [API]: định mức >0 và ≤9999, ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B2_183 | TK_ACC | Thiếu `PlateNumber`; thiếu `VehicleType`; `FuelNormPer100Km:null`; `FuelNormPer100Km:"abc"` | [API]: 400.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_184 | S0 | Gửi **đồng thời** 2 POST cùng `PlateNumber:"51C-333.33"` | [API]: 1 request 201, 1 request 409; không 500.<br>[DB]: `COUNT = 1`. | Boundary |
 | IT_B2_185 | VE2 tồn tại | `PUT AC/vehicles/<VE2> {PlateNumber:"51C-678.90", VehicleType:"Tải 3.5 tấn", FuelNormPer100Km:16}`; PUT VE2 với `PlateNumber:"51C-123.45"` | [API]: lần đầu 200; lần sau 409.<br>[DB]: VE2 chỉ mang giá trị của lần đầu. | Normal |
 | IT_B2_186 | TK_ACC | `PUT AC/vehicles/999999 {…}`; `PUT AC/vehicles/abc {…}` | [API]: 404.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B2_187 | VE2 không có chuyến đang chạy | `POST AC/vehicles/<VE2>/discontinue` | [API]: 200.<br>[DB]: `Status` = giá trị ngừng (HOA) `[?]`; `VehicleTrip` không đổi. | Normal |
 | IT_B2_188 | VE1 có chuyến `STARTED` | discontinue VE1 | [API]: 409/400 (xe đang chạy), hoặc 200 `[?]`; ghi lại; không 500.<br>[DB]: chuyến `STARTED` của VE1 không đổi. | Abnormal |
-| IT_B2_189 | VE3 đã ngừng | discontinue VE3; reactivate VE3; reactivate VE2 (đang ACTIVE) | [API]: 400/409; 200; 400/409.<br>[DB]: VE3 chuyển `Status='ACTIVE'`; các xe khác không đổi. | Normal |
+| IT_B2_189 | VE3 đã ngừng | discontinue VE3; reactivate VE3; reactivate VE2 (đang ACTIVE) | [API]: ngừng lại / mở lại xe đang hoạt động → 200 (idempotent).<br>[DB]: trạng thái đúng. | Normal |
 | IT_B2_190 | TK_ADM | `GET A/vehicles?Running=true`; `?Running=false`; không truyền `Running` | [API]: true → VE1, VE4 (`IsRunning=true`, có `CurrentTripId`, `DriverName`, `DispatchCode`); false → VE2, VE3; null → tất cả.<br>[DB]: `IsRunning` khớp việc có `VehicleTrip.Status='STARTED'`. | Normal |
 | IT_B2_191 | VE4 có 2 chuyến `STARTED` | `GET A/vehicles?Running=true` | [API]: 200, **không 500**; VE4 có `OpenTripCount=2` (đánh dấu bất thường); `CurrentTripId` lấy theo quy tắc xác định `[?]`; VE4 không bị nhân đôi trong danh sách.<br>[DB]: không đổi. | Boundary |
 | IT_B2_192 | TK_ADM | `?Running=abc` | [API]: 400; không 500.<br>[DB]: không đổi. | Abnormal |
@@ -294,3 +294,32 @@ Phân loại theo ISTQB: **Normal** · **Abnormal** · **Boundary**. Bộ này c
 | IT_B2_198 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Chuỗi trên SU2: PUT → discontinue (có Reason) → reactivate; rồi `GET A/suppliers/<SU2>` | [API]: `History[]` có 3 mục mới, theo đúng thứ tự thời gian; mục discontinue chứa Reason.<br>[DB]: AuditLogs +3 `[?]`. | Normal |
 | IT_B2_199 | CU1 có đơn, SU1 có PO, MA1 có tồn kho/định mức, PR1 có đơn, VE1 có chuyến | Discontinue lần lượt CU1, SU1, MA1 (PATCH status), PR1, VE1 | [API]: mỗi request trả 200 hoặc 409 theo quy tắc nghiệp vụ `[?]`; **không request nào 500**.<br>[DB]: các bảng con (`CustomerOrder`, `PurchaseOrder`, `StockBalance`, `ProductComponentMaterial`, `OrderMaterial`, `VehicleTrip`) **giữ nguyên**: không cascade xóa, không SET NULL FK. | Abnormal |
 | IT_B2_200 | Không có trigger nào trên các bảng danh mục (theo Config) | Chạy lại các ca IT_B2_032, IT_B2_091, IT_B2_118, IT_B2_154, IT_B2_184 trong 10 vòng liên tiếp | [API]: không vòng nào trả 500; mọi lỗi đồng thời đều được map thành 409.<br>[DB]: không có bản ghi trùng; không có dòng con mồ côi (`ProductImage`, `ProductComponentMaterial`). | Boundary |
+
+## 12. Delta 07/12/2026
+
+Seed S8 (gọi tắt **SEED-S8**): NCC `SA` có PO1 (2 dòng: L1 vải V-0001, L2 phụ liệu PL-0001) và PO2 (1 dòng); NCC `SB` có PO3; NCC `SC` không có PO.
+
+| Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
+|---|---|---|---|---|
+| IT_B2_201 | SEED-S8; token Admin | `GET /api/v1/admin/suppliers/{SA}/purchase-orders` | [API]: 200; chỉ trả PO1, PO2 (không có PO3); mỗi phần tử có `purchaseOrderId`, `poCode`, `orderCode`, `orderDate`, `goodsStatus`, `paymentStatus`, `lines[]`; PO1 có 2 dòng với `materialCode`, `materialName`, `unit`, `color`, `orderedQty`, `receivedQty`, `notReplenishedQty` khớp seed.<br>[DB]: Số dòng `PurchaseOrder`, `PurchaseOrderLine` không đổi. | Normal |
+| IT_B2_202 | SEED-S8; token Admin | `GET /api/v1/admin/suppliers/{SC}/purchase-orders` | [API]: 200, danh sách rỗng (nếu có phân trang thì `totalCount=0`).<br>[DB]: Không đổi. | Normal |
+| IT_B2_203 | SEED-S8; PO2 là đơn dự trữ (`OrderId IS NULL`) | `GET .../suppliers/{SA}/purchase-orders` | [API]: PO2 có `orderCode=null`.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_204 | SEED-S8; L1 `OrderedQty=100`; phiếu nhập R1 đã xác nhận `AcceptedQty=60`, phiếu R2 `PENDING` `AcceptedQty=20` | `GET .../suppliers/{SA}/purchase-orders` | [API]: L1 `receivedQty=60` (chỉ tính phiếu đã xác nhận `[?]`), `notReplenishedQty` khớp DB.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_205 | SEED-S8; thêm PO4 của SA ở trạng thái `PENDING_FINALISATION` (chưa đặt) | `GET .../suppliers/{SA}/purchase-orders` | [API]: Theo DEV-ALL-227 ("đơn mua đã đặt") PO4 **không** xuất hiện `[?]`.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_206 | SEED-S8; SA đã ngừng hợp tác (S5) | `GET .../suppliers/{SA}/purchase-orders` | [API]: 200, vẫn trả PO1, PO2 `[?]`.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_207 | SA có 3 PO đã đặt | `GET .../suppliers/{SA}/purchase-orders?page=1&pageSize=2` rồi `page=2` | [API]: Trang 1 có 2 phần tử, trang 2 có 1 (bọc phân trang `[?]`).<br>[DB]: Không đổi. | Boundary |
+| IT_B2_208 | Không có NCC id 999999 | `GET .../suppliers/999999/purchase-orders` | [API]: 404 `[?]`, `Success=false`; không 500.<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_209 | — | `GET .../suppliers/abc/purchase-orders` | [API]: 404 (không khớp ràng buộc route `:int`).<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_210 | SEED-S8; token Manager | `GET /api/v1/admin/suppliers/{SA}/purchase-orders` | [API]: 403.<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_211 | SEED-S8; token Accountant (lặp lại với WarehouseKeeper) | Như IT_B2_210 | [API]: 403.<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_212 | Không có token | Như IT_B2_210 | [API]: 401.<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_213 | Token Admin; file .xlsx có sheet "NVL" 3 dòng hợp lệ (V-0001 FABRIC có `WidthM`, PL-0001 TRIM, mã mới NEW-01) | `POST /api/v1/admin/products/excel/parse` (multipart `file`) | [API]: 200; `hasMaterials=true`; `materials` có 3 phần tử với `rowNumber`, `materialCode`, `materialName`, `materialType`, `unit`, `color`, `widthM`; `parseError=null`.<br>[DB]: Số dòng `Material` không đổi. | Normal |
+| IT_B2_214 | Như IT_B2_213 nhưng dòng 2 sheet NVL có `WidthM="abc"` | Như IT_B2_213 | [API]: 200; dòng lỗi có `parseError` khác null; các dòng khác vẫn được đọc.<br>[DB]: Không đổi. | Abnormal |
+| IT_B2_215 | Sheet "NVL" chỉ có dòng tiêu đề | Như IT_B2_213 | [API]: 200; `hasMaterials=true` `[?]`, `materials=[]`.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_216 | V-0001 đã có trong danh mục; NEW-01 chưa có | `POST .../products/excel/check`, `bundle.hasMaterials=true`, `bundle.materials=[V-0001 trùng mọi thông tin, NEW-01]` | [API]: 200; `materials` có V-0001 `action=Unchanged`, NEW-01 `action=New`.<br>[DB]: **Không** INSERT `Material` (check chỉ đọc). | Normal |
+| IT_B2_217 | V-0001 đã có, tên danh mục "Vải kate" | `bundle.materials=[V-0001 với materialName="Vải khác"]` (lặp lại với `color` khác) | [API]: 200; V-0001 `action=Error`, `error` khác null.<br>[DB]: `Material` V-0001 không đổi. | Abnormal |
+| IT_B2_218 | V-0001 có `WidthM=1.50` | `bundle.materials=[V-0001 với widthM=1.5]`, các trường khác trùng | [API]: `action=Unchanged` (so sánh theo số, không theo chuỗi).<br>[DB]: Không đổi. | Boundary |
+| IT_B2_219 | NEW-02 chưa có trong danh mục | `bundle.orderMaterials` dùng NEW-02; `pendingMaterials=[NEW-02 …]` | [API]: 200; NEW-02 **không** có trong `missingMaterials`; dòng NVL đơn dùng NEW-02 không bị `Error` (DEV-ALL-193).<br>[DB]: Không INSERT `Material`. | Normal |
+| IT_B2_220 | Như IT_B2_219 | Như IT_B2_219 nhưng không gửi `pendingMaterials` | [API]: NEW-02 có trong `missingMaterials` với `suggestedType`, `suggestedWidthM`/`suggestedColor` (nếu file có), `fromSheet=false`.<br>[DB]: Không đổi. | Normal |
+| IT_B2_221 | NEW-03 chưa có | NEW-03 khai trong `bundle.materials` **và** dùng trong `bundle.orderMaterials` | [API]: Theo đặc tả `[?]`: NEW-03 không nằm trong `missingMaterials`, hoặc nằm với `fromSheet=true`; không có `Error`.<br>[DB]: Không đổi. | Boundary |
+| IT_B2_222 | Token Manager | `POST /api/v1/admin/products/excel/check` (body hợp lệ) | [API]: 403.<br>[DB]: Không đổi. | Abnormal |

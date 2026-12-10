@@ -83,9 +83,10 @@ public sealed class B4CustomerOrderStateTests(ITestOutputHelper output) : B4Test
     {
         var r = await Adm(Post, Act(D.Od1, "cancel"), new { Reason = (string?)null, RowVer = D.Od1.RowVer });
 
-        r.Code.Should().Be(200, r.ToString());
+        // Chốt Spec: hủy đơn bắt buộc có lý do.
+        r.Code.Should().Be(400, r.ToString());
         var od = (await OrderAsync(D.Od1.OrderId))!;
-        od.Status.Should().Be(OrderStatuses.Cancelled);
+        od.Status.Should().Be("NEW");
         od.StopReason.Should().BeNull();
     }
 

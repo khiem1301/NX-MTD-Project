@@ -37,7 +37,7 @@ public class PayrollServiceHighComplexityTests
         _repo.GetReopenReasonsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string>());
         _repo.RemoveImportFilesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<string>());
-        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, _notifier, NullLogger<PayrollService>.Instance);
+        _sut = new PayrollService(_repo, _excel, _writer, _files, _audit, _uow, _clock, _notifier, NullLogger<PayrollService>.Instance, Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
     }
 
     private static AccountingPeriod Period(int id = 1, string month = Month, string status = RecordStatus.Open) =>

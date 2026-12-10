@@ -1,8 +1,8 @@
 [
   {
     "Id": "ST_M5_001",
-    "Outcome": "Passed",
-    "Message": ""
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Sequence contains no elements"
   },
   {
     "Id": "ST_M5_002",
@@ -16,18 +16,18 @@
   },
   {
     "Id": "ST_M5_004",
-    "Outcome": "Passed",
-    "Message": ""
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Sequence contains no elements"
   },
   {
     "Id": "ST_M5_005",
-    "Outcome": "Passed",
-    "Message": ""
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Sequence contains no elements"
   },
   {
     "Id": "ST_M5_006",
     "Outcome": "Failed",
-    "Message": "System.InvalidOperationException : SAI: số lần giao '0' không báo lỗi mà ô tự đổi thành '1' | số lần giao '100' không báo lỗi mà ô tự đổi thành '10' | đơn giá gõ '0,5' thành '5': không làm tròn đúng …"
+    "Message": "System.InvalidOperationException : Sequence contains no matching element"
   },
   {
     "Id": "ST_M5_007",
@@ -52,7 +52,7 @@
   {
     "Id": "ST_M5_011",
     "Outcome": "Failed",
-    "Message": "System.InvalidOperationException : SAI: ảnh thứ 6 không bị chặn (giao diện cho tải tối đa 20 ảnh)"
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog, new() { NameRegex = new Regex(\"^Thêm\\\\ lần\\\\ thanh\\\\ toán\\\\ đơn\\\\ mua\") }).Locator(\"input[type…"
   },
   {
     "Id": "ST_M5_012",
@@ -86,8 +86,8 @@
   },
   {
     "Id": "ST_M5_018",
-    "Outcome": "Passed",
-    "Message": ""
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : Sequence contains no elements"
   },
   {
     "Id": "ST_M5_019",

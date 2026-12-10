@@ -16,17 +16,19 @@ public sealed class B5ConcurrencyTests(ITestOutputHelper output) : B5ConcurrentT
     {
         var admin = await TkAdm();
         var ok = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = "Dup-" + Guid.NewGuid().ToString("N")[..8], Phone = "09" + Random.Shared.Next(10_000_000, 99_999_999), Email = NextEmail() });
-        ok.Code.Should().Be(201, ok.ToString());
+        ok.Code.Should().Be(200, ok.ToString());
 
-        var byName = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = B.Su1.SupplierName });
-        var byPhone = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = "P-" + Guid.NewGuid().ToString("N")[..8], Phone = B.Su1.Phone });
-        var byEmail = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = "E-" + Guid.NewGuid().ToString("N")[..8], Email = B.Su1.Email });
-        new[] { byName, byPhone, byEmail }.Should().OnlyContain(r => r.Code == 409, Summary([byName, byPhone, byEmail]));
+        var byName = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = B.Su1.SupplierName, Phone = "09" + Random.Shared.Next(10_000_000, 99_999_999), Email = NextEmail() });
+        var byPhone = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = "P-" + Guid.NewGuid().ToString("N")[..8], Phone = B.Su1.Phone, Email = NextEmail() });
+        var byEmail = await PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = "E-" + Guid.NewGuid().ToString("N")[..8], Email = B.Su1.Email, Phone = "09" + Random.Shared.Next(10_000_000, 99_999_999) });
+        // Chốt Spec: trùng tên → 409; trùng SĐT / email → 400.
+        new[] { byName.Code, byPhone.Code, byEmail.Code }.Should().Equal([409, 400, 400], Summary([byName, byPhone, byEmail]));
 
         for (var i = 0; i < Rounds; i++)
         {
             var name = "Race-" + Guid.NewGuid().ToString("N")[..10];
-            var results = await Race2(() => PostAsync(A + "suppliers", admin, new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = name }), () => PostAsync(A + "suppliers", admin, new { SupplierName = name }));
+            var body = new { Address = "KCN Tân Tạo", MaterialTypes = "Vải", SupplierName = name, Phone = "09" + Random.Shared.Next(10_000_000, 99_999_999), Email = NextEmail() };
+            var results = await Race2(() => PostAsync(A + "suppliers", admin, body), () => PostAsync(A + "suppliers", admin, body));
 
             OneWinner(results, 409);
             await using var db = NewDb();
@@ -44,7 +46,7 @@ public sealed class B5ConcurrencyTests(ITestOutputHelper output) : B5ConcurrentT
             var results = await RaceAsync(Enumerable.Range(0, 5).Select<int, Func<Task<Api>>>(_ => () => PostAsync(PO, token, Mk(note: tag))).ToArray());
 
             AssertRaceNoServerError(results);
-            results.Should().OnlyContain(r => r.Code == 201 || r.Code == 409, Summary(results));
+            results.Should().OnlyContain(r => r.Code == 200 || r.Code == 409, Summary(results));
             var codes = results.Where(IsSuccess).Select(r => B1Json.Str(r.Data, "poCode")).ToList();
             codes.Should().OnlyHaveUniqueItems();
             await using var db = NewDb();

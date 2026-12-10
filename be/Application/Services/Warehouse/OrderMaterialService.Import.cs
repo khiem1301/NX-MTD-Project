@@ -58,6 +58,13 @@ public sealed partial class OrderMaterialService
     {
         var plan = await PlanImportAsync(orderId, read, tracked: true, ct, replace);
         if (!plan.IsSuccess) return Fail.As<OrderMaterialImportResultDto>(plan);
+        // Còn dòng lỗi (kể cả dòng trùng NVL) thì không lưu gì.
+        var failed = plan.Data!.Rows.Where(r => r.Preview.Action == ActionError).ToList();
+        if (failed.Count > 0)
+            return Result<OrderMaterialImportResultDto>.Failure(ErrorCodes.OrderMaterialImportInvalid,
+                string.Format(Messages.SpecImportHasErrors, string.Join(" ",
+                    failed.Take(10).Select(r => string.Format(Messages.SpecImportErrorRow, r.Preview.RowNumber, r.Preview.Error)))),
+                ResultKind.Validation);
         var changes = plan.Data!.Rows.Where(r => r.Entity is not null).ToList();
         if (changes.Count == 0 && plan.Data.Removals.Count == 0)
             return Result<OrderMaterialImportResultDto>.Failure(ErrorCodes.OrderMaterialImportInvalid, WarehouseMessages.OrderMaterialImportNothing,
@@ -171,6 +178,7 @@ public sealed partial class OrderMaterialService
         var customer = row.CustomerQty ?? 0;
         var input = new CreateOrderMaterialLineDto(material?.MaterialId ?? 0, required, customer, row.Note);
         var error = row.ParseError ?? duplicate
+                    ?? (row.RequiredQty is null ? Messages.Required("số lượng cần") : null)
                     ?? (material is null ? string.Format(WarehouseMessages.OrderMaterialImportUnknown, row.MaterialCode) : null)
                     ?? new OrderMaterialInputValidator().Validate(input).Errors.Select(e => e.ErrorMessage).FirstOrDefault();
 

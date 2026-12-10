@@ -46,6 +46,19 @@ public sealed class ExceptionHandlingMiddleware
             _logger.LogWarning(ex, "Database rule violated: {Code}", mapped.Code);
             await Write(context, StatusCodes.Status409Conflict, ApiResponses.Failure(mapped.Code, mapped.Message));
         }
+        catch (Exception ex) when (HasSqlError(ex, 8115, 2628, 8152))
+        {
+            // Lưới cuối: số tràn kiểu cột / chuỗi dài hơn cột mà validator chưa chặn là lỗi dữ liệu vào, không phải lỗi hệ thống.
+            _logger.LogWarning(ex, "Value out of column range on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await Write(context, StatusCodes.Status400BadRequest,
+                ApiResponses.Failure(ErrorCodes.CommonValidation, Messages.ValueOutOfRange));
+        }
+        catch (Exception ex) when (IsLockConflict(ex))
+        {
+            _logger.LogWarning(ex, "Lock conflict on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await Write(context, StatusCodes.Status409Conflict,
+                ApiResponses.Failure(ErrorCodes.CommonConcurrencyConflict, Messages.ConcurrencyConflict));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -54,11 +67,37 @@ public sealed class ExceptionHandlingMiddleware
         }
     }
 
+    /// <summary>Trigger / thủ tục khai trong SQL/NX-MTD_Database.sql; thêm trigger mới có THROW thì bổ sung vào đây.</summary>
+    private static readonly HashSet<string> SchemaRuleSources = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "trg_AttendanceAdjustment_PeriodLock", "trg_AttendanceLog_Guard", "trg_CutHandoverLine_Check", "trg_CuttingLayLine_Check",
+        "trg_DailyMeal_GuestCutoff", "trg_DefectRecord_Check", "trg_DefectRecord_PeriodLock", "trg_DispatchNoteLine_Check",
+        "trg_Employee_TeamLeadership", "trg_FgHandoverLine_Check", "trg_MaterialIssueLine_Check", "trg_MaterialIssue_Check",
+        "trg_MaterialReceiptLine_Check", "trg_MaterialReturnLine_Check", "trg_MealRegistration_Cutoff", "trg_MonthlyCost_PeriodLock",
+        "trg_OperationAssignment_Check", "trg_OutputRecord_Check", "trg_OutputRecord_PeriodLock", "trg_PieceRate_Approved",
+        "trg_ProductMarkerRatio_Check", "trg_ProductMarker_Check", "trg_PurchaseOrderLine_Check", "trg_QcBatch_PeriodLock",
+        "trg_RequestLine_Check", "trg_StockBalance_Check", "trg_StockTransaction_AppendOnly", "trg_StockTransaction_PostOnly",
+        "trg_StocktakeLine_Check", "trg_TeamMeal_Cutoff", "trg_WorkAllocation_Check", "trg_WorkOrderLine_Check",
+        "usp_Attendance_ApplyAdjustment", "usp_Attendance_IngestBatch", "usp_Attendance_MapCode", "usp_Attendance_RebuildTimesheet",
+        "usp_Stock_Post",
+    };
+
+    /// <summary>Deadlock (1205) hoặc hết hạn chờ khóa (1222); EF bọc lỗi tạm thời nhiều lớp nên phải dò cả InnerException.</summary>
+    private static bool IsLockConflict(Exception ex) => HasSqlError(ex, 1205, 1222);
+
+    private static bool HasSqlError(Exception? ex, params int[] numbers)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+            if (ex is SqlException sql && numbers.Contains(sql.Number)) return true;
+        return false;
+    }
+
     private static (string Code, string Message)? MapSql(SqlException? sql) => sql?.Number switch
     {
         2601 or 2627 => (ErrorCodes.CommonDuplicate, Messages.Duplicate),
         547 => (ErrorCodes.CommonConstraintViolation, Messages.ConstraintViolation),
-        >= 50000 => (ErrorCodes.CommonDbRule, sql.Message),   // THROW 5xxxx trong trigger: câu tiếng Việt
+        // THROW 5xxxx của trigger / thủ tục trong schema là câu tiếng Việt cho người dùng; lỗi từ nguồn khác không đưa nguyên văn ra ngoài.
+        >= 50000 => (ErrorCodes.CommonDbRule, SchemaRuleSources.Contains(sql.Procedure.Split('.')[^1]) ? sql.Message : Messages.DbRule),
         _ => null,
     };
 

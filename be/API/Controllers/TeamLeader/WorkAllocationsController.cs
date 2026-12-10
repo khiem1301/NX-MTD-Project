@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NX_MTD.API.Common;
 using NX_MTD.Application.DTOs;
 using NX_MTD.Application.Interfaces;
@@ -35,7 +36,7 @@ public sealed class WorkAllocationsController : TeamLeaderBaseController
 
     /// <summary>Giao việc theo ngày: các công đoạn đã phân công trước khi may cùng phần đã giao của ngày.</summary>
     [HttpGet("daily")]
-    public async Task<IActionResult> GetDaily([FromQuery] DateOnly workDate, [FromQuery] int orderId, [FromQuery] int? orderLineId, CancellationToken ct) =>
+    public async Task<IActionResult> GetDaily([FromQuery, BindRequired] DateOnly workDate, [FromQuery] int orderId, [FromQuery] int? orderLineId, CancellationToken ct) =>
         this.ToResponse(await _daily.GetBoardAsync(TeamId, workDate, orderId, orderLineId, ct));
 
     [HttpPut("daily")]

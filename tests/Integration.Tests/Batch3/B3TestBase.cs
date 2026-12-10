@@ -262,15 +262,15 @@ public abstract class B3TestBase : B2TestBase
     };
 
     protected static object OpRow(int row, int stt, string? name, decimal? rate = null, string? group = null, string[]? comps = null,
-        bool final = false, string? err = null, int? skill = null) => new
+        bool final = false, string? err = null, int? skill = null, decimal? time = null) => new
     {
-        RowNumber = row, Stt = stt, Name = name, SkillLevel = skill, StandardTimeSec = (decimal?)null, Equipment = (string?)null, Rate = rate,
+        RowNumber = row, Stt = stt, Name = name, SkillLevel = skill, StandardTimeSec = time, Equipment = (string?)null, Rate = rate,
         ParseError = err, GroupName = group, ComponentNames = comps, IsFinal = final,
     };
 
     protected static object Sheet(params object[] rows) => new
     {
-        SheetName = "May", ProductText = (string?)null, HasRateColumn = true, Rows = rows, HasGroupColumn = true, HasComponentColumn = true,
+        SheetName = "May", ProductText = (string?)null, Rows = rows, HasGroupColumn = true, HasComponentColumn = true,
     };
 
     protected static string Dated(DateOnly d) => d.ToString("yyyy-MM-dd");

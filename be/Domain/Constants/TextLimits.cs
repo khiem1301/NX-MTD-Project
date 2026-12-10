@@ -11,3 +11,13 @@ public static class TextLimits
     /// <summary>Mật khẩu mới khi đổi mật khẩu.</summary>
     public const int Password = 50;
 }
+
+/// <summary>Giá trị lớn nhất cột số lưu được; vượt quá thì SQL báo tràn (500) nên validator chặn trước.</summary>
+public static class NumericLimits
+{
+    /// <summary>Tiền: DECIMAL(18,2).</summary>
+    public const decimal MaxMoney = 9_999_999_999_999_999.99m;
+
+    /// <summary>Số lượng NVL: DECIMAL(18,3).</summary>
+    public const decimal MaxQuantity = 999_999_999_999_999.999m;
+}

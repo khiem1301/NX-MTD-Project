@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react';
 import { Select } from 'antd';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useOrderOptions } from '@/hooks/useLookups';
 import { formatDate } from '@/utils/format';
 
@@ -29,7 +31,25 @@ export function OrderSelect({
   sewingTeamId,
   disabled,
 }: OrderSelectProps) {
-  const orders = useOrderOptions(sewingTeamId);
+  const [search, setSearch] = useState('');
+  const keyword = useDebouncedValue(search.trim());
+  const orders = useOrderOptions(sewingTeamId, keyword);
+  // Giữ đơn đã gặp: đơn đang chọn không nằm trong kết quả tìm mới thì vẫn hiện đúng nhãn và địa chỉ giao.
+  const known = useRef(new Map<number, { code: string; due: string; address?: string }>());
+  (orders.data ?? []).forEach((o) =>
+    known.current.set(o.orderId, { code: o.orderCode, due: o.dueDate, address: o.deliveryAddress }),
+  );
+  const fresh = new Set((orders.data ?? []).map((o) => o.orderId));
+  const kept = value !== undefined && !fresh.has(value) ? known.current.get(value) : undefined;
+  const options = [
+    ...(kept && value !== undefined
+      ? [{ value, label: `${kept.code} (giao ${formatDate(kept.due)})` }]
+      : []),
+    ...(orders.data ?? []).map((o) => ({
+      value: o.orderId,
+      label: `${o.orderCode} (giao ${formatDate(o.dueDate)})`,
+    })),
+  ];
   return (
     <Select
       showSearch
@@ -37,17 +57,18 @@ export function OrderSelect({
       disabled={disabled}
       value={value}
       onChange={(id: number | undefined) =>
-        onChange?.(id, (orders.data ?? []).find((o) => o.orderId === id)?.deliveryAddress)
+        onChange?.(id, id === undefined ? undefined : known.current.get(id)?.address)
       }
       placeholder={placeholder}
       notFoundContent={notFoundContent}
-      optionFilterProp="label"
-      loading={orders.isLoading}
+      filterOption={false}
+      onSearch={setSearch}
+      onOpenChange={(open) => {
+        if (!open) setSearch('');
+      }}
+      loading={orders.isLoading || orders.isFetching}
       style={{ width: width ?? DEFAULT_WIDTH }}
-      options={(orders.data ?? []).map((o) => ({
-        value: o.orderId,
-        label: `${o.orderCode} (giao ${formatDate(o.dueDate)})`,
-      }))}
+      options={options}
     />
   );
 }

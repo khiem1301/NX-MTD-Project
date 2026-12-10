@@ -28,12 +28,15 @@ public sealed class NotificationService : INotificationService
             if (!_sent.Add((id, message))) continue;
             _db.Notifications.Add(new Notification
             {
-                RecipientId = id, SourceType = message.SourceType, Title = message.Title, Message = message.Message,
+                RecipientId = id, SourceType = message.SourceType, Title = Fit(message.Title, 200), Message = Fit(message.Message, 1000),
                 LinkUrl = message.LinkUrl, RefTable = message.RefTable, RefId = message.RefId,
                 PushStatus = PushSkipped, CreatedAt = _clock.Now,
             });
         }
     }
+
+    /// <summary>Cắt theo độ dài cột: thông báo dài (nhiều ngày giao, lý do dài) không được làm hỏng nghiệp vụ chính.</summary>
+    private static string Fit(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 
     public async Task NotifyTeamLeadersAsync(int teamId, NotificationMessage message, CancellationToken ct)
     {

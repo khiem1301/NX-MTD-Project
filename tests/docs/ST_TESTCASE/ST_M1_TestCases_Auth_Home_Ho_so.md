@@ -1,5 +1,7 @@
 tests/docs/ST_M1_TestCases_Auth_Home_Ho_so.md
 
+> Sau bảo vệ lần 1: Khi form còn lỗi, nút Lưu/Xác nhận bị mờ (disabled) và lỗi hiện dưới ô: tính là đạt kỳ vọng "bị chặn".
+
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 | :--- | :--- | :--- | :--- | :--- |
 | ST_M1_001 | Tài khoản Admin hợp lệ, chưa đăng nhập | Mở `/login` → nhập Tên đăng nhập/Mật khẩu đúng → bấm "Đăng nhập" → F5 | [UI]: Chuyển `/`, hiện Home Admin (tile đúng role), header hiện tên người dùng; sau F5 vẫn ở Home<br>[System/Persist]: `POST /common/auth/login` 200, token được lưu; F5 gọi `GET /auth/me` 200, phiên giữ nguyên | Normal |

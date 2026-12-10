@@ -296,4 +296,5 @@ public abstract class BaseNfrTest : IAsyncLifetime
 public abstract class NfrBrowserTest : BaseSystemTest
 {
     protected NfrBrowserTest() => Nfr.EnsureSafeTarget();
+    protected override bool BlockAssets => false; // đo hiệu năng: tải trang đầy đủ như người dùng thật
 }

@@ -1,0 +1,2 @@
+không hiện hộp 'Xác nhận số được giao?'
+từ chối thiếu lý do: OK không disabled

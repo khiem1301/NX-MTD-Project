@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using NX_MTD.API.Common;
+using NX_MTD.Application.Common;
 using NX_MTD.Application.DTOs;
 using NX_MTD.Application.Interfaces;
+using NX_MTD.Domain.Constants;
 
 namespace NX_MTD.API.Controllers.Accountant;
 
@@ -34,10 +36,15 @@ public sealed class OperationsController : AccountantBaseController
         [FromQuery] DateOnly? effectiveDate, [FromQuery] bool submitRates, CancellationToken ct, [FromQuery] bool replace = false,
         [FromQuery] decimal? totalPrice = null)
     {
+        if (effectiveDate is null) return EffectiveDateMissing();
         await using var stream = file.OpenReadStream();
         return this.ToResponse(await _operations.ImportAsync(
             productId, stream, sheetName, finalStt, effectiveDate, submitRates, ct, replace, totalPrice));
     }
+
+    /// <summary>Nhập là ghi đơn giá, nên API bắt buộc nói rõ ngày hiệu lực (xem trước thì không cần).</summary>
+    private IActionResult EffectiveDateMissing() => this.ToResponse(Result.Failure(ErrorCodes.OperationInvalid,
+        Messages.Required("ngày hiệu lực của đơn giá"), ResultKind.Validation));
 
     /// <summary>DEV-ALL-179: xem trước từ bảng công đoạn đã sửa trên popup (body JSON), không ghi gì.</summary>
     [HttpPost("import/preview-data")]
@@ -52,8 +59,10 @@ public sealed class OperationsController : AccountantBaseController
         [FromBody] OperationExcelSheetDto sheet, [FromQuery] int productId, [FromQuery] int? finalStt,
         [FromQuery] DateOnly? effectiveDate, [FromQuery] bool submitRates, CancellationToken ct, [FromQuery] bool replace = false,
         [FromQuery] decimal? totalPrice = null) =>
-        this.ToResponse(await _operations.ImportAsync(
-            productId, sheet, finalStt, effectiveDate, submitRates, ct, replace, totalPrice));
+        effectiveDate is null
+            ? EffectiveDateMissing()
+            : this.ToResponse(await _operations.ImportAsync(
+                productId, sheet, finalStt, effectiveDate, submitRates, ct, replace, totalPrice));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveOperationDto dto, CancellationToken ct) =>

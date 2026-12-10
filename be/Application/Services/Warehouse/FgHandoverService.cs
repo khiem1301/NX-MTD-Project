@@ -70,13 +70,21 @@ public sealed class FgHandoverService : IFgHandoverService
             : Result<FgHandoverDto>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<FgHandoverableLineDto>>> GetHandoverableAsync(int orderId, CancellationToken ct)
+    public async Task<Result<IReadOnlyList<FgHandoverableLineDto>>> GetHandoverableAsync(int orderId, CancellationToken ct,
+        int? sewingTeamId = null)
     {
         var order = await _uow.Repository<CustomerOrder>().Query().AsNoTracking()
             .FirstOrDefaultAsync(o => o.OrderId == orderId, ct);
         if (order is null) return WarehouseFailures.NotFound<IReadOnlyList<FgHandoverableLineDto>>();
+        // QA/QC thuộc tổ may: đơn tổ không được chia và chưa kiểm đợt nào thì không xem được số liệu của tổ khác.
+        if (sewingTeamId is { } team && !await IsTeamOrderAsync(team, orderId, ct))
+            return Result<IReadOnlyList<FgHandoverableLineDto>>.Success([]);
         return Result<IReadOnlyList<FgHandoverableLineDto>>.Success(await HandoverableAsync(orderId, null, ct));
     }
+
+    private async Task<bool> IsTeamOrderAsync(int teamId, int orderId, CancellationToken ct) =>
+        await _uow.Repository<OrderLineTeam>().Query().AnyAsync(a => a.SewingTeamId == teamId && a.OrderLine.OrderId == orderId, ct)
+        || await _uow.Repository<QcBatch>().Query().AnyAsync(b => b.SewingTeamId == teamId && b.OrderLine.OrderId == orderId, ct);
 
     public async Task<Result<FgHandoverDto>> CreateAsync(CreateFgHandoverDto dto, int inspectorId, CancellationToken ct)
     {

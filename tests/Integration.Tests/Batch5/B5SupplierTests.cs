@@ -35,7 +35,7 @@ public sealed class B5SupplierTests(ITestOutputHelper output) : B5TestBase(outpu
 
         var r = await Call("admin", Post, SUP, Sup(name, "09" + Rnd(8), $"vt{Rnd(8)}@det.vn"));
 
-        r.Code.Should().Be(201, r.ToString());
+        r.Code.Should().Be(200, r.ToString());
         var s = (await SupplierByNameAsync(name))!;
         s.Status.Should().Be(RecordStatus.Active);
         s.CreatedAt.Year.Should().BeGreaterThan(2000);
@@ -49,18 +49,20 @@ public sealed class B5SupplierTests(ITestOutputHelper output) : B5TestBase(outpu
         var a = await Call("admin", Post, SUP, Sup(n1, "", ""));
         var b = await Call("admin", Post, SUP, Sup(n2, "", ""));
 
-        a.Code.Should().Be(201, a.ToString());
-        b.Code.Should().BeOneOf(201, 409);
-        b.ShouldNotBeServerError();
+        // Chốt Spec: số điện thoại và email là bắt buộc.
+        a.Code.Should().Be(400, a.ToString());
+        b.Code.Should().Be(400, b.ToString());
         await using var db = NewDb();
+        (await db.Suppliers.AsNoTracking().AnyAsync(s => s.SupplierName == n1 || s.SupplierName == n2)).Should().BeFalse();
         (await db.Suppliers.AsNoTracking().AnyAsync(s => s.Phone == "" || s.Email == "")).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData("IT_B5_018", "phone15", 201)]
+    [InlineData("IT_B5_018", "phone10", 200)]
+    [InlineData("IT_B5_018", "phone15", 400)]
     [InlineData("IT_B5_018", "phone16", 400)]
     [InlineData("IT_B5_018", "phoneUnicode", 400)]
-    [InlineData("IT_B5_018", "name200", 201)]
+    [InlineData("IT_B5_018", "name200", 200)]
     [InlineData("IT_B5_018", "name201", 400)]
     public async Task IT_B5_018_Supplier_Field_Length_Boundaries(string caseId, string kind, int expected)
     {
@@ -74,7 +76,7 @@ public sealed class B5SupplierTests(ITestOutputHelper output) : B5TestBase(outpu
         r.Code.Should().Be(expected, r.ToString());
         await using var db = NewDb();
         (await db.Suppliers.AsNoTracking().AnyAsync(s => s.Phone!.Contains("?"))).Should().BeFalse();
-        if (expected == 201) (await db.Suppliers.AsNoTracking().AnyAsync(s => s.SupplierName == name)).Should().BeTrue();
+        if (expected == 200) (await db.Suppliers.AsNoTracking().AnyAsync(s => s.SupplierName == name)).Should().BeTrue();
         else await Unchanged(before);
     }
 
@@ -136,7 +138,7 @@ public sealed class B5SupplierTests(ITestOutputHelper output) : B5TestBase(outpu
         var detail = await Call("admin", Get, $"{SUP}/{B.Su1.SupplierId}");
 
         ok.Code.Should().Be(200, ok.ToString());
-        already.Code.Should().BeOneOf(400, 409);
+        already.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + already);
         detail.Code.Should().Be(200, detail.ToString());
         (await SupplierAsync(B.Su3.SupplierId)).Status.Should().Be(RecordStatus.Active);
         B1Json.Prop(detail.Data, "history")!.Value.ValueKind.Should().Be(System.Text.Json.JsonValueKind.Array);

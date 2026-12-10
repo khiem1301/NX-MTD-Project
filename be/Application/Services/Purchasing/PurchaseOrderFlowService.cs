@@ -280,6 +280,8 @@ public sealed class PurchaseOrderFlowService : IPurchaseOrderFlowService
             return Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentMethodInvalid, ResultKind.Validation);
         if (dto.PaymentDate > _clock.Today)
             return Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentDateFuture, ResultKind.Validation);
+        if (po.OrderDate is { } ordered && dto.PaymentDate < ordered)
+            return Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentDateBeforeOrder, ResultKind.Validation);
         // DEV-ALL-129: đơn thường so với tổng giá trị đơn; đơn Chốt không bù so với tổng giá trị thực tế Kế toán nhập.
         var payable = PayableAmount(po, dto);
         if (!payable.IsSuccess) return payable;

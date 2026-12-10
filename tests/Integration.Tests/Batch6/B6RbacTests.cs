@@ -102,7 +102,8 @@ public sealed class B6RbacTests(ITestOutputHelper output) : B6TestBase(output)
 
         var r = await Call(who, Get, AttList(R.Mr1.MaterialReceiptId));
 
-        r.Code.Should().Be(200, r.ToString());
+        // Chốt Spec: chỉ vai trò liên quan tới phiếu nhập mới xem được đính kèm, còn lại trả 404.
+        r.Code.Should().Be(404, r.ToString());
         await Unchanged6(before);
     }
 

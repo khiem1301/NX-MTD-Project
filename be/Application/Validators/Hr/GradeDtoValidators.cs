@@ -10,7 +10,8 @@ public sealed class SaveGradeLevelDtoValidator : AbstractValidator<SaveGradeLeve
     public SaveGradeLevelDtoValidator()
     {
         RuleFor(x => x.GradeCode).Must(GradeCodes.IsWellFormed).WithMessage(Messages.GradeCodeMalformed);
-        RuleFor(x => x.MonthlyAmount).GreaterThanOrEqualTo(0).WithMessage("Tiền bậc không được âm.");
+        RuleFor(x => x.MonthlyAmount).GreaterThan(0).WithMessage("Tiền bậc phải lớn hơn 0.")
+            .LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage("Tiền bậc vượt giới hạn cho phép.");
         RuleFor(x => x.EffectiveDate).NotEmpty();
     }
 }
@@ -35,7 +36,8 @@ public sealed class UpdateGradeLevelDtoValidator : AbstractValidator<UpdateGrade
 {
     public UpdateGradeLevelDtoValidator()
     {
-        RuleFor(x => x.MonthlyAmount).GreaterThanOrEqualTo(0).WithMessage("Tiền bậc không được âm.");
+        RuleFor(x => x.MonthlyAmount).GreaterThan(0).WithMessage("Tiền bậc phải lớn hơn 0.")
+            .LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage("Tiền bậc vượt giới hạn cho phép.");
         RuleFor(x => x.EffectiveDate).NotEmpty();
     }
 }

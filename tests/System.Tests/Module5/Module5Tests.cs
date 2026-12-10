@@ -9,7 +9,6 @@ namespace System.Tests.Module5;
 [TestCaseOrderer("System.Tests.AlphabeticalOrderer", "System.Tests")]
 public class Module5Tests : BaseSystemTest
 {
-    private const int MaterialId = 26;            // NVL seed "Kim máy may số 14" dùng cho đơn mua dự trữ
     private const int OldPaymentOrderId = 7;      // đơn seed có lần thanh toán ghi từ lâu
     private const string NoSupplier = "Chưa có nhà cung cấp nào đang hợp tác. Nhờ Admin thêm trước.";
     private const string Place = "Chọn NCC và đặt hàng";
@@ -21,7 +20,8 @@ public class Module5Tests : BaseSystemTest
     {
         var page = await NewPageAsRoleAsync(role);
         page.SetDefaultTimeout(15000);
-        await page.GotoAsync("/");
+        page.SetDefaultNavigationTimeout(30000);
+        await GotoAndWaitAsync(page, "/");   // chờ làm mới token trước khi gọi API bằng token trong trang
         return page;
     }
 
@@ -73,11 +73,12 @@ public class Module5Tests : BaseSystemTest
         var admin = await AsAsync("Admin");
         var supplier = await SeedSupplierAsync(admin);
         var manager = await AsAsync("Manager");
+        var materialId = await SeedKit.MaterialAsync(SeedKit.Trim);
         var data = await ApiAsync(manager, "POST", "/manager/purchase-orders", new
         {
             supplierId = supplier.Id, orderDate = IsoToday, expectedDeliveryCount = 1,
             expectedDeliveryDates = new[] { IsoToday }, note = "ST_AUTO_ don mua kiem thu",
-            lines = new[] { new { materialId = MaterialId, orderedQty = 100, unitPrice = 100000 } },
+            lines = new[] { new { materialId, orderedQty = 100, unitPrice = 100000 } },
         });
         await DiscontinueAsync(admin, supplier.Id);
         return new Po(data.GetProperty("purchaseOrderId").GetInt32(), data.GetProperty("poCode").GetString()!, supplier.Id, supplier.Name);
@@ -322,14 +323,14 @@ public class Module5Tests : BaseSystemTest
         try
         {
             var form = await OpenSupplierFormAsync(admin);
-            await Button(form, "Lưu").ClickAsync();
+            await SaveOrBlockedAsync(Button(form, "Lưu"), form);
             await SoftAsync("bỏ trống tên không báo 'Vui lòng nhập tên nhà cung cấp.'",
                 () => Expect(form.GetByText("Vui lòng nhập tên nhà cung cấp.")).ToBeVisibleAsync());
             var name = ("ST_AUTO_" + Next() + new string('N', 200))[..200];
             await FillSupplierAsync(form, name + "Z", UniquePhone(), "ncc@");
             var typed = await form.GetByLabel("Tên nhà cung cấp").InputValueAsync();
             await SoftAsync("tên 201 ký tự không bị chặn", () => { typed.Length.Should().BeLessThanOrEqualTo(200); return Task.CompletedTask; });
-            await Button(form, "Lưu").ClickAsync();
+            await SaveOrBlockedAsync(Button(form, "Lưu"), form);
             await SoftAsync("email 'ncc@' không báo 'Email không hợp lệ.'",
                 () => Expect(form.GetByText("Email không hợp lệ.")).ToBeVisibleAsync());
             var tail = Next();
@@ -621,7 +622,7 @@ public class Module5Tests : BaseSystemTest
         async Task InvalidAsync(string what, string value)
         {
             await TypeAsync(amount, value);
-            await Button(modal, Pay).ClickAsync();
+            await SaveOrBlockedAsync(Button(modal, Pay), modal);
             await SoftAsync(what, () => ExpectInvalidAsync(accountant, amount));
             await CloseConfirmAsync(accountant);
         }
@@ -630,12 +631,12 @@ public class Module5Tests : BaseSystemTest
         await InvalidAsync("bỏ trống số tiền không báo lỗi", "");
         await InvalidAsync("số tiền vượt còn phải trả (gõ 6000000,01) không báo lỗi", "6000000,01");
 
-        await TypeAsync(amount, "0,01");
-        var tiny = await amount.InputValueAsync();
-        await SoftAsync($"số tiền 0,01 không nhập được: ô tự đổi thành '{tiny}'", () => { tiny.Should().Be("0,01"); return Task.CompletedTask; });
+        await TypeAsync(amount, "0,01"); // ô tiền VND chỉ nhận số nguyên: dấu phẩy bị chặn, "0,01" thành "1"
+        var tiny = await amount.InputValueAsync(); // số tiền nhỏ nhất hợp lệ là 1 đồng
+        await SoftAsync($"số tiền nhỏ nhất (VND nguyên) không phải 1: ô thành '{tiny}'", () => { tiny.Should().Be("1"); return Task.CompletedTask; });
 
         await TypeAsync(amount, "6000000");
-        await Button(modal, Pay).ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, Pay), modal);
         await SoftAsync("số tiền 6.000.000 không được chấp nhận", () => Expect(ConfirmBox(accountant)).ToBeVisibleAsync(new() { Timeout = 5000 }));
         await CloseConfirmAsync(accountant);
 
@@ -654,7 +655,7 @@ public class Module5Tests : BaseSystemTest
         }
         if (await date.InputValueAsync() == "")
         {
-            await Button(modal, Pay).ClickAsync();
+            await SaveOrBlockedAsync(Button(modal, Pay), modal);
             await SoftAsync("bỏ trống ngày thanh toán không báo lỗi",
                 () => Expect(modal.GetByText("Vui lòng chọn ngày thanh toán.")).ToBeVisibleAsync(new() { Timeout = 3000 }));
             await CloseConfirmAsync(accountant);
@@ -677,6 +678,7 @@ public class Module5Tests : BaseSystemTest
     public async Task ST_M5_011()
     {
         CaseId = "ST_M5_011";
+        AllowImages = true;
         var po = await SeedPoAsync();
         var accountant = await AsAsync("Accountant");
         var modal = await OpenPayAsync(accountant, po.Id);
@@ -740,17 +742,17 @@ public class Module5Tests : BaseSystemTest
         var modal = Modal(accountant, "Nhập giá trị thực tế");
         var amount = modal.GetByLabel("Giá trị thực tế");
         await TypeAsync(amount, "10000001");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         await SoftAsync("giá trị lớn hơn tổng đơn không báo lỗi",
             () => Expect(modal.GetByText("Giá trị thực tế không được lớn hơn tổng giá trị đơn mua.")).ToBeVisibleAsync());
         await CloseConfirmAsync(accountant);
         await TypeAsync(amount, "");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         await SoftAsync("bỏ trống giá trị thực tế không báo lỗi",
             () => Expect(modal.GetByText("Nhập giá trị thực tế lớn hơn 0.")).ToBeVisibleAsync());
         await CloseConfirmAsync(accountant);
         await TypeAsync(amount, "10000000");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         var resp = await accountant.RunAndWaitForResponseAsync(() => Button(ConfirmBox(accountant), "Xác nhận").ClickAsync(),
             r => r.Url.EndsWith("/actual-amount"));
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
@@ -779,17 +781,17 @@ public class Module5Tests : BaseSystemTest
         var reason = modal.GetByLabel("Lý do sửa");
         await reason.FillAsync("ST_AUTO_ ly do sua");
         await TypeAsync(amount, "3999999");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         await SoftAsync("giá trị nhỏ hơn đã thanh toán không báo lỗi",
             () => Expect(modal.GetByText("Giá trị thực tế không được nhỏ hơn số đã thanh toán.")).ToBeVisibleAsync());
         await CloseConfirmAsync(accountant);
         await TypeAsync(amount, "4000000");
         await reason.FillAsync("");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         await SoftAsync("thiếu lý do sửa không báo lỗi", () => Expect(modal.GetByText("Vui lòng nhập lý do sửa.")).ToBeVisibleAsync());
         await CloseConfirmAsync(accountant);
         await reason.FillAsync("ST_AUTO_ ly do sua gia tri");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         var resp = await accountant.RunAndWaitForResponseAsync(() => Button(ConfirmBox(accountant), "Xác nhận").ClickAsync(),
             r => r.Url.EndsWith("/actual-amount"));
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
@@ -859,11 +861,11 @@ public class Module5Tests : BaseSystemTest
         await Button(detail, "Sửa đơn giá và gửi lại").ClickAsync();
         var modal = Modal(manager, "Sửa đơn giá và gửi lại Kế toán");
         var price = modal.GetByRole(AriaRole.Spinbutton).First;
-        await TypeAsync(price, "0,01");
+        await TypeAsync(price, "0,01"); // ô tiền VND chỉ nhận số nguyên: "0,01" thành "1"
         var tiny = await price.InputValueAsync();
-        await SoftAsync($"đơn giá 0,01 không nhập được: ô tự đổi thành '{tiny}'", () => { tiny.Should().Be("0,01"); return Task.CompletedTask; });
+        await SoftAsync($"đơn giá nhỏ nhất (VND nguyên) không phải 1: ô thành '{tiny}'", () => { tiny.Should().Be("1"); return Task.CompletedTask; });
         await TypeAsync(price, "0");
-        await Button(modal, "Sửa đơn giá và gửi lại").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Sửa đơn giá và gửi lại"), modal);
         await SoftAsync("đơn giá 0 không báo lỗi", () => Expect(modal.GetByText("Nhập đơn giá lớn hơn 0.")).ToBeVisibleAsync());
         await SoftAsync("đơn giá 0 nhưng vẫn gửi API", () => { posts.Should().Be(0); return Task.CompletedTask; });
         var note = modal.GetByLabel("Ghi chú");
@@ -896,14 +898,14 @@ public class Module5Tests : BaseSystemTest
         var modal = Modal(accountant, "Sửa lần thanh toán");
         await TypeAsync(modal.GetByLabel("Số tiền thanh toán"), "5000000");
         await modal.GetByLabel("Lý do sửa").FillAsync("    ");
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         await SoftAsync("lý do chỉ có khoảng trắng không báo lỗi required",
             () => Expect(modal.GetByText("Vui lòng nhập lý do sửa.")).ToBeVisibleAsync());
         await CloseConfirmAsync(accountant);
         await SoftAsync("lý do trắng nhưng vẫn gửi API", () => { puts.Should().Be(0); return Task.CompletedTask; });
         var reason = "ST_AUTO_ nhap nham so tien " + Next();
         await modal.GetByLabel("Lý do sửa").FillAsync(reason);
-        await Button(modal, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(modal, "Lưu"), modal);
         var resp = await accountant.RunAndWaitForResponseAsync(() => Button(ConfirmBox(accountant), "Xác nhận").ClickAsync(),
             r => r.Url.Contains("/payments/") && r.Request.Method == "PUT");
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());

@@ -49,6 +49,8 @@ public static class Messages
     public const string Confirmed = "Đã xác nhận.";                                             // MSG11
     public const string Returned = "Đã trả lại kèm lý do.";                                     // MSG12
     public const string Duplicate = "Dữ liệu bị trùng với bản ghi đã có. Vui lòng kiểm tra lại.";
+    public const string ValueOutOfRange = "Dữ liệu vượt quá độ dài hoặc giới hạn cho phép.";
+    public const string DbRule = "Không lưu được: dữ liệu vi phạm quy tắc của hệ thống.";
     public const string ConstraintViolation = "Không lưu được: dữ liệu đang được dùng ở nơi khác hoặc giá trị không hợp lệ.";
     public static string Required(string field) => $"Vui lòng nhập {field}.";                  // MSG01
 
@@ -418,6 +420,10 @@ public static class Messages
     public const string SpecImportDone = "Đã nhập: {0} thành phần, {1} dòng định mức, {2} nhóm bìa, {3} bìa của đơn.";
     public const string SpecImportSummary = EmployeeImportSummary;
     public const string SpecImportDuplicateRow = "Trùng với dòng {0}.";
+    public const string SpecImportHasErrors = "File còn dòng lỗi nên chưa lưu gì. {0}";
+    public const string SpecImportErrorRow = "Dòng {0}: {1}";
+    public const string SpecImportMarkerStatusInvalid = "Trạng thái bìa chỉ nhận ACTIVE hoặc DISCONTINUED.";
+    public const string SpecImportSizeNotInOrder = "Size {0} không có trong đơn.";
     public const string SpecImportNameTooLong = "Tên chi tiết tối đa 100 ký tự.";
     public const string SpecImportPiecesRange = "Số chi tiết / áo từ 1 đến 99.";
     public const string SpecImportNoteTooLong = "Ghi chú quy cách tối đa 200 ký tự.";
@@ -519,7 +525,12 @@ public static class Messages
     public const string PaymentActualAmountExceedsTotal = "Tổng giá trị thực tế không được lớn hơn tổng giá trị đơn mua.";
     public const string PaymentActualBelowPaid = "Tổng giá trị thực tế không được nhỏ hơn số đã thanh toán.";
     public const string PaymentAmountExceedsActual = "Số tiền thanh toán không được lớn hơn tổng giá trị thực tế (trừ số đã thanh toán).";
+    public const string PaymentDateRequired = "Vui lòng chọn ngày thanh toán.";
     public const string PaymentDateFuture = "Ngày thanh toán không được sau hôm nay.";
+    public const string PaymentDateBeforeOrder = "Ngày thanh toán không được trước ngày đặt hàng.";
+    public const string PurchaseOrderLineMaterialAmbiguous = "Mỗi dòng chỉ chọn NVL có sẵn hoặc nhập NVL mới.";
+    public const string DeliveryDateDuplicated = "Ngày giao của các lần không được trùng nhau.";
+    public const string NumberTooLarge = "Số lượng hoặc số tiền vượt giới hạn cho phép.";
     public const string NotifyIncomingCustomerTitle = "Khách sẽ cấp NVL";
     public const string NotifyIncomingCustomerBody = "Đơn {0}: khách cấp {1} {2} {3}. Xem màn NVL chờ nhận để lập phiếu nhập khi hàng về.";
     public const string NotifyCustomerDeliveryBody = "Đơn {0}: khách dự kiến giao NVL {1} lần, {2}. Xem màn NVL chờ nhận để lập phiếu nhập khi hàng về.";
@@ -548,7 +559,7 @@ public static class Messages
     public const string OperationProductRequired = "Vui lòng chọn mã hàng.";
     public const string MaterialCodeFormat = "Mã NVL chỉ gồm chữ không dấu, số và các ký tự . _ -";
     public const string OperationCodeFormat = "Mã công đoạn chỉ gồm chữ không dấu, số và các ký tự . _ -";
-    public const string OperationCodeTooLong = "Mã công đoạn tối đa 50 ký tự.";
+    public const string OperationCodeTooLong = "Mã công đoạn tối đa 30 ký tự.";
     public const string OperationStandardTimeInvalid = "Thời gian chuẩn phải lớn hơn 0.";
     public const string OperationFinalMustBeSewing = "Công đoạn cuối phải là công đoạn của tổ may.";
     public const string OperationHasOpenWork = "Không ngừng dùng được: công nhân còn việc đang giao hoặc chưa làm xong của công đoạn này trong đơn đang mở. Hãy thu hồi việc trước.";

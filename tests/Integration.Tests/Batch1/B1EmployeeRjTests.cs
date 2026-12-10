@@ -41,8 +41,8 @@ public sealed class B1EmployeeRjTests(ITestOutputHelper output) : B1TestBase(out
         var unknown = await PostAsync(A + "Employees", token, Body("NV940", ThaiName, teamId: missingTeam));
         var old = await PostAsync(A + "Employees", token, Body("NV941", ThaiName, teamId: S0.TOld.TeamId));
 
-        unknown.Code.Should().BeOneOf(400, 404);
-        old.Code.Should().Be(400, old.ToString());
+        unknown.Code.Should().Be(409, unknown.ToString());
+        old.Code.Should().Be(409, old.ToString());
         (await CountByCodeAsync("NV940")).Should().Be(0);
         (await CountByCodeAsync("NV941")).Should().Be(0);
         await AssertDbUnchangedAsync(before);
@@ -148,6 +148,7 @@ public sealed class B1EmployeeRjTests(ITestOutputHelper output) : B1TestBase(out
         emp.Role.RoleCode.Should().Be(RoleCodes.Worker);
         emp.TeamId.Should().Be(S0.TSew02.TeamId);
         emp.Status.Should().Be("ACTIVE");
+        emp.CurrentGradeCode.Should().BeNull();
         var acc = await db.Accounts.AsNoTracking().SingleAsync(a => a.EmployeeId == emp.EmployeeId);
         acc.IsTemporaryPassword.Should().BeTrue();
         Note("IT_B1_075 RjEmployeeSnapshots không có cột 'đã nhập'; trạng thái nhập suy ra từ Employee.AttendanceCode.");
@@ -165,6 +166,7 @@ public sealed class B1EmployeeRjTests(ITestOutputHelper output) : B1TestBase(out
         await using var db = NewDb();
         var emp = await db.Employees.AsNoTracking().SingleAsync(e => e.AttendanceCode == 2002);
         emp.TeamId.Should().BeNull();
+        emp.CurrentGradeCode.Should().BeNull();
         Note($"IT_B1_076 mặc định: PayType={emp.PayType}, StartDate={emp.StartDate}");
     }
 
@@ -215,7 +217,7 @@ public sealed class B1EmployeeRjTests(ITestOutputHelper output) : B1TestBase(out
 
         var r = await PostAsync(A + "Employees/from-rj", token, new { AttendanceCode = 2001, TeamId = S0.TOld.TeamId });
 
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         (await CountByAttendanceAsync(2001)).Should().Be(0, "snapshot 2001 vẫn chưa nhập");
         await AssertDbUnchangedAsync(before);
     }

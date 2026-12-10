@@ -51,16 +51,17 @@ public sealed class B2VehicleTests(ITestOutputHelper output) : B2TestBase(output
     {
         var token = await TkAcc();
         var before = await CountAllAsync("Vehicle");
-        var plate20 = "51C-" + new string('1', 16);
-        var plate21 = "51C-" + new string('2', 17);
-        ShouldBeCreated(await PostAsync(Url, token, VehicleBody(plate20, "Tải", 10m)));
-        (await PostAsync(Url, token, VehicleBody(plate21, "Tải", 10m))).Code.Should().Be(400);
+        // Chốt Spec: biển số theo định dạng VN (vd 51C-123.45, 30F-1234), không chỉ giới hạn độ dài.
+        var plateOk = "51LD-12345";
+        var plateBad = "51C-" + new string('2', 16);
+        ShouldBeCreated(await PostAsync(Url, token, VehicleBody(plateOk, "Tải", 10m)));
+        (await PostAsync(Url, token, VehicleBody(plateBad, "Tải", 10m))).Code.Should().Be(400);
         ShouldBeCreated(await PostAsync(Url, token, VehicleBody("51C-300.01", Viet(50), 10m)));
         (await PostAsync(Url, token, VehicleBody("51C-300.02", Viet(51), 10m))).Code.Should().Be(400);
 
-        (await FindAsync(plate20))!.PlateNumber.Length.Should().Be(20);
+        (await FindAsync(plateOk))!.PlateNumber.Should().Be(plateOk);
         (await FindAsync("51C-300.01"))!.VehicleType.Length.Should().Be(50);
-        (await FindAsync(plate21)).Should().BeNull();
+        (await FindAsync(plateBad)).Should().BeNull();
         (await FindAsync("51C-300.02")).Should().BeNull();
         (await CountAllAsync("Vehicle")).Should().Be(before + 2);
     }
@@ -80,8 +81,9 @@ public sealed class B2VehicleTests(ITestOutputHelper output) : B2TestBase(output
     {
         var token = await TkAcc();
         var before = await CountAllAsync("Vehicle");
-        ShouldBeCreated(await PostAsync(Url, token, VehicleBody("51C-400.01", "Tải", 9999.99m)));
-        var over = await PostAsync(Url, token, VehicleBody("51C-400.02", "Tải", 10000.00m));
+        // Chốt Spec: định mức nhiên liệu tối đa 9999.
+        ShouldBeCreated(await PostAsync(Url, token, VehicleBody("51C-400.01", "Tải", 9999m)));
+        var over = await PostAsync(Url, token, VehicleBody("51C-400.02", "Tải", 9999.01m));
         over.Code.Should().Be(400, over.ToString());
         AssertNoSqlLeak(over);
         (await PostAsync(Url, token, VehicleBody("51C-400.03", "Tải", 0m))).Code.Should().Be(400);
@@ -91,7 +93,7 @@ public sealed class B2VehicleTests(ITestOutputHelper output) : B2TestBase(output
         fraction.Code.Should().BeOneOf(new[] { 200, 201, 400 }, fraction.ToString());
         Note($"FuelNormPer100Km=12.345 → {fraction.Code}");
 
-        (await FindAsync("51C-400.01"))!.FuelNormPer100Km.Should().Be(9999.99m);
+        (await FindAsync("51C-400.01"))!.FuelNormPer100Km.Should().Be(9999m);
         foreach (var rejected in new[] { "51C-400.02", "51C-400.03", "51C-400.04" }) (await FindAsync(rejected)).Should().BeNull(rejected);
         var saved = await FindAsync("51C-400.05");
         if (fraction.Code == 400) saved.Should().BeNull();
@@ -179,12 +181,12 @@ public sealed class B2VehicleTests(ITestOutputHelper output) : B2TestBase(output
     {
         var token = await TkAcc();
         var again = await PostAsync(Url + $"/{B.Ve3.VehicleId}/discontinue", token);
-        again.Code.Should().BeOneOf(new[] { 400, 409 }, again.ToString());
+        again.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + again);
         var reactivate = await PostAsync(Url + $"/{B.Ve3.VehicleId}/reactivate", token);
         reactivate.Code.Should().Be(200, reactivate.ToString());
         (await VehicleAsync(B.Ve3.VehicleId))!.Status.Should().Be("ACTIVE");
         var active = await PostAsync(Url + $"/{B.Ve2.VehicleId}/reactivate", token);
-        active.Code.Should().BeOneOf(new[] { 400, 409 }, active.ToString());
+        active.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + active);
         foreach (var v in new[] { B.Ve1, B.Ve2, B.Ve4 }) (await VehicleAsync(v.VehicleId))!.Status.Should().Be("ACTIVE", v.PlateNumber);
     }
 

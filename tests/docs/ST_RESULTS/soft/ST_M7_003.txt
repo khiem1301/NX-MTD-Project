@@ -1,0 +1,2 @@
+không khai được 2 chi tiết cắt lẻ trùng nhau (ô Chi tiết không có lựa chọn)
+thiếu toast duplicateExtra

@@ -1,0 +1,4 @@
+Tổ nhận / Đơn hàng không tự điền và khóa
+'Đề xuất số cấp' không thêm dòng vải
+không có toast thành công
+sau F5 phiếu không gắn lệnh cắt / tổ

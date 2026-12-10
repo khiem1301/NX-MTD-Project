@@ -35,6 +35,9 @@ public sealed class PurchasePaymentService : IPurchasePaymentService
 
         var method = CodeText.ToCode(dto.PaymentMethod);
         var invalid = Validate(method, dto.Amount, dto.PaymentDate)
+                      ?? (po.OrderDate is { } ordered && dto.PaymentDate < ordered
+                          ? Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentDateBeforeOrder, ResultKind.Validation)
+                          : null)
                       ?? (string.IsNullOrWhiteSpace(dto.Reason)
                           ? Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentEditReasonRequired, ResultKind.Validation)
                           : null);

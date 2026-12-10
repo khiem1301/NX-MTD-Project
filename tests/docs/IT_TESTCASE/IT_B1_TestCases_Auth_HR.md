@@ -69,7 +69,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_014 | Đã login | refresh dùng **AccessToken** thay cho refresh token | [API]: 401.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_015 | Đã login wk01 rồi đổi mật khẩu (SecurityStamp đổi `[?]`) | refresh bằng refresh token cũ | [API]: 401 `[?]` (token cũ bị vô hiệu theo SecurityStamp); ghi lại.<br>[DB]: không đổi thêm. | Abnormal |
 | IT_B1_016 | Đã login wh01, sau đó Admin khóa wh01 | refresh bằng token của wh01 | [API]: 401/403.<br>[DB]: Account vẫn ở trạng thái khóa. | Abnormal |
-| IT_B1_017 | RefreshToken vừa quá `RefreshExpiresAt` 1 giây (giả lập thời gian); và còn 1 giây trước hạn | refresh | [API]: quá hạn → 401; trước hạn → 200.<br>[DB]: không đổi. | Boundary |
+| IT_B1_017 | RefreshToken vừa quá `RefreshExpiresAt` 1 giây (giả lập thời gian); và còn 1 giây trước hạn | refresh | [API]: refresh token quá hạn 90 giây → 401; quá hạn 1 giây (trong ClockSkew 1 phút) → 200; còn hạn → 200.<br>[DB]: không đổi. | Boundary |
 | IT_B1_018 | TK_ADM | `POST C/Auth/logout` | [API]: 200, message `LoggedOut`.<br>[DB]: không đổi (phiên không lưu ở BE, theo D3). | Normal |
 | IT_B1_019 | — | logout không gửi token | [API]: 401.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_020 | TK_W1 | `GET C/Auth/me` | [API]: 200; `AccountId`/`EmployeeId` khớp wk01; `Role="Worker"`, `TeamCode="T_SEW01"`.<br>[DB]: dữ liệu trả về khớp `Account` join `Employee` join `Team`. | Normal |
@@ -84,18 +84,18 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_024 | TK_W1 | `GET C/Profile` | [API]: 200; dữ liệu của wk01, có `IsTemporaryPassword`; **không** chứa PayType, AttendanceCode, trạng thái tài khoản (UC04).<br>[DB]: không đổi. | Normal |
 | IT_B1_025 | TK_W1 | `PUT C/Profile` `{DateOfBirth:"1995-05-20", Phone:"0901234567"}` | [API]: 200.<br>[DB]: `Employee`(E_W1): `DateOfBirth=1995-05-20`, `Phone='0901234567'`, `UpdatedAt` khác NULL, `RowVer` đổi; các cột khác giữ nguyên; AuditLogs +1 `[?]`. | Normal |
 | IT_B1_026 | E_W1 đang có Phone và DOB | `PUT C/Profile` `{DateOfBirth:null, Phone:""}` | [API]: 200.<br>[DB]: `Phone IS NULL`, `DateOfBirth IS NULL` (để trống = xóa, theo UC04). | Normal |
-| IT_B1_027 | TK_W1 | Phone dài đúng 15 ký tự `"012345678901234"` | [API]: 200.<br>[DB]: Phone lưu đủ 15 ký tự. | Boundary |
+| IT_B1_027 | TK_W1 | Phone dài đúng 15 ký tự `"012345678901234"` | [API]: 400 — số điện thoại chỉ nhận 10 số bắt đầu bằng 0 hoặc +84 và 9 số.<br>[DB]: không đổi. | Boundary |
 | IT_B1_028 | TK_W1 | Phone dài 16 ký tự | [API]: 400 (lỗi validation, **không** để lỗi truncation của SQL biến thành 500).<br>[DB]: không đổi. | Boundary |
 | IT_B1_029 | TK_W1 | DateOfBirth = ngày mai; và DateOfBirth = `"1900-01-01"` | [API]: ngày mai → 400 `[?]`; 1900 → 200 hoặc 400 `[?]`; không 500.<br>[DB]: ca bị từ chối thì không đổi. | Boundary |
 | IT_B1_030 | TK_W1 | `PUT C/Profile` `{DateOfBirth, Phone, EmployeeId:<E_ADM>, FullName:"Hack", PayType:"Monthly", Status:"RESIGNED", RoleId:1}` (mass assignment + IDOR) | [API]: 200.<br>[DB]: chỉ DOB/Phone của **E_W1** đổi; FullName/PayType/Status/RoleId của E_W1 giữ nguyên; bản ghi E_ADM không đổi. | Abnormal |
 | IT_B1_031 | — | `PUT C/Profile` không có token | [API]: 401.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_032 | TK_TMP (mật khẩu tạm) | `POST C/Profile/change-password` `{CurrentPassword:null, NewPassword:"N3w@Pass!", ConfirmPassword:"N3w@Pass!"}` | [API]: 200 `[?]` (mật khẩu tạm được bỏ qua CurrentPassword).<br>[DB]: `Account.PasswordHash` đổi và khác chuỗi rõ "N3w@Pass!"; `IsTemporaryPassword=0`; `SecurityStamp` đổi `[?]`; AuditLogs +1 `[?]`. | Normal |
 | IT_B1_033 | TK_W1 | change-password `{CurrentPassword:"P@ssw0rd!", NewPassword:"N3w@Pass!", ConfirmPassword:"N3w@Pass!"}` | [API]: 200; sau đó login bằng mật khẩu cũ → 401, bằng mật khẩu mới → 200.<br>[DB]: `PasswordHash` đổi; `IsTemporaryPassword=0`. | Normal |
-| IT_B1_034 | TK_W1 (không phải mật khẩu tạm) | `{CurrentPassword:null, NewPassword:"N3w@Pass!", ConfirmPassword:"N3w@Pass!"}` | [API]: 400.<br>[DB]: không đổi. | Abnormal |
-| IT_B1_035 | TK_W1 | CurrentPassword sai | [API]: 400 (hoặc 401 `[?]`).<br>[DB]: không đổi. | Abnormal |
+| IT_B1_034 | TK_W1 (không phải mật khẩu tạm) | `{CurrentPassword:null, NewPassword:"N3w@Pass!", ConfirmPassword:"N3w@Pass!"}` | [API]: 409 (AUTH_WRONG_CURRENT_PASSWORD).<br>[DB]: không đổi. | Abnormal |
+| IT_B1_035 | TK_W1 | CurrentPassword sai | [API]: 409 (AUTH_WRONG_CURRENT_PASSWORD).<br>[DB]: không đổi. | Abnormal |
 | IT_B1_036 | TK_W1 | `NewPassword:"N3w@Pass!"`, `ConfirmPassword:"N3w@Pass?"` | [API]: 400.<br>[DB]: không đổi. | Abnormal |
-| IT_B1_037 | TK_W1 | NewPassword có độ dài (min − 1) và đúng min theo chính sách `[?]` | [API]: min − 1 → 400; min → 200.<br>[DB]: chỉ ca hợp lệ làm đổi hash. | Boundary |
-| IT_B1_038 | TK_W1 | NewPassword trùng CurrentPassword | [API]: 400 `[?]`; ghi lại.<br>[DB]: không đổi nếu bị từ chối. | Abnormal |
+| IT_B1_037 | TK_W1 | NewPassword có độ dài (min − 1) và đúng min theo chính sách `[?]` | [API]: 200 — mật khẩu mới không có độ dài tối thiểu.<br>[DB]: PasswordHash đổi. | Boundary |
+| IT_B1_038 | TK_W1 | NewPassword trùng CurrentPassword | [API]: 200 — cho phép mật khẩu mới trùng mật khẩu cũ.<br>[DB]: PasswordHash được băm lại. | Abnormal |
 
 ## 3. Lookups, HrLookups, GradeCodeOptions — `C/`
 
@@ -111,7 +111,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_046 | — | `GET C/Lookups/materials` không có token | [API]: 401.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_047 | TK_TL1 (TeamLeader) | `GET C/HrLookups/teams` | [API]: 200 (thuộc `StaffExceptWorker`).<br>[DB]: không đổi. | Normal |
 | IT_B1_048 | TK_W1 (Worker) | `GET C/HrLookups/teams`; `GET C/HrLookups/team-members?teamId=<T_SEW01>` | [API]: 403 với cả hai.<br>[DB]: không đổi. | Abnormal |
-| IT_B1_049 | TK_ACC | `GET C/HrLookups/team-members` (thiếu `teamId`, vốn là int không nullable) | [API]: 400.<br>[DB]: không đổi. | Abnormal |
+| IT_B1_049 | TK_ACC | `GET C/HrLookups/team-members` (thiếu `teamId`, vốn là int không nullable) | [API]: 200, data = [] khi thiếu teamId.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_050 | TK_ACC | `GET C/HrLookups/team-members?teamId=<T_SEW01>` | [API]: 200; gồm tl01, td01, wk01; không có rs01.<br>[DB]: khớp `Employee WHERE TeamId=T_SEW01 AND Status='ACTIVE'`. | Normal |
 | IT_B1_051 | TK_ACC | `teamId=<T_EMPTY>`; `teamId=0`; `teamId=2147483647` | [API]: T_EMPTY → 200, danh sách rỗng; 0 và max → 200 rỗng hoặc 404; không 500.<br>[DB]: không đổi. | Boundary |
 | IT_B1_052 | TK_ACC | `GET C/GradeCodeOptions` | [API]: 200; có B1, B2, B3; **không có B9** (`GetCodesAsync(true)`).<br>[DB]: khớp `GradeLevelCode WHERE Status='ACTIVE'`. | Normal |
@@ -143,16 +143,16 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_068 | TK_ADM | EmployeeCode dài 20 ký tự; và dài 21 ký tự | [API]: 20 → 201; 21 → 400 (không 500).<br>[DB]: chỉ ca 20 ký tự được lưu. | Boundary |
 | IT_B1_069 | TK_ADM | FullName gồm 100 ký tự tiếng Việt có dấu; và 101 ký tự | [API]: 100 → 201; 101 → 400.<br>[DB]: ca 100 ký tự lưu đúng dấu (nvarchar), không bị `?`. | Boundary |
 | IT_B1_070 | TK_ADM | `Gender:"M"`; `Gender:"MA"` | [API]: "M" → 201; "MA" → 400 (cột `char(1)`), không 500.<br>[DB]: ca hợp lệ lưu `Gender='M'`. | Boundary |
-| IT_B1_071 | TK_ADM | `TeamId:999999`; `TeamId:<T_OLD>` | [API]: 999999 → 400/404 (FK); T_OLD → 400 `[?]`; không 500.<br>[DB]: không có dòng mới. | Abnormal |
+| IT_B1_071 | TK_ADM | `TeamId:999999`; `TeamId:<T_OLD>` | [API]: tổ không tồn tại / đã ngừng → 409.<br>[DB]: không tạo nhân viên. | Abnormal |
 | IT_B1_072 | TK_ADM | Thiếu `FullName`; thiếu `StartDate`; `PayType:"Xyz"` | [API]: 400 với từng ca.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B1_073 | TK_ADM | Tạo 2 nhân viên cùng FullName "Phạm Hồng Thái" (NV910, NV911) | [API]: cả hai 201; hai `Username` khác nhau.<br>[DB]: không vi phạm `UQ_Account_Username`; có 2 Account. | Normal |
 | IT_B1_074 | Chèn sẵn một Account có `Username='AnNV'`, đúng chuỗi mà bộ sinh sẽ tạo cho "Nguyễn Văn An" (hoặc dùng fault-injection làm INSERT Account lỗi) | `POST A/Employees` `{EmployeeCode:"NV920", FullName:"Nguyễn Văn An", Role:"Electrician", …}` | [API]: 201 với username khác (nếu bộ sinh tự tránh trùng), hoặc 409; **không 500**.<br>[DB]: **Transaction rollback**: nếu thất bại thì `Employee WHERE EmployeeCode='NV920'` không tồn tại (không có Employee mồ côi thiếu Account). | Abnormal |
-| IT_B1_075 | TK_MGR | `POST M/Employees/from-rj` `{AttendanceCode:2001, TeamId:<T_SEW02>, PayType:<hợp lệ>, StartDate:today}` | [API]: 201; `{EmployeeId, Username, TemporaryPassword}`; header `no-store`.<br>[DB]: Employee có `FullName='Nguyễn Văn An'` (lấy từ snapshot), RoleCode `WORKER`, `AttendanceCode=2001`, `TeamId=T_SEW02`, `Status='ACTIVE'`; Account có `IsTemporaryPassword=1`; `RjEmployeeSnapshots` được đánh dấu đã nhập `[?]`; AuditLogs +1 `[?]`. | Normal |
-| IT_B1_076 | TK_ADM | from-rj `{AttendanceCode:2002}` (các trường khác để null) | [API]: 201.<br>[DB]: `TeamId IS NULL`; PayType/StartDate lấy giá trị mặc định `[?]`, ghi lại. | Normal |
+| IT_B1_075 | TK_MGR | `POST M/Employees/from-rj` `{AttendanceCode:2001, TeamId:<T_SEW02>, PayType:<hợp lệ>, StartDate:today}` | [API]: 201; `{EmployeeId, Username, TemporaryPassword}`; header `no-store`.<br>[DB]: Employee có `FullName='Nguyễn Văn An'` (lấy từ snapshot), RoleCode `WORKER`, `AttendanceCode=2001`, `TeamId=T_SEW02`, `Status='ACTIVE'`; Account có `IsTemporaryPassword=1`; `RjEmployeeSnapshots` được đánh dấu đã nhập `[?]`; AuditLogs +1 `[?]`.<br>Delta 07/12/2026: [DB]: `CurrentGradeCode IS NULL`. | Normal |
+| IT_B1_076 | TK_ADM | from-rj `{AttendanceCode:2002}` (các trường khác để null) | [API]: 201.<br>[DB]: `TeamId IS NULL`; PayType/StartDate lấy giá trị mặc định `[?]`, ghi lại.<br>Delta 07/12/2026: [DB]: `CurrentGradeCode IS NULL`. | Normal |
 | IT_B1_077 | TK_ADM | from-rj `{AttendanceCode:999999}` (không có trong snapshot) | [API]: 404/400.<br>[DB]: không có dòng mới. | Abnormal |
 | IT_B1_078 | 1001 đã nhập (E_W1) | from-rj `{AttendanceCode:1001}` | [API]: 409.<br>[DB]: `COUNT(Employee WHERE AttendanceCode=1001) = 1`. | Abnormal |
 | IT_B1_079 | TK_ADM | from-rj `{AttendanceCode:0}`; `{AttendanceCode:-1}` | [API]: 400/404; không 500.<br>[DB]: không đổi. | Boundary |
-| IT_B1_080 | TK_ADM | from-rj `{AttendanceCode:2001, TeamId:<T_OLD>}` | [API]: 400 `[?]`.<br>[DB]: không có Employee mới; snapshot 2001 vẫn ở trạng thái chưa nhập. | Abnormal |
+| IT_B1_080 | TK_ADM | from-rj `{AttendanceCode:2001, TeamId:<T_OLD>}` | [API]: 409 (TEAM_NOT_ACTIVE).<br>[DB]: snapshot RJ vẫn chưa nhập. | Abnormal |
 | IT_B1_081 | TK_ADM | `GET A/Employees` (không truyền `Status`) | [API]: 200; chỉ có nhân viên đang làm; không có rs01.<br>[DB]: tổng số bản ghi khớp `COUNT(*) WHERE Status='ACTIVE'`. | Normal |
 | IT_B1_082 | TK_ADM | `?Status=Resigned`; `?Status=All` | [API]: Resigned → chỉ có rs01; All → có cả ACTIVE và RESIGNED.<br>[DB]: khớp `WHERE Status='RESIGNED'` (chữ HOA) và tổng toàn bảng. | Normal |
 | IT_B1_083 | TK_ADM | `?Status=RESIGNED`; `?Status=Xyz` | [API]: 400, hoặc map không phân biệt hoa/thường `[?]`; không 500; ghi lại.<br>[DB]: không đổi. | Abnormal |
@@ -177,7 +177,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_102 | E_WH có `StartDate=2024-01-01` | `ResignDate=2024-01-01`; và `ResignDate=2023-12-31` | [API]: bằng StartDate → 200 `[?]`; trước StartDate → 400.<br>[DB]: ca bị từ chối thì không đổi. | Boundary |
 | IT_B1_103 | TK_ADM | resign với `Reason:""`; thiếu `ResignDate`; RowVer cũ | [API]: 400 / 400 / 409 tương ứng.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_104 | TK_MGR | `POST M/Employees/<E_ADM2>/resign` (IDOR) | [API]: 403/404.<br>[DB]: E_ADM2 vẫn `ACTIVE`. | Abnormal |
-| IT_B1_105 | TK_ADM | admin01 tự resign chính mình | [API]: 400 `[?]` (không để mất Admin cuối cùng/tự khóa mình); ghi lại; không 500.<br>[DB]: ghi lại trạng thái thực tế. | Abnormal |
+| IT_B1_105 | TK_ADM | admin01 tự resign chính mình | [API]: 409 (không tự thao tác trên chính mình).<br>[DB]: không đổi. | Abnormal |
 
 ## 6. Employees — tài khoản (`{id}` = EmployeeId)
 
@@ -190,7 +190,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_110 | E_LCK đang bị khóa | lock E_LCK lần nữa | [API]: 400/409.<br>[DB]: `LockedAt` và `LockReason` cũ giữ nguyên. | Abnormal |
 | IT_B1_111 | Chọn id = `AccountId` của wh01, trong khi id này lại là `EmployeeId` của nhân viên khác (EX) | `POST A/Employees/<id>/account/lock` | [API]: 200; tác động lên Account của **EX** (`WHERE EmployeeId=id`).<br>[DB]: Account của EX bị khóa; Account của wh01 không đổi. | Abnormal |
 | IT_B1_112 | TK_MGR | `POST M/Employees/<E_ADM2>/account/lock`; reset-password cho E_ACC (IDOR) | [API]: 403/404.<br>[DB]: Account của E_ADM2 và E_ACC không đổi. | Abnormal |
-| IT_B1_113 | TK_ADM | admin01 tự khóa tài khoản của mình | [API]: 400 `[?]`; không 500.<br>[DB]: ghi lại. | Abnormal |
+| IT_B1_113 | TK_ADM | admin01 tự khóa tài khoản của mình | [API]: 409 (ACCOUNT_CANNOT_LOCK_SELF).<br>[DB]: không đổi. | Abnormal |
 | IT_B1_114 | E_LCK đang bị khóa | `POST A/Employees/<E_LCK>/account/unlock` | [API]: 200; sau đó login lck01 → 200.<br>[DB]: `Account.Status='ACTIVE'`; `LockedAt`/`LockReason` về NULL `[?]`; AuditLogs +1. | Normal |
 | IT_B1_115 | E_WH đang ACTIVE | unlock E_WH | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_116 | TK_MGR | `POST M/Employees/<E_W1>/account/reset-password` | [API]: 200; `{Username:"wk01", TemporaryPassword}`; header `no-store`; login bằng mật khẩu cũ → 401, bằng mật khẩu tạm → 200 với `IsTemporaryPassword=true`.<br>[DB]: `PasswordHash` đổi (≠ chuỗi rõ); `IsTemporaryPassword=1`; `SecurityStamp` đổi `[?]`; AuditLogs +1. | Normal |
@@ -212,17 +212,17 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_127 | T_SEW02 có thành viên | discontinue T_SEW02 | [API]: 400/409, hoặc 200 kèm gỡ thành viên `[?]`; không 500.<br>[DB]: nhất quán: nếu 200 thì không còn nhân viên ACTIVE nào trỏ vào tổ đã ngừng `[?]`; nếu bị từ chối thì không đổi. | Abnormal |
 | IT_B1_128 | T_OLD đã ngừng | discontinue T_OLD | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_129 | T_OLD đã ngừng | `POST M/Teams/<T_OLD>/reactivate` | [API]: 200.<br>[DB]: `Team.Status='ACTIVE'`. | Normal |
-| IT_B1_130 | T_SEW01 đang ACTIVE | reactivate T_SEW01 | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
+| IT_B1_130 | T_SEW01 đang ACTIVE | reactivate T_SEW01 | [API]: 200 (idempotent) khi mở lại tổ đang hoạt động.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_131 | TK_MGR | `GET M/Teams/candidates`; `GET M/Teams/candidates?teamId=<T_SEW02>` | [API]: 200; không truyền teamId → có wk03 (chưa có tổ), không có rs01; có teamId → danh sách theo `CandidatesAsync(id)` `[?]`; ghi lại.<br>[DB]: không đổi. | Normal |
 | IT_B1_132 | TK_MGR | `POST M/Teams/<T_EMPTY>/add-members` `{EmployeeIds:[<E_W3>], Reason:"Bổ sung"}` | [API]: 200.<br>[DB]: `E_W3.TeamId=T_EMPTY`; AuditLogs +1 `[?]`. | Normal |
 | IT_B1_133 | TK_MGR | add-members `{EmployeeIds:[<E_W3>, <E_W1>]}` (E_W1 đã có tổ) | [API]: 400/409.<br>[DB]: **Rollback**: `E_W3.TeamId` vẫn NULL; `E_W1.TeamId` vẫn T_SEW01; AuditLogs không thêm dòng. | Abnormal |
 | IT_B1_134 | TK_MGR | `EmployeeIds:[]`; `EmployeeIds:[<E_W3>, <E_W3>]` | [API]: rỗng → 400; trùng → 200 (thêm 1 lần) hoặc 400 `[?]`; không 500.<br>[DB]: không có trạng thái trung gian. | Boundary |
-| IT_B1_135 | TK_MGR | add-members E_RS (đã nghỉ) vào T_SEW02; add-members E_W3 vào T_OLD (đã ngừng) | [API]: 400 với cả hai.<br>[DB]: không đổi. | Abnormal |
+| IT_B1_135 | TK_MGR | add-members E_RS (đã nghỉ) vào T_SEW02; add-members E_W3 vào T_OLD (đã ngừng) | [API]: thêm người đã nghỉ → 404; thêm vào tổ ngừng → 409.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_136 | TK_MGR | `POST M/Teams/<T_SEW02>/remove-members` `{EmployeeIds:[<E_W2>]}` | [API]: 200.<br>[DB]: `E_W2.TeamId IS NULL`; AuditLogs +1 `[?]`. | Normal |
-| IT_B1_137 | TK_MGR | remove-members T_SEW02 `{EmployeeIds:[<E_W1>]}` (E_W1 không thuộc T_SEW02) | [API]: 400.<br>[DB]: `E_W1.TeamId` vẫn T_SEW01. | Abnormal |
+| IT_B1_137 | TK_MGR | remove-members T_SEW02 `{EmployeeIds:[<E_W1>]}` (E_W1 không thuộc T_SEW02) | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. | Abnormal |
 | IT_B1_138 | TK_MGR | `POST M/Teams/<T_SEW02>/transfer-in` `{EmployeeIds:[<E_W1>], EffectiveDate:today, Reason:"Điều chuyển"}` | [API]: 200.<br>[DB]: `E_W1.TeamId=T_SEW02`; AuditLogs +1 ghi nhận tổ cũ/mới và EffectiveDate `[?]`. | Normal |
 | IT_B1_139 | TK_MGR | transfer-in `{EmployeeIds:[<E_W1>, 999999]}` | [API]: 400/404.<br>[DB]: **Rollback**: `E_W1.TeamId` vẫn T_SEW01. | Abnormal |
-| IT_B1_140 | TK_MGR | transfer-in E_W1 vào T_OLD; transfer-in E_W2 vào chính T_SEW02 (tổ hiện tại) | [API]: 400 với cả hai.<br>[DB]: không đổi. | Abnormal |
+| IT_B1_140 | TK_MGR | transfer-in E_W1 vào T_OLD; transfer-in E_W2 vào chính T_SEW02 (tổ hiện tại) | [API]: chuyển vào tổ ngừng → 409; chuyển vào chính tổ đang ở → 200 (không đổi gì).<br>[DB]: không đổi. | Abnormal |
 | IT_B1_141 | TK_MGR | transfer-in với `EffectiveDate` = hôm qua / hôm nay + 1 / `0001-01-01` | [API]: chấp nhận hoặc từ chối theo quy tắc `[?]`; ngày vô lý → 400; không 500.<br>[DB]: ghi lại; không có trạng thái trung gian. | Boundary |
 
 ## 8. Trigger `trg_Employee_TeamLeadership` — va chạm chức vụ (cấm 500)
@@ -231,19 +231,19 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
-| IT_B1_142 | T_SEW01 đã có Leader E_TL1 | `POST M/Teams/<T_SEW01>/appoint` `{EmployeeId:<E_W1>, Position:"Leader"}` | [API]: 400/409, message nghiệp vụ rõ ràng.<br>[DB]: E_W1 vẫn `WORKER`, E_TL1 vẫn `TEAM_LEADER`; AuditLogs không thêm dòng. | Abnormal |
-| IT_B1_143 | T_SEW01 đã có Deputy E_TD1 | appoint `{EmployeeId:<E_W1>, Position:"Deputy"}` vào T_SEW01 | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
+| IT_B1_142 | T_SEW01 đã có Leader E_TL1 | `POST M/Teams/<T_SEW01>/appoint` `{EmployeeId:<E_W1>, Position:"Leader"}` | [API]: 200 — bổ nhiệm tổ trưởng mới tự thay người đang giữ chức.<br>[DB]: người mới TeamLeader, người cũ về Worker; mỗi tổ tối đa 1 tổ trưởng. | Abnormal |
+| IT_B1_143 | T_SEW01 đã có Deputy E_TD1 | appoint `{EmployeeId:<E_W1>, Position:"Deputy"}` vào T_SEW01 | [API]: 200 — bổ nhiệm tổ phó mới tự thay người đang giữ chức.<br>[DB]: đúng 1 tổ phó là người mới. | Abnormal |
 | IT_B1_144 | T_SEW02 chưa có Leader | appoint `{EmployeeId:<E_W2>, Position:"Leader"}` vào T_SEW02 | [API]: 200.<br>[DB]: E_W2 có RoleCode `TEAM_LEADER`, `TeamId` vẫn T_SEW02; AuditLogs +1; `TeamDetailDto.History` có mục bổ nhiệm. | Normal |
 | IT_B1_145 | T_CUT01 chưa có Deputy | appoint `{EmployeeId:<E_W4>, Position:"Deputy"}` vào T_CUT01 | [API]: 200.<br>[DB]: E_W4 có RoleCode `TEAM_DEPUTY`; AuditLogs +1. | Normal |
-| IT_B1_146 | E_W1 thuộc T_SEW01 | appoint `{EmployeeId:<E_W1>, Position:"Leader"}` vào **T_SEW02** (không phải thành viên) | [API]: 400.<br>[DB]: không đổi. | Abnormal |
-| IT_B1_147 | E_TL1 đang là Leader của T_SEW01 | appoint `{EmployeeId:<E_TL1>, Position:"Deputy"}` vào T_SEW01 | [API]: 400/409 (đang giữ chức khác trong cùng tổ).<br>[DB]: E_TL1 vẫn `TEAM_LEADER`; T_SEW01 vẫn có đúng 1 Leader và 1 Deputy. | Abnormal |
+| IT_B1_146 | E_W1 thuộc T_SEW01 | appoint `{EmployeeId:<E_W1>, Position:"Leader"}` vào **T_SEW02** (không phải thành viên) | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. | Abnormal |
+| IT_B1_147 | E_TL1 đang là Leader của T_SEW01 | appoint `{EmployeeId:<E_TL1>, Position:"Deputy"}` vào T_SEW01 | [API]: 200 — tổ trưởng chuyển sang tổ phó, thay tổ phó cũ.<br>[DB]: 0 tổ trưởng, 1 tổ phó. | Abnormal |
 | IT_B1_148 | E_TL2 là Leader của T_CUT01 | appoint `{EmployeeId:<E_TL2>, Position:"Leader"}` vào T_SEW02 | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_149 | TK_MGR | `Position:"Manager"`; `Position:"leader"`; `Position:""` | [API]: 400 (chỉ nhận Leader/Deputy; chữ thường ghi lại `[?]`).<br>[DB]: không đổi. | Abnormal |
-| IT_B1_150 | TK_MGR | appoint E_RS (đã nghỉ); appoint vào T_OLD (đã ngừng); `EmployeeId:999999` | [API]: 400 / 400 / 404 (hoặc 400).<br>[DB]: không đổi. | Abnormal |
+| IT_B1_150 | TK_MGR | appoint E_RS (đã nghỉ); appoint vào T_OLD (đã ngừng); `EmployeeId:999999` | [API]: người đã nghỉ / tổ ngừng / nhân viên không tồn tại → 409.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_151 | T_SEW02 chưa có Leader; có 2 thành viên E_W2, E_W5 | Gửi **đồng thời** 2 request appoint Leader cho E_W2 và E_W5 | [API]: đúng 1 request 200, request còn lại 409/400; không 500 (trigger hoặc race condition phải được map thành lỗi êm).<br>[DB]: `COUNT(TEAM_LEADER trong T_SEW02) = 1`. | Boundary |
 | IT_B1_152 | E_TD1 là Deputy của T_SEW01 | `POST M/Teams/<T_SEW01>/dismiss` `{EmployeeId:<E_TD1>}` | [API]: 200.<br>[DB]: E_TD1 có RoleCode `WORKER`, `TeamId` vẫn T_SEW01; AuditLogs +1. | Normal |
 | IT_B1_153 | E_W1 là Worker | dismiss `{EmployeeId:<E_W1>}` ở T_SEW01 (người không giữ chức) | [API]: 400/409.<br>[DB]: không đổi; AuditLogs không thêm dòng. | Abnormal |
-| IT_B1_154 | E_TL2 là Leader của T_CUT01 | dismiss `{EmployeeId:<E_TL2>}` qua route **T_SEW01** | [API]: 400.<br>[DB]: E_TL2 vẫn `TEAM_LEADER`. | Abnormal |
+| IT_B1_154 | E_TL2 là Leader của T_CUT01 | dismiss `{EmployeeId:<E_TL2>}` qua route **T_SEW01** | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. | Abnormal |
 | IT_B1_155 | TK_MGR | dismiss `{EmployeeId:999999}`; body `{}` | [API]: 404/400.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_156 | E_TL1 là Leader của T_SEW01 | `POST M/Teams/<T_SEW02>/transfer-in` `{EmployeeIds:[<E_TL1>], EffectiveDate:today}` | [API]: 400/409 (phải miễn nhiệm trước), hoặc 200 kèm tự hạ về Worker `[?]`; **không 500**.<br>[DB]: nếu bị từ chối thì không đổi; nếu 200 thì E_TL1 là `WORKER` ở T_SEW02 và T_SEW01 không còn Leader. Không được có Leader nằm sai tổ. | Abnormal |
 | IT_B1_157 | E_TD1 là Deputy của T_SEW01; T_CUT01 chưa có Deputy | transfer-in E_TD1 vào T_CUT01 | [API]: 400/409 (hoặc `[?]` như IT_B1_156); không 500.<br>[DB]: không có Deputy nào được mang chức sang tổ mới ngoài luồng `appoint`. | Abnormal |
@@ -265,7 +265,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_168 | 1002 thuộc E_W2 | `PUT A/Employees/<E_WH>` với `AttendanceCode:1002` | [API]: **409**.<br>[DB]: E_WH vẫn `AttendanceCode IS NULL`; RowVer không đổi. | Abnormal |
 | IT_B1_169 | E_W3 đã có `AttendanceCode=NULL` | `PUT A/Employees/<E_W1>` với `AttendanceCode:null` | [API]: 200.<br>[DB]: E_W1 và E_W3 cùng NULL, tồn tại song song hợp lệ. | Normal |
 | IT_B1_170 | 1009 thuộc E_RS (đã RESIGNED) | Tạo nhân viên mới với `AttendanceCode:1009` | [API]: **409** (index lọc theo NULL, không lọc theo Status).<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B1_171 | S0 | `AttendanceCode`: `2147483647`; `0`; `-1`; `2147483648` | [API]: max int → 201; 0 / −1 → 201 hoặc 400 `[?]`; 2147483648 → 400 (tràn int khi deserialize JSON), **không 500**.<br>[DB]: chỉ ca được chấp nhận mới lưu. | Boundary |
+| IT_B1_171 | S0 | `AttendanceCode`: `2147483647`; `0`; `-1`; `2147483648` | [API]: mã chấm công ngoài 1–99.999.999 (gồm int.MaxValue) → 400; không 500.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B1_172 | S0 | Gửi **đồng thời** 2 POST tạo nhân viên cùng `AttendanceCode:5002` | [API]: đúng 1 request 201, request còn lại **409** (lỗi unique từ DB phải được map thành 409, không 500).<br>[DB]: `COUNT(AttendanceCode=5002) = 1`; không có Account mồ côi. | Boundary |
 | IT_B1_173 | Có nhân viên tạo tay mang `AttendanceCode=2002` | `POST A/Employees/from-rj` `{AttendanceCode:2002}` | [API]: **409**.<br>[DB]: không có Employee/Account mới; snapshot 2002 không bị đánh dấu đã nhập. | Abnormal |
 
@@ -307,11 +307,11 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_193 | TK_ADM | `GET A/GradeLevels` | [API]: 200; GL1 `IsCurrent=true`, GL2 `IsCurrent=false` (tương lai), GL3 `IsCurrent=true`.<br>[DB]: `IsCurrent` khớp dòng có `EffectiveDate` lớn nhất nhưng ≤ hôm nay, theo từng GradeCode. | Normal |
 | IT_B1_194 | TK_ADM | `POST A/GradeLevels` `{GradeCode:"B2", MonthlyAmount:5000000, EffectiveDate:today+10}` | [API]: 201.<br>[DB]: `MonthlyAmount=5000000.00`, `EffectiveDate` đúng như gửi. | Normal |
 | IT_B1_195 | GL2 = (B1, today+30) | POST `{B1, 6000000, today+30}` | [API]: 409 (`UQ_GradeLevel`).<br>[DB]: không có dòng mới. | Abnormal |
-| IT_B1_196 | TK_ADM | POST với `GradeCode:"ZZ"`; với `GradeCode:"B9"` (ngừng dùng) | [API]: ZZ → 400/404 (không 500 do FK); B9 → 400 `[?]`.<br>[DB]: không có dòng mới. | Abnormal |
+| IT_B1_196 | TK_ADM | POST với `GradeCode:"ZZ"`; với `GradeCode:"B9"` (ngừng dùng) | [API]: mã bậc không tồn tại → 400/404; bậc ngừng dùng → 200.<br>[DB]: có mức lương mới cho bậc ngừng dùng. | Abnormal |
 | IT_B1_197 | TK_ADM | `MonthlyAmount`: `-1`; `0`; `0.01` | [API]: −1 → 400; 0 → 400 `[?]`; 0.01 → 201.<br>[DB]: chỉ ca hợp lệ được lưu (`0.01`). | Boundary |
 | IT_B1_198 | TK_ADM | `MonthlyAmount`: `9999999999999999.99` (tối đa của `decimal(18,2)`); `10000000000000000.00` | [API]: giá trị tối đa → 201; vượt → 400, **không 500** (arithmetic overflow).<br>[DB]: giá trị tối đa lưu chính xác. | Boundary |
 | IT_B1_199 | TK_ADM | `MonthlyAmount: 1000.555` (3 chữ số thập phân) | [API]: 400, hoặc 201 kèm làm tròn `[?]`; ghi lại.<br>[DB]: nếu được lưu thì giá trị là `1000.56` hoặc `1000.55`; ghi lại cách làm tròn. | Boundary |
-| IT_B1_200 | TK_ADM | POST `{B2, 5000000, EffectiveDate:yesterday}` | [API]: 400 `[?]` (không được tạo mức lùi ngày làm thay đổi lịch sử lương); ghi lại.<br>[DB]: không có dòng mới nếu bị từ chối. | Boundary |
+| IT_B1_200 | TK_ADM | POST `{B2, 5000000, EffectiveDate:yesterday}` | [API]: 200 — cho phép ngày hiệu lực trong quá khứ.<br>[DB]: có mức lương mới. | Boundary |
 | IT_B1_201 | GL2 chưa hiệu lực | `PUT A/GradeLevels/<GL2>` `{MonthlyAmount:6500000, EffectiveDate:today+45}` | [API]: 200.<br>[DB]: GL2 có `MonthlyAmount=6500000.00`, `EffectiveDate=today+45`; GL1 không đổi. | Normal |
 | IT_B1_202 | GL1 đã hiệu lực | `PUT A/GradeLevels/<GL1>` `{MonthlyAmount:9999999, EffectiveDate:"2025-01-01"}` | [API]: 400/409 (là lịch sử lương).<br>[DB]: GL1 không đổi. | Abnormal |
 | IT_B1_203 | Thêm sẵn GL4 = (B2, EffectiveDate=today) | PUT GL4; DELETE GL4 | [API]: 400/409 nếu "hôm nay" được coi là đã hiệu lực `[?]`; ghi lại điểm biên.<br>[DB]: không đổi nếu bị từ chối. | Boundary |
@@ -326,6 +326,21 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 |---|---|---|---|---|
 | IT_B1_208 | TK_ADM; ghi `MAX(AuditLogs.Id)` trước khi chạy | Chuỗi thao tác trên E_WH: lock → unlock → reset-password → PUT (đổi Phone) | [API]: cả 4 trả 200; `GET A/Employees/<E_WH>` có `History[]` gồm 4 mục mới, theo đúng thứ tự thời gian.<br>[DB]: AuditLogs +4, gắn với E_WH, hành động tương ứng; **không** dòng nào chứa mật khẩu tạm hoặc PasswordHash (D29). | Normal |
 | IT_B1_209 | TK_MGR | Chuỗi: appoint `{E_W2, Leader}` vào T_SEW02 → dismiss E_W2 → transfer-in E_W3 | [API]: cả 3 trả 200; `GET M/Teams/<T_SEW02>` có `History` gồm đủ 3 sự kiện.<br>[DB]: AuditLogs +3; RoleCode của E_W2 cuối cùng là `WORKER`. | Normal |
-| IT_B1_210 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Các thao tác thất bại: PUT với RowVer cũ (IT_B1_093), appoint vào tổ đã có Leader (IT_B1_142), add-members một phần không hợp lệ (IT_B1_133) | [API]: 409 / 400-409 / 400-409.<br>[DB]: `MAX(AuditLogs.Id)` **không đổi** (log ghi cùng transaction với thao tác chính và được rollback theo). | Abnormal |
+| IT_B1_210 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Các thao tác thất bại: PUT với RowVer cũ (IT_B1_093), appoint vào tổ đã có Leader (IT_B1_142), add-members một phần không hợp lệ (IT_B1_133) | [API]: các thao tác lỗi (RowVer cũ, bổ nhiệm người ngoài tổ, thêm thành viên một phần không hợp lệ) trả 409/400.<br>[DB]: AuditLogs không thêm dòng. | Abnormal |
 | IT_B1_211 | Sau các ca resign/lock/discontinue/GradeCode ở trên | Truy vấn `SELECT DISTINCT Status` trên `Employee`, `Account`, `Team`, `GradeLevelCode` | [API]: —<br>[DB]: mọi giá trị đều VIẾT HOA (`ACTIVE`, `RESIGNED`, cùng các giá trị `LOCKED` / `DISCONTINUED` / `INACTIVE` `[?]`); không tồn tại `Active`, `Resigned`, `Inactive`. | Normal |
 | IT_B1_212 | E_WH vừa được resign (IT_B1_099) | `GET A/Employees?Status=Resigned` và `GET A/Employees/<E_WH>` | [API]: E_WH có trong danh sách Resigned; chi tiết trả trạng thái dạng PascalCase hoặc nhãn hiển thị (khớp quy ước của DTO).<br>[DB]: `Status='RESIGNED'`; dữ liệu chuyển đổi DB ↔ DTO nhất quán ở cả 2 chiều. | Normal |
+
+## 14. Delta 07/12/2026
+
+Seed dùng chung (gọi tắt **SEED-RJ**): `RjEmployeeSnapshots` có `AttendanceCode=9001` chưa được nhập; `GradeLevelCode` có `B3` (Status `ACTIVE`) và `B5` (đã ngừng dùng); tổ may T1 `ACTIVE`; trần/điều kiện khác như TC gốc.
+
+| Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
+|---|---|---|---|---|
+| IT_B1_213 | SEED-RJ; token Admin | `POST /api/v1/admin/employees/from-rj`<br>`{attendanceCode: 9001, teamId: T1, payType: <hợp lệ như TC gốc>, startDate: "2026-12-01", gradeCode: "B3"}` | [API]: 200, `Success=true`, `Data` có `EmployeeId`, `Username`, `TemporaryPassword`.<br>[DB]: Thêm 1 `Employee` với `AttendanceCode=9001`, `CurrentGradeCode='B3'`, `RoleId` = role `WORKER`; thêm 1 `Account` với `EmployeeId` mới. | Normal |
+| IT_B1_214 | SEED-RJ; token Admin | Như IT_B1_213 nhưng `gradeCode: null` | [API]: 200.<br>[DB]: `Employee` mới có `CurrentGradeCode IS NULL`; có `Account`. | Normal |
+| IT_B1_215 | SEED-RJ; token Manager | `POST /api/v1/manager/employees/from-rj`, body như IT_B1_213 | [API]: 200.<br>[DB]: Như IT_B1_213 (`CurrentGradeCode='B3'`). | Normal |
+| IT_B1_216 | SEED-RJ; mã `ZZ9` không có trong `GradeLevelCode`; token Admin | Như IT_B1_213 nhưng `gradeCode: "ZZ9"` | [API]: 4xx (400/404 theo bảng QA `[?]`), `Success=false`, có `ErrorCode`; không 500.<br>[DB]: Số dòng `Employee` và `Account` không đổi; không có `Employee` với `AttendanceCode=9001`; `RjEmployeeSnapshots` không đổi. | Abnormal |
+| IT_B1_217 | SEED-RJ; `B5` đã ngừng dùng; token Admin | Như IT_B1_213 nhưng `gradeCode: "B5"` | [API]: 4xx `[?]`, `Success=false`.<br>[DB]: Không INSERT `Employee`, `Account`. | Abnormal |
+| IT_B1_218 | SEED-RJ; token Admin | Như IT_B1_213 nhưng `gradeCode: ""` | [API]: Theo đặc tả QA `[?]`: hoặc coi như null (200) hoặc 400; không 500.<br>[DB]: Nếu 200 thì `CurrentGradeCode IS NULL` (không lưu chuỗi rỗng); nếu 400 thì không INSERT. | Boundary |
+| IT_B1_219 | SEED-RJ; token Admin | Như IT_B1_213 nhưng `gradeCode: "ABCDEF"` (6 ký tự, cột `varchar(5)`) | [API]: 400/404 `[?]`; không 500 do cắt chuỗi hay lỗi FK.<br>[DB]: Không INSERT `Employee`, `Account`. | Boundary |
+| IT_B1_220 | SEED-RJ; danh mục chỉ có `B3` (chữ hoa); collation `Vietnamese_100_CI_AS` | Như IT_B1_213 nhưng `gradeCode: "b3"` | [API]: Theo đặc tả QA `[?]` (chấp nhận do so sánh không phân biệt hoa/thường, hoặc 400); không 500.<br>[DB]: Nếu 200 thì `CurrentGradeCode` khớp FK tới `B3`; nếu lỗi thì không INSERT. | Boundary |

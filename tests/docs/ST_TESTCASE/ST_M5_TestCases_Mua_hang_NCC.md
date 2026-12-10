@@ -1,5 +1,7 @@
 tests/docs/ST_M5_TestCases_Mua_hang_NCC.md
 
+> Sau bảo vệ lần 1: Khi form còn lỗi, nút Lưu/Xác nhận bị mờ (disabled) và lỗi hiện dưới ô: tính là đạt kỳ vọng "bị chặn".
+
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 | :--- | :--- | :--- | :--- | :--- |
 | ST_M5_001 | Admin đăng nhập | `/suppliers` → "Thêm nhà cung cấp" → Tên, SĐT, Email, Địa chỉ, Loại NVL, Ghi chú → Lưu → F5; Manager mở "Chọn NCC và đặt hàng" | [UI]: Toast lưu; NCC có trong bảng sau F5; Manager thấy NCC trong Select Nhà cung cấp<br>[System/Persist]: `POST /admin/suppliers`; `GET /manager/suppliers` có NCC | Normal |
@@ -11,12 +13,12 @@ tests/docs/ST_M5_TestCases_Mua_hang_NCC.md
 | ST_M5_007 | Đơn mua chưa thanh toán | Manager "Hủy đơn mua" → Lý do → xác nhận → F5 | [UI]: Trạng thái "Đã hủy"; các nút thao tác biến mất<br>[System/Persist]: Accountant không còn thấy đơn trong hàng chờ | Normal |
 | ST_M5_008 | Đơn "Đã đặt hàng" giá trị 10.000.000 | Accountant "Xác nhận thanh toán": Ngày, Hình thức, Số tiền 4.000.000, ảnh chứng từ → xác nhận → F5; Manager xem đơn | [UI]: Trạng thái "Thanh toán một phần"; cột Đã thanh toán 4.000.000 ở cả Accountant và Manager<br>[System/Persist]: `POST …/confirm`; lần thanh toán có trong lịch sử | Normal |
 | ST_M5_009 | Đơn đã trả 4.000.000/10.000.000 | Thanh toán 6.000.000 | [UI]: Trạng thái "Đã thanh toán"; không còn nút Xác nhận thanh toán<br>[System/Persist]: Tổng đã thanh toán = giá trị đơn | Normal |
-| ST_M5_010 | Còn phải thanh toán 6.000.000 | Số tiền 0; 0,01; 6.000.000; 6.000.000,01; bỏ trống Ngày/Hình thức | [UI]: 0,01 và 6.000.000 hợp lệ; 0 và vượt báo lỗi; thiếu trường báo required<br>[System/Persist]: Không gửi API khi lỗi | Boundary |
+| ST_M5_010 | Còn phải thanh toán 6.000.000 | Số tiền 0; 0,01 (ô VND nguyên: thành 1); 6.000.000; 6.000.000,01; bỏ trống Ngày/Hình thức | [UI]: 1 (nhỏ nhất, VND nguyên) và 6.000.000 hợp lệ; 0 và vượt báo lỗi; thiếu trường báo required<br>[System/Persist]: Không gửi API khi lỗi | Boundary |
 | ST_M5_011 | Modal thanh toán | Ảnh chứng từ: 5 ảnh; 6 ảnh; file `.exe` đổi đuôi `.jpg`; ảnh 25MB; Ghi chú 500/501 | [UI]: 5 ảnh hợp lệ; ảnh thứ 6 bị chặn; file giả/quá lớn → lỗi BE rõ ràng; ghi chú 501 bị chặn<br>[System/Persist]: Chỉ ảnh hợp lệ được lưu và xem lại được | Boundary |
 | ST_M5_012 | NCC giao thiếu, đóng thiếu | Nhập "Tổng giá trị thực tế" = tổng đơn; > tổng đơn; bỏ trống | [UI]: Bằng tổng hợp lệ; lớn hơn báo lỗi; trống báo required<br>[System/Persist]: Giá trị thực tế lưu, công nợ tính theo giá trị thực tế | Boundary |
 | ST_M5_013 | Đơn đã trả 4.000.000 | "Nhập giá trị thực tế": 3.999.999; 4.000.000; bỏ trống Lý do | [UI]: Nhỏ hơn đã thanh toán báo lỗi; bằng hợp lệ; thiếu lý do báo required<br>[System/Persist]: Trạng thái tính lại đúng sau F5 | Boundary |
 | ST_M5_014 | Đơn chờ Kế toán | Accountant "Trả lại Quản đốc" + Lý do → Manager mở đơn → "Sửa đơn giá và gửi lại" → Accountant F5 | [UI]: Đơn rời hàng chờ Kế toán; Manager thấy "Lý do Kế toán trả lại"; sau gửi lại đơn quay về Kế toán với giá mới<br>[System/Persist]: `POST …/return`, `…/reprice` đúng thứ tự | Normal |
-| ST_M5_015 | Modal sửa giá gửi lại | Đơn giá 0,01; 0; Ghi chú 1001 ký tự | [UI]: 0,01 hợp lệ; 0 báo lỗi; ghi chú 1001 bị chặn<br>[System/Persist]: Chỉ cột giá thay đổi, SL/NCC giữ nguyên | Boundary |
+| ST_M5_015 | Modal sửa giá gửi lại | Đơn giá 0,01 (ô VND nguyên: thành 1); 0; Ghi chú 1001 ký tự | [UI]: 1 (nhỏ nhất, VND nguyên) hợp lệ; 0 báo lỗi; ghi chú 1001 bị chặn<br>[System/Persist]: Chỉ cột giá thay đổi, SL/NCC giữ nguyên | Boundary |
 | ST_M5_016 | Có lần thanh toán ghi hôm nay và 1 lần ghi > 24 giờ trước | "Sửa lần thanh toán" lần mới: đổi số tiền + Lý do sửa → lưu; thử với lần cũ; Lý do chỉ khoảng trắng | [UI]: Lần mới lưu, hiển thị "Đã sửa"; lần cũ → lỗi BE rõ ràng (hết cửa sổ sửa); lý do trắng báo required<br>[System/Persist]: Lần cũ không đổi; lịch sử sửa giữ sau F5 | Abnormal |
 | ST_M5_017 | Còn phải thanh toán 6.000.000, mở modal ở 2 tab Kế toán | Tab 1 thanh toán 6.000.000; Tab 2 thanh toán 6.000.000 | [UI]: Tab 2 hiện lỗi BE rõ ràng (vượt còn phải trả), không treo<br>[System/Persist]: Tổng đã thanh toán không vượt giá trị đơn | Abnormal |
 | ST_M5_018 | Admin đăng nhập | `/purchase-orders` → mở đơn chưa đặt → thử "Chọn NCC và đặt hàng" | [UI]: Ghi nhận Admin chỉ xem hay được thao tác; nếu BE chặn phải hiện lỗi rõ ràng, không trắng trang<br>[System/Persist]: Quyền thực tế khớp tài liệu nghiệp vụ | Abnormal |

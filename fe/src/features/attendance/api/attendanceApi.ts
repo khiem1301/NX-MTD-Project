@@ -36,6 +36,10 @@ const toParams = (filter: TimesheetFilter): Record<string, string | number | boo
   if (filter.employeeId !== undefined) params.employeeId = filter.employeeId;
   if (filter.onlyMissingPunch) params.onlyMissingPunch = true;
   if (filter.keyword) params.keyword = filter.keyword;
+  if (filter.sortBy) {
+    params.sortBy = filter.sortBy;
+    if (filter.sortDir) params.sortDir = filter.sortDir;
+  }
   return params;
 };
 

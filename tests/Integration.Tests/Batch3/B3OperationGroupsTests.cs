@@ -189,7 +189,7 @@ public sealed class B3OperationGroupsTests(ITestOutputHelper output) : B3TestBas
         var before = await Snap();
         var r = await SetGroup(Pr1, [P.Op1.OperationId, P.Op9.OperationId], P.Og2.OperationGroupId);
 
-        Failed(r, 400, 404);
+        Failed(r, 409);
         (await GroupOf(P.Op1.OperationId)).Should().Be(P.Og1.OperationGroupId);
         (await GroupOf(P.Op9.OperationId)).Should().BeNull();
         await AssertSame(before);
@@ -208,7 +208,8 @@ public sealed class B3OperationGroupsTests(ITestOutputHelper output) : B3TestBas
 
         var dup = await SetGroup(Pr1, [P.Op1.OperationId, P.Op1.OperationId], P.Og2.OperationGroupId);
 
-        dup.Code.Should().Be(200, dup.ToString());
-        (await GroupOf(P.Op1.OperationId)).Should().Be(P.Og2.OperationGroupId);
+        // Chốt Spec: chọn trùng công đoạn bị từ chối.
+        dup.Code.Should().Be(400, dup.ToString());
+        await AssertSame(before);
     }
 }

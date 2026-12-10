@@ -1,0 +1,3 @@
+0 dòng: thiếu toast warning 'Nhập số đếm hoặc ghi chú cho ít nhất một dòng trước khi gửi.'
+đếm lệch để trống lý do: thiếu 'Đếm lệch số sổ, vui lòng ghi lý do.' + Lưu disabled
+không có phản hồi khi >1.000 dòng (không nhập được 1.001 dòng trên giao diện: server không có đủ 1.001 mặt hàng ST_AUTO_)

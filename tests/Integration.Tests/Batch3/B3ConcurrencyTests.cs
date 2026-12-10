@@ -185,20 +185,31 @@ public sealed class B3ConcurrencyTests(ITestOutputHelper output) : B3ConcurrentT
         });
     }
 
+    /// <summary>Giá tổng được chia cả cho công đoạn ngoài file nên công đoạn seed của PR1 cũng cần bậc và TGCT.</summary>
+    private async Task TimePr1OpsAsync()
+    {
+        await using var db = NewDb();
+        // Bảng giá đang chờ duyệt chặn đặt giá mới (PRODUCT_RATE_PENDING) nên gỡ đơn giá chờ duyệt của seed.
+        await db.PieceRates.Where(r => r.Status == "PENDING_APPROVAL" && db.Operations.Any(o => o.OperationId == r.OperationId && o.ProductId == B.Pr1.ProductId)).ExecuteDeleteAsync();
+        await db.Operations.Where(o => o.ProductId == B.Pr1.ProductId)
+            .ExecuteUpdateAsync(u => u.SetProperty(o => o.SkillLevel, (byte?)2).SetProperty(o => o.StandardTimeSec, 30m));
+    }
+
     [Fact]
     public async Task IT_B3_114_Two_Concurrent_Operation_Imports_Never_Duplicate()
     {
+        await TimePr1OpsAsync();
         var token = await TkAcc();
         await Loop(async i =>
         {
             var rows = Enumerable.Range(0, 3).Select(k => (object)new
             {
-                RowNumber = k + 1, Stt = 100 + (i * 3) + k, Name = $"May {i}-{k}", SkillLevel = (int?)null, StandardTimeSec = (decimal?)null,
+                RowNumber = k + 1, Stt = 100 + (i * 3) + k, Name = $"May {i}-{k}", SkillLevel = (int?)2, StandardTimeSec = (decimal?)30m,
                 Equipment = (string?)null, Rate = (decimal?)1000m + k, ParseError = (string?)null, GroupName = (string?)"Nhóm May",
                 ComponentNames = new[] { "Túi" }, IsFinal = false,
             }).ToArray();
-            var sheet = new { SheetName = "May", ProductText = (string?)null, HasRateColumn = true, Rows = rows, HasGroupColumn = true, HasComponentColumn = true };
-            var url = AC + $"operations/import-data?productId={B.Pr1.ProductId}&effectiveDate=2027-01-01&submitRates=false";
+            var sheet = new { SheetName = "May", ProductText = (string?)null, Rows = rows, HasGroupColumn = true, HasComponentColumn = true };
+            var url = AC + $"operations/import-data?productId={B.Pr1.ProductId}&effectiveDate=2027-01-01&totalPrice=3000&submitRates=false";
             var results = await RaceAsync(() => PostAsync(url, token, sheet), () => PostAsync(url, token, sheet));
 
             AssertRaceNoServerError(results);
@@ -215,18 +226,19 @@ public sealed class B3ConcurrencyTests(ITestOutputHelper output) : B3ConcurrentT
     [Fact]
     public async Task IT_B3_115_Fault_On_PieceRate_Insert_Rolls_Back_Import()
     {
+        await TimePr1OpsAsync();
         var token = await TkAcc();
         var before = await CountsAsync();
         var rows = new[] { 10, 11, 12 }.Select(stt => (object)new
         {
-            RowNumber = stt, Stt = stt, Name = $"May túi {stt}", SkillLevel = (int?)null, StandardTimeSec = (decimal?)null, Equipment = (string?)null,
+            RowNumber = stt, Stt = stt, Name = $"May túi {stt}", SkillLevel = (int?)2, StandardTimeSec = (decimal?)30m, Equipment = (string?)null,
             Rate = (decimal?)1000m, ParseError = (string?)null, GroupName = (string?)"Nhóm May", ComponentNames = new[] { "Túi" }, IsFinal = false,
         }).ToArray();
-        var sheet = new { SheetName = "May", ProductText = (string?)null, HasRateColumn = true, Rows = rows, HasGroupColumn = true, HasComponentColumn = true };
+        var sheet = new { SheetName = "May", ProductText = (string?)null, Rows = rows, HasGroupColumn = true, HasComponentColumn = true };
 
         Api r = null!;
         await WithFaultTriggerAsync("PieceRate", async () =>
-            r = await PostAsync(AC + $"operations/import-data?productId={B.Pr1.ProductId}&effectiveDate=2027-01-01&submitRates=false", token, sheet));
+            r = await PostAsync(AC + $"operations/import-data?productId={B.Pr1.ProductId}&effectiveDate=2027-01-01&totalPrice=3000&submitRates=false", token, sheet));
 
         Out.WriteLine($"[?] fault-injection → {r.Code}");
         r.Code.Should().BeGreaterThanOrEqualTo(400, r.ToString());
@@ -253,93 +265,12 @@ public sealed class B3ConcurrencyTests(ITestOutputHelper output) : B3ConcurrentT
         });
     }
 
-    [Fact]
-    public async Task IT_B3_139_Two_Concurrent_Rates_On_Same_Date_Only_One_Wins()
-    {
-        var token = await TkAcc();
-        await Loop(async i =>
-        {
-            var date = new DateOnly(2027, 4, 1).AddDays(i);
-            var results = await RaceAsync(
-                () => PostAsync(AC + "piece-rates", token, Rate(P.Op2.OperationId, 2100m, date)),
-                () => PostAsync(AC + "piece-rates", token, Rate(P.Op2.OperationId, 2200m, date)));
-
-            AssertRaceNoServerError(results);
-            results.Count(IsSuccess).Should().Be(1, Summary(results));
-            results.Count(r => r.Code == 409).Should().Be(1, Summary(results));
-            await using var db = NewDb();
-            (await db.PieceRates.AsNoTracking().CountAsync(r => r.OperationId == P.Op2.OperationId && r.EffectiveDate == date)).Should().Be(1);
-        });
-    }
-
-    [Fact]
-    public async Task IT_B3_161_Concurrent_Approve_And_Reject_Have_One_Winner()
-    {
-        var admin = await TkAdm();
-        await Loop(async i =>
-        {
-            var id = await PendingRateAsync(i);
-            var results = await RaceAsync(
-                () => PostAsync(A + $"piece-rates/{id}/approve", admin, new { Note = "A" }),
-                () => PostAsync(A + $"piece-rates/{id}/reject", admin, new { Reason = "R" }));
-
-            AssertRaceNoServerError(results);
-            results.Count(IsSuccess).Should().Be(1, Summary(results));
-            results.Count(r => r.Code is 400 or 409).Should().Be(1, Summary(results));
-            var row = await RateAsync(id);
-            if (row.Status == "APPROVED") (row.DecisionNote, row.ApprovedAt != null).Should().Be(("A", true));
-            else (row.Status, row.DecisionNote, row.ApprovedAt).Should().Be(("REJECTED", "R", (DateTime?)null));
-        });
-    }
-
-    [Fact]
-    public async Task IT_B3_162_Two_Concurrent_Approves_Write_Approval_Once()
-    {
-        var admin = await TkAdm();
-        await Loop(async i =>
-        {
-            var id = await PendingRateAsync(i);
-            var results = await RaceAsync(
-                () => PostAsync(A + $"piece-rates/{id}/approve", admin, new { Note = "A1" }),
-                () => PostAsync(A + $"piece-rates/{id}/approve", admin, new { Note = "A2" }));
-
-            AssertRaceNoServerError(results);
-            results.Should().OnlyContain(r => r.Code == 200 || r.Code == 409 || r.Code == 400, Summary(results));
-            results.Count(IsSuccess).Should().BeGreaterThanOrEqualTo(1);
-            var row = await RateAsync(id);
-            row.Status.Should().Be("APPROVED");
-            row.ApprovedAt.Should().NotBeNull();
-            row.DecisionNote.Should().BeOneOf("A1", "A2");
-        });
-    }
-
-    [Fact]
-    public async Task IT_B3_163_Concurrent_Update_And_Submit_Never_Leave_Inconsistent_State()
-    {
-        var token = await TkAcc();
-        await Loop(async i =>
-        {
-            var id = await PendingRateAsync(i, submit: false);
-            var date = new DateOnly(2028, 1, 1).AddDays(i);
-            var results = await RaceAsync(
-                () => PutAsync(AC + $"piece-rates/{id}", token, Rate(P.Op2.OperationId, 1777m, date)),
-                () => PostAsync(AC + $"piece-rates/{id}/submit", token));
-
-            AssertRaceNoServerError(results);
-            results.Should().OnlyContain(r => r.Code == 200 || r.Code == 400 || r.Code == 409, Summary(results));
-            var row = await RateAsync(id);
-            row.Status.Should().BeOneOf("DRAFT", "PENDING_APPROVAL");
-            (row.Status == "PENDING_APPROVAL").Should().Be(row.SubmittedAt != null);
-        });
-    }
-
     // ---------------------------------------------------------------- 171
 
     [Fact]
     public async Task IT_B3_171_Triggers_Hold_Over_Ten_Rounds()
     {
         var admin = await TkAdm();
-        var acc = await TkAcc();
         var approved = await RateAsync(P.PrA1.PieceRateId);
         var import = A + $"products/{B.Pr1.ProductId}/import-data?orderId={B.Od1.OrderId}&parts=markers";
 
@@ -353,10 +284,6 @@ public sealed class B3ConcurrencyTests(ITestOutputHelper output) : B3ConcurrentT
         {
             Quiet(await PostAsync(import, admin, OMarkerWidth("W171", 3.51m)));
             Quiet(await PostAsync(import, admin, OMarkerRatio("R171", "XXL")));
-            Quiet(await PutAsync(AC + $"piece-rates/{P.PrA1.PieceRateId}", acc, Rate(P.Op1.OperationId, 9999m, new DateOnly(2026, 1, 1))));
-            Quiet(await RaceAsync(
-                () => PostAsync(A + $"piece-rates/{P.PrP1.PieceRateId}/approve", admin, new { Note = "A" }),
-                () => PostAsync(A + $"piece-rates/{P.PrP1.PieceRateId}/reject", admin, new { Reason = "R" })));
         }, rounds: 10);
 
         await using var db = NewDb();

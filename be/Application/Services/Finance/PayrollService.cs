@@ -41,8 +41,9 @@ public sealed class PayrollService : IPayrollService
     /// vẫn qua <paramref name="repo"/> — cùng DbContext theo scope.</param>
     public PayrollService(IPayrollRepository repo, IExcelPayrollParser excelParser, IPayrollExcelWriter excelWriter,
         IPayrollFileStore fileStore, IAuditLogService audit, IUnitOfWork uow, IClock clock, INotificationService notifier,
-        ILogger<PayrollService> logger)
+        ILogger<PayrollService> logger, IAppLock locks)
     {
+        _locks = locks;
         _repo = repo;
         _excelParser = excelParser;
         _excelWriter = excelWriter;
@@ -53,6 +54,8 @@ public sealed class PayrollService : IPayrollService
         _notifier = notifier;
         _logger = logger;
     }
+
+    private readonly IAppLock _locks;
 
     // ---------- Kế toán: xuất dữ liệu tính lương (UC31) ----------
 
@@ -251,8 +254,13 @@ public sealed class PayrollService : IPayrollService
         return Result<PayrollDetailDto>.Success(ToDetailDto(payroll, file, reasons.GetValueOrDefault(payroll.PayrollId)));
     }
 
-    public async Task<Result> ApproveAsync(int payrollId, CancellationToken ct)
+    public Task<Result> ApproveAsync(int payrollId, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => ApproveLockedAsync(payrollId, ct));
+
+    private async Task<Result> ApproveLockedAsync(int payrollId, CancellationToken ct)
     {
+        // Hai lần bấm duyệt cùng lúc phải xếp hàng: lần sau thấy bảng lương đã duyệt, không ghi AuditLog lần hai.
+        await _locks.AcquireAsync($"payroll:{payrollId}", ct);
         var payroll = await _repo.FindPayrollByIdAsync(payrollId, includePayslips: true, ct);
         if (payroll is null)
             return Result.Failure(ErrorCodes.PayrollNotFound, Messages.PayrollNotFound, ResultKind.NotFound);
@@ -502,8 +510,18 @@ public sealed class PayrollService : IPayrollService
             return new ParsedImport(Result<PayrollImportResultDto>.Failure(errorCode!, errorMessage!, ResultKind.Validation), content, []);
         if (rawRows!.Count == 0)
             return new ParsedImport(Result<PayrollImportResultDto>.Failure(ErrorCodes.PayrollExcelEmpty, Messages.PayrollExcelEmpty), content, []);
+        if (rawRows.Any(ExceedsColumn))
+            return new ParsedImport(Result<PayrollImportResultDto>.Failure(ErrorCodes.PayrollExcelInvalid, Messages.ValueOutOfRange,
+                ResultKind.Validation), content, []);
         return new ParsedImport(null, content, rawRows);
     }
+
+    /// <summary>Số tiền vượt DECIMAL(18,2) hoặc tên khoản dài hơn PayslipItem.ItemName: file hỏng, không nhập dòng nào.</summary>
+    private static bool ExceedsColumn(PayrollExcelRowDto row) =>
+        row.NetPay is { } net && Math.Abs(net) > NumericLimits.MaxMoney
+        || row.Items.Any(i => i.Name.Length > MaxItemNameLength || Math.Abs(i.Amount) > NumericLimits.MaxMoney);
+
+    private const int MaxItemNameLength = 100;
 
     /// <summary>Kỳ chưa khóa (MSG21) và bảng lương của kỳ (nếu có) đang Nháp / Từ chối thì mới nhập được.</summary>
     private async Task<ImportTarget> FindImportTargetAsync(string periodMonth, CancellationToken ct)

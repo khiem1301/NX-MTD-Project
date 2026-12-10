@@ -70,7 +70,8 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
     [InlineData("IT_B4_133", "0", "400")]
     [InlineData("IT_B4_133", "-1", "400")]
     [InlineData("IT_B4_133", "0.001", "201")]
-    [InlineData("IT_B4_133", "999999999999999.999", "201")]
+    [InlineData("IT_B4_133", "100000000", "201")]
+    [InlineData("IT_B4_133", "999999999999999.999", "400")]
     [InlineData("IT_B4_133", "1000000000000000.000", "400")]
     [InlineData("IT_B4_133", "1.0005", "400|201")]
     public async Task RequiredQty_Boundaries(string caseId, string required, string expected)
@@ -109,9 +110,9 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
         var missing = await MissingIdAsync();
 
         Rejected(await Create(D.Od1.OrderId, missing, 10m, 0m), 404, 400);
-        Rejected(await Create(D.Od1.OrderId, B.Ma4.MaterialId, 10m, 0m), 400);
+        Rejected(await Create(D.Od1.OrderId, B.Ma4.MaterialId, 10m, 0m), 409);
         Rejected(await Create(missing, B.Ma1.MaterialId, 10m, 0m), 404, 400);
-        Rejected(await Create(D.Od3.OrderId, B.Ma1.MaterialId, 10m, 0m), 400);
+        Rejected(await Create(D.Od3.OrderId, B.Ma1.MaterialId, 10m, 0m), 409);
 
         await Same(before);
     }
@@ -281,6 +282,7 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
 
         var om1 = all.Items().Single(i => B1Json.Int(i, "orderMaterialId") == D.Om1.OrderMaterialId);
         B1Json.Dec(om1, "receivedQty").Should().Be(50m, "khớp MaterialReceiptLine đã xác nhận");
+        B1Json.Dec(om1, "usedQty").Should().Be(0m, "chưa cắt / chưa xuất");
         await Same(before);
     }
 
@@ -292,6 +294,7 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
     [Fact]
     public async Task IT_B4_148_Save_Customer_Delivery_Schedule()
     {
+        await Db.CustomerOrders.Where(o => o.OrderId == D.Od1.OrderId).ExecuteUpdateAsync(u => u.SetProperty(o => o.DueDate, Today.AddDays(60))); // seed: hạn đơn sau các ngày giao
         var d1 = Today.AddDays(10); var d2 = Today.AddDays(20);
 
         var r = await SaveDelivery(D.Od1.OrderId, 2, [d1, d2]);
@@ -311,6 +314,7 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
     [Fact]
     public async Task IT_B4_149_Saving_Again_Replaces_Old_Dates()
     {
+        await Db.CustomerOrders.Where(o => o.OrderId == D.Od1.OrderId).ExecuteUpdateAsync(u => u.SetProperty(o => o.DueDate, Today.AddDays(60))); // seed: hạn đơn sau các ngày giao
         (await SaveDelivery(D.Od1.OrderId, 2, [Today.AddDays(10), Today.AddDays(20)])).Code.Should().Be(200);
         var d = Today.AddDays(15);
 
@@ -351,6 +355,14 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
         };
 
         var r = await SaveDelivery(D.Od1.OrderId, dates.Length, dates);
+
+        // Chốt Spec: lịch giao NVL của khách cho phép hai đợt trùng ngày.
+        if (kind == "duplicate")
+        {
+            r.Code.Should().Be(200, r.ToString());
+            (await DsdAsync(D.Od1.OrderId)).Should().NotBeEmpty();
+            return;
+        }
 
         Rejected(r, 400);
         (await DsdAsync(D.Od1.OrderId)).Should().BeEmpty();
@@ -546,9 +558,9 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
         var rows = new[] { OmRow(1, B.Ma1.MaterialCode, 10m) };
         var file = await OmFileAsync(D.Od1.OrderId, (B.Ma1.MaterialCode, 10m, 0m));
 
-        Rejected(await Adm(Post, Om + "/import-data", rows), 400);
+        Rejected(await Adm(Post, Om + "/import-data", rows), 404);
         Rejected(await Adm(Post, Om + $"/import-data?orderId={missing}", rows), 404);
-        Rejected(await UploadXlsxAsync(Om + "/import", await TkAdm(), file), 400);
+        Rejected(await UploadXlsxAsync(Om + "/import", await TkAdm(), file), 404);
         Rejected(await UploadXlsxAsync(Om + $"/import?orderId={missing}", await TkAdm(), file), 404);
 
         await Same(before);

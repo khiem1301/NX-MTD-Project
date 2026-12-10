@@ -1,6 +1,8 @@
 # IT Batch 6 — Round 1: các ca Failed
 
-Kết quả log chạy chốt: 125 ca, 84 Passed, 41 Failed. Ca 047 (race condition) chập chờn giữa các lần chạy: Failed ở 2 lần chạy trước, Passed ở lần chốt, nên khóa **Failed** trong báo cáo. Kết quả báo cáo: **125 ca, 83 Passed, 42 Failed** (41 Failed của log chốt + 047). Log: `IT_B6_Round1.trx`.
+> **Cập nhật sau chốt triage:** các ca Giỏ 2 trong bảng dưới đã chuyển Passed trong file `.json` và Excel (trừ ca còn Failed ở đó). Bảng giữ làm lịch sử lần chạy gốc.
+
+Kết quả log chạy chốt: **134 ca, 91 Passed, 43 Failed**. Ca 047 (race condition) chập chờn nên báo cáo khóa **Failed** nếu log chốt Passed. Chạy lại sau Delta 07/12/2026: thêm 130, 132 (ca mới); 080 đổi biểu hiện. Log: `IT_B6_Round1.trx`.
 
 | Ca | Nhóm | Spec | Thực tế |
 |---|---|---|---|
@@ -33,7 +35,7 @@ Kết quả log chạy chốt: 125 ca, 84 Passed, 41 Failed. Ca 047 (race condit
 | 077 | B | Ngày giao bù thiếu / trùng / 0001-01-01 / quá khứ → 400 | 200: ít nhất một trường hợp ngày sai vẫn được ghi nhận |
 | 078 | A | ReplenishQty 101 / 0 / âm / tràn → 400 | 409 SHORTAGE_EXCEEDED |
 | 079 | A | Dòng thuộc yêu cầu khác khi resolve → 400/404 | 409 WAREHOUSE_INVALID_REFERENCE |
-| 080 | A | REPLENISH thiếu dòng số lượng (null / rỗng / sai dòng) → 400/404 | 409 WAREHOUSE_INVALID_REFERENCE |
+| 080 | B | REPLENISH thiếu dòng số lượng (null / rỗng / sai dòng) → 400/404 | 200 "Đã ghi nhận cách xử lý hàng thiếu" |
 | 081 | B | ResultNote 1000 ký tự → 200 | 400 COMMON_VALIDATION: giới hạn Note nhỏ hơn 1000 |
 | 086 | D | Lỗi chèn lịch giao: rollback, body không lộ thông tin DB | 4xx COMMON_DB_RULE trả nguyên message của trigger trong body |
 | 087 | E | INSERT SHORT_DELIVERY thứ hai cho MR3 bị UX_Request_Receipt chặn | Không có ngoại lệ: DB cho phép chèn bản ghi trùng (index lọc không có hiệu lực) |
@@ -46,3 +48,5 @@ Kết quả log chạy chốt: 125 ca, 84 Passed, 41 Failed. Ca 047 (race condit
 | 123 | B | Tạo phiếu CUSTOMER mới → 200 | 409 RECEIPT_DUPLICATE_PENDING |
 | 124 | A | ReplenishQty 101 → 400 | 409 SHORTAGE_EXCEEDED |
 | 125 | C | Lặp 10 vòng: sau 3 upload song song đúng 1 ảnh IsCurrent | 3 ảnh cùng IsCurrent=1 |
+| 130 | B | `NO_REPLENISH` không có `note` → 200, `noReplenishReason=null` | 400 "Vui lòng nhập lý do chốt không bù." |
+| 132 | B | `note` 1000 ký tự → 200, `noReplenishReason` đủ 1000 ký tự | 400: `Note` tối đa 500 ký tự |

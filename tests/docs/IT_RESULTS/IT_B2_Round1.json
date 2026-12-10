@@ -111,23 +111,23 @@
     },
     {
         "Id": "IT_B2_023",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 409 because 400 {\"success\":false,\"errorCode\":\"PARTNER_PHONE_DUPLICATE\",\"message\":\"Số điện thoại đã dùng cho khách hàng Công ty May Việt.\",\"errors\":{\"phone\":[\"Số điện thoại đã dùng cho khách hàng Công ty May Việt.\"]}}, but found 400 (difference of -9)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_024",
-        "Outcome": "Failed",
-        "Message": "Expected exact.Code to be 409 because 400 {\"success\":false,\"errorCode\":\"PARTNER_EMAIL_DUPLICATE\",\"message\":\"Email đã dùng cho khách hàng Công ty May Việt.\",\"errors\":{\"email\":[\"Email đã dùng cho khách hàng Công ty May Việt.\"]}}, but found 400 (difference of -9)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_025",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"phone\":[\"Vui lòng nhập số điện thoại.\"],\"email\":[\"Vui lòng nhập email.\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_026",
-        "Outcome": "Failed",
-        "Message": "Expected first.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"phone\":[\"Vui lòng nhập số điện thoại.\",\"Số điện thoại không hợp lệ (10 số bắt đầu bằng 0, hoặc +84 và 9 số).\"],\"email\":[\"Vui lòng nhập email.\",\"Email không hợp lệ (dạng ten@mien.com, chỉ dùng chữ không dấu, số và ký tự thông thường).\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_027",
@@ -136,8 +136,8 @@
     },
     {
         "Id": "IT_B2_028",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"phone\":[\"Số điện thoại không hợp lệ (10 số bắt đầu bằng 0, hoặc +84 và 9 số).\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_029",
@@ -166,13 +166,13 @@
     },
     {
         "Id": "IT_B2_034",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"email\":[\"Vui lòng nhập email.\"]}}, but found 400 (difference of 200)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_035",
-        "Outcome": "Failed",
-        "Message": "Expected byPhone.Code to be 409 because 400 {\"success\":false,\"errorCode\":\"PARTNER_PHONE_DUPLICATE\",\"message\":\"Số điện thoại đã dùng cho khách hàng Công ty May Việt.\",\"errors\":{\"phone\":[\"Số điện thoại đã dùng cho khách hàng Công ty May Việt.\"]}}, but found 400 (difference of -9)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_036",
@@ -201,8 +201,8 @@
     },
     {
         "Id": "IT_B2_041",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 400 because 200 {\"success\":true,\"data\":null,\"message\":\"Đã chuyển khách hàng sang ngừng hợp tác.\"}, but found 200 (difference of -200)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_042",
@@ -216,8 +216,8 @@
     },
     {
         "Id": "IT_B2_044",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã chuyển khách hàng sang ngừng hợp tác.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_045",
@@ -226,8 +226,8 @@
     },
     {
         "Id": "IT_B2_046",
-        "Outcome": "Failed",
-        "Message": "Expected active.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã lưu.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_047",
@@ -251,8 +251,8 @@
     },
     {
         "Id": "IT_B2_051",
-        "Outcome": "Failed",
-        "Message": "Expected down.Items().Select(i => B1Json.Int(i, \"customerId\")!.Value).ToList() to be equal to {1899, 1898, 1897, 4174, 1900, 4173, 1, 4172} because SortDir lạ = giảm dần, but {4172, 1, 4173, 1900, 4174, 1897, 1898, 1899} differs at index 0."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_052",
@@ -266,18 +266,18 @@
     },
     {
         "Id": "IT_B2_054",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 409 because 400 {\"success\":false,\"errorCode\":\"PARTNER_PHONE_DUPLICATE\",\"message\":\"Số điện thoại đã dùng cho nhà cung cấp Vải Thành Công.\",\"errors\":{\"phone\":[\"Số điện thoại đã dùng cho nhà cung cấp Vải Thành Công.\"]}}, but found 400 (difference of -9)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_055",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"phone\":[\"Vui lòng nhập số điện thoại.\"],\"email\":[\"Vui lòng nhập email.\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_056",
-        "Outcome": "Failed",
-        "Message": "Expected first.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"phone\":[\"Vui lòng nhập số điện thoại.\",\"Số điện thoại không hợp lệ (10 số bắt đầu bằng 0, hoặc +84 và 9 số).\"],\"email\":[\"Vui lòng nhập email.\",\"Email không hợp lệ (dạng ten@mien.com, chỉ dùng chữ không dấu, số và ký tự thông thường).\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_057",
@@ -331,13 +331,13 @@
     },
     {
         "Id": "IT_B2_067",
-        "Outcome": "Failed",
-        "Message": "Expected active.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã lưu.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_068",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã ngừng hợp tác với nhà cung cấp.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_069",
@@ -411,8 +411,8 @@
     },
     {
         "Id": "IT_B2_083",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"widthM\":[\"Khổ vải tối đa 3,5 m.\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_084",
@@ -516,8 +516,8 @@
     },
     {
         "Id": "IT_B2_104",
-        "Outcome": "Failed",
-        "Message": "Expected active.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã cập nhật trạng thái NVL.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_105",
@@ -572,7 +572,7 @@
     {
         "Id": "IT_B2_115",
         "Outcome": "Failed",
-        "Message": "Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details. ---- Microsoft.Data.SqlClient.SqlException : The INSERT statement conflicted with the CHECK constraint \"CK_ProductImage_Sort\". The conflict occurred in database \"NXMTD\", table \"dbo.ProductImage\", column 'SortOrder'. The INSERT statement conflicted with the CHECK constraint \"CK_ProductImage_Sort\". The conflict occurred in database \"NXMTD\", table \"dbo.ProductImage\", column 'SortOrder'. The statement has been terminated. The statement has been terminated."
+        "Message": "Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details. ---- Microsoft.Data.SqlClient.SqlException : The INSERT state…"
     },
     {
         "Id": "IT_B2_116",
@@ -661,8 +661,8 @@
     },
     {
         "Id": "IT_B2_133",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"ATTACHMENT_FILE_TOO_LARGE\",\"message\":\"Ảnh vượt quá dung lượng cho phép (5 MB).\"}, but found 400 (difference of 200)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_134",
@@ -706,8 +706,8 @@
     },
     {
         "Id": "IT_B2_142",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"PRODUCT_SPEC_INVALID\",\"message\":\"Nhóm bìa 1, màu Đen: các chi tiết dùng vải khác nhau. Một bìa chỉ trải trên một vải: chuyển màu Đen sang dạng bìa riêng, hoặc tách chi tiết khác vải sang nhóm khác.\"}, but found 400 (difference of 200)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_143",
@@ -801,8 +801,8 @@
     },
     {
         "Id": "IT_B2_161",
-        "Outcome": "Failed",
-        "Message": "Expected B1Json.Prop(r.Data, \"crossErrors\")!.Value.GetArrayLength() to be greater than 0, but found 0."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_162",
@@ -822,7 +822,7 @@
     {
         "Id": "IT_B2_165",
         "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":{\"components\":1,\"norms\":0,\"markerGroups\":0,\"orderMarkers\":0,\"removed\":0},\"message\":\"Đã nhập: 1 thành phần, 0 dòng định mức, 0 nhóm bìa, 0 bìa của đơn.\"}, but found 200."
+        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":{\"components\":1,\"norms\":0,\"markerGroups\":0,\"orderMarkers\":0,\"removed\":0},\"message\":\"Đã nhập: 1 thành phần, 0 dòng định mức, …"
     },
     {
         "Id": "IT_B2_166",
@@ -847,7 +847,7 @@
     {
         "Id": "IT_B2_170",
         "Outcome": "Failed",
-        "Message": "Expected (notes is { ValueKind: JsonValueKind.Array } n && n.GetArrayLength() > 0 || r.Body.Contains(\"bỏ qua\", StringComparison.OrdinalIgnoreCase)) to be True because phải có ghi chú bảng bìa của đơn bị bỏ qua. Body: {\"success\":true,\"data\":{\"components\":0,\"norms\":0,\"markerGroups\":1,\"orderMarkers\":0,\"removed\":0},\"message\":\"Đã nhập: 0 thành phần, 0 dòng định mức, 1 nhóm bìa, 0 bìa của đơn.\"}, but found False."
+        "Message": "Expected (notes is { ValueKind: JsonValueKind.Array } n && n.GetArrayLength() > 0 || r.Body.Contains(\"bỏ qua\", StringComparison.OrdinalIgnoreCase)) to be True because phải có ghi chú bảng bìa của đơn…"
     },
     {
         "Id": "IT_B2_171",
@@ -856,8 +856,8 @@
     },
     {
         "Id": "IT_B2_172",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"ORDER_MARKER_INVALID\",\"message\":\"Mã hàng không có trong đơn hàng.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_173",
@@ -867,7 +867,7 @@
     {
         "Id": "IT_B2_174",
         "Outcome": "Failed",
-        "Message": "Expected r.Code to be 400 because 200 {\"success\":true,\"data\":{\"components\":0,\"norms\":0,\"markerGroups\":1,\"orderMarkers\":1,\"removed\":0},\"message\":\"Đã nhập: 0 thành phần, 0 dòng định mức, 1 nhóm bìa, 1 bìa của đơn.\"}, but found 200 (difference of -200)."
+        "Message": "Expected r.Code to be 400 because 200 {\"success\":true,\"data\":{\"components\":0,\"norms\":0,\"markerGroups\":1,\"orderMarkers\":1,\"removed\":0},\"message\":\"Đã nhập: 0 thành phần, 0 dòng định mức, 1 nhóm bìa, 1 …"
     },
     {
         "Id": "IT_B2_175",
@@ -896,8 +896,8 @@
     },
     {
         "Id": "IT_B2_180",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"plateNumber\":[\"Biển số không đúng định dạng (ví dụ 51C-123.45 hoặc 30F-1234).\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_181",
@@ -906,8 +906,8 @@
     },
     {
         "Id": "IT_B2_182",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 201} because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"fuelNormPer100Km\":[\"'Fuel Norm Per100 Km' must be less than or equal to '9999'.\"]}}, but found 400."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_183",
@@ -941,8 +941,8 @@
     },
     {
         "Id": "IT_B2_189",
-        "Outcome": "Failed",
-        "Message": "Expected again.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã lưu xe.\"}, but found 200."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B2_190",
@@ -982,7 +982,7 @@
     {
         "Id": "IT_B2_197",
         "Outcome": "Failed",
-        "Message": "Expected import.Code to be one of {400, 409} because IT_B2_165: 200 {\"success\":true,\"data\":{\"components\":1,\"norms\":0,\"markerGroups\":0,\"orderMarkers\":0,\"removed\":0},\"message\":\"Đã nhập: 1 thành phần, 0 dòng định mức, 0 nhóm bìa, 0 bìa của đơn.\"}, but found 200."
+        "Message": "Expected import.Code to be one of {400, 409} because IT_B2_165: 200 {\"success\":true,\"data\":{\"components\":1,\"norms\":0,\"markerGroups\":0,\"orderMarkers\":0,\"removed\":0},\"message\":\"Đã nhập: 1 thành phần, 0…"
     },
     {
         "Id": "IT_B2_198",
@@ -996,6 +996,116 @@
     },
     {
         "Id": "IT_B2_200",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_201",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_202",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_203",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_204",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_205",
+        "Outcome": "Failed",
+        "Message": "Expected PoIds(r) {5206, 5204, 5203} to not contain 5206."
+    },
+    {
+        "Id": "IT_B2_206",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_207",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_208",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_209",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_210",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_211",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_212",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_213",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_214",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_215",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_216",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_217",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_218",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_219",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_220",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_221",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B2_222",
         "Outcome": "Passed",
         "Message": ""
     }

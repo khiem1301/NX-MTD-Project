@@ -6,6 +6,32 @@ Quy ước: `{C}` = tên controller sau `[controller]`. Mọi API cần JWT (thi
 
 ---
 
+## 0. DELTA THAY ĐỔI NGHIỆP VỤ MỚI
+
+So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Controller/DTO/Entity/Config/DDL bảng; quy tắc lấy từ comment, chưa kiểm bằng cách chạy.
+
+| Loại | Đối tượng | Chi tiết |
+|---|---|---|
+| Cột mới | `CustomerOrder.MaterialBudgetPercent` | decimal(5,2) NULL, `CK_CustomerOrder_MaterialPct` 0–100; % tiền gia công cho mua NVL; null = không đặt (DEV-ALL-224) |
+| Cột mới | `CustomerOrder.LaborBudgetPercent` | decimal(5,2) NULL, `CK_CustomerOrder_LaborPct` 0–100; % đơn giá CMT cho trả công; null = không đặt |
+| Cột mới | `CustomerOrder.FinalAmountSetAt` | datetime2(0) NULL; lúc nhập giá trị chốt lần đầu, sửa được trong 24 giờ (DEV-ALL-185). Ghi qua nghiệp vụ Kế toán (Batch 12), không qua endpoint Batch 4 |
+| Thêm trường request | `CreateOrderDto`, `UpdateOrderDto` | `MaterialBudgetPercent: decimal? = null`, `LaborBudgetPercent: decimal? = null` |
+| Thêm trường response | `OrderDetailDto` (Admin) | `MaterialBudgetPercent?`, `LaborBudgetPercent?`, `ProductOperations[]` |
+| Thêm trường response | `OrderOverviewDto` (Manager) | `ProductOperations?` (không có % ngân sách) |
+| DTO mới | `OrderProductOperationDto(ProductId, State)` | `None` (chưa có công đoạn đang dùng) \| `Unapproved` (chưa đủ đơn giá đã duyệt hiệu lực) \| `Approved` (DEV-ALL-220) |
+| Thêm trường response | `OrderMaterialDto.UsedQty` (decimal, mặc định 0) | Vải = Σ số mét các bàn cắt của đơn; NVL khác = Σ số kho đã xuất (phiếu cấp tổ đã nhận) |
+| Ràng buộc mới | Trần nhập liệu đơn hàng (DEV-ALL-228) | Admin cấu hình qua `admin/order-limits` (0 = không giới hạn; kiểm thử ở **Batch 14**). Có thể áp lên A6/A7 `[?]` → seed phải để trần mặc định/0 |
+| Thêm trường | `ExcelBundleDto` | `HasMaterials=false`, `Materials: MaterialExcelRow[]? = null` (sheet "NVL", DEV-ALL-192) |
+| DTO mới | `MaterialExcelRow` | `(RowNumber, MaterialCode, MaterialName?, MaterialType?, Unit?, Color?, WidthM: decimal?, ParseError?)`. Mã đã có thì mọi thông tin phải trùng; mã chưa có thì thêm vào danh mục **khi lưu** |
+| Thêm trường | `ExcelBundleCheckDto.PendingMaterials` (`MaterialExcelRow[]?`) | NVL mới khai ở "NVL của đơn" chưa ghi DB, được coi như đã có khi kiểm file (DEV-ALL-193) |
+| Thêm trường | `ExcelBundleCheckResultDto.Materials` | `MaterialCheckRowDto(RowNumber, Action: New\|Unchanged\|Error, Error?)[]?` |
+| Thêm trường | `MissingMaterialDto` | `SuggestedWidthM?`, `SuggestedColor?`, `FromSheet=false` |
+
+- Không thêm/xóa endpoint. Ảnh hưởng: A5–A7, M2, O1/O2, K2, K3.
+- Case cần có cho %: null, 0, 100, -0.01, 100.01 (ngoài khoảng phải bị chặn, không được 500; assert DB không đổi).
+
+---
+
 ## 1. Bảng Endpoints
 
 ### 1.1 Prefix & role
@@ -94,15 +120,15 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 
 | DTO | Trường |
 |---|---|
-| `CreateOrderDto` | `OrderCode, CustomerId, ReceivedDate(DateOnly), DueDate(DateOnly), DeliveryAddress, Note?, Lines[OrderLineInput], StagedProducts[StagedProductDto]?` |
+| `CreateOrderDto` | `OrderCode, CustomerId, ReceivedDate(DateOnly), DueDate(DateOnly), DeliveryAddress, Note?, Lines[OrderLineInput], StagedProducts[StagedProductDto]?, MaterialBudgetPercent(decimal?), LaborBudgetPercent(decimal?)` |
 | `UpdateOrderDto` | như Create + `RowVer(byte[])` |
 | `OrderLineInput` | `OrderLineId?, ProductId(int; âm = mã staged theo TempId), Color, SizeCode, OrderedQty(int), CmtUnitPrice(decimal)` |
 | `StagedProductDto` | `TempId, ProductCode, SampleImageUrl?, Description?, ExtraImages?` |
 | Response save đơn | `OrderSaveResultDto{OrderId, Products[{TempId, ProductId, ProductCode}]}` |
-| `OrderDetailDto` (Admin) | có `CmtUnitPrice` (trong `Lines`), `TotalAmount` (ở list), `History[AuditLogDto]`, `RowVer`, `HasOrderMarkers`, `HasOrderMaterials`, `StopReason` |
-| `OrderOverviewDto` (Manager) | **không** có `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer` |
+| `OrderDetailDto` (Admin) | có `CmtUnitPrice` (trong `Lines`), `TotalAmount` (ở list), `History[AuditLogDto]`, `RowVer`, `HasOrderMarkers`, `HasOrderMaterials`, `StopReason`, `MaterialBudgetPercent?`, `LaborBudgetPercent?`, `ProductOperations[{ProductId, State}]` |
+| `OrderOverviewDto` (Manager) | **không** có `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer`, `MaterialBudgetPercent`, `LaborBudgetPercent`; có `ProductOperations?` |
 | `SaveOrderMarkerDto` | `ProductMarkerId?, MarkerNo, MarkerCode, LengthM, WidthM?, Status, Ratios[{SizeCode, PiecesPerPly:short}]` |
-| `OrderMaterialDto` | `OrderMaterialId, OrderId, MaterialId, …, RequiredQty, CustomerQty, PurchaseQty?, Source?, ReceivedQty, ShortQty, …` |
+| `OrderMaterialDto` | `OrderMaterialId, OrderId, MaterialId, …, RequiredQty, CustomerQty, PurchaseQty?, Source?, ReceivedQty, ShortQty, UsedQty, …` |
 
 ---
 
@@ -123,6 +149,9 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 | StopReason | nvarchar(500) | NULL | `TextLimits.Reason = 500` |
 | FinalAmount | decimal(18,2) | NULL | Kế toán nhập, có thể âm |
 | FinalAmountReason | nvarchar(500) | NULL | — |
+| FinalAmountSetAt | datetime2(0) | NULL | Lúc nhập giá trị chốt lần đầu |
+| MaterialBudgetPercent | decimal(5,2) | NULL | CHECK `CK_CustomerOrder_MaterialPct` 0–100 |
+| LaborBudgetPercent | decimal(5,2) | NULL | CHECK `CK_CustomerOrder_LaborPct` 0–100 |
 | DeliveryAddress | nvarchar(500) | NOT NULL | Không có default DB (entity default `string.Empty`) |
 | Note | nvarchar(1000) | NULL | — |
 | CustomerDeliveryCount | smallint | NULL | — |
@@ -201,6 +230,7 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 | `ExpectedDelivery` | `DeliveryCount` (short) = số ngày trong `DeliveryDates` (comment DEV-ALL-113) |
 | `OrderLineInput.ProductId` | Dương = mã có sẵn; âm = `StagedProductDto.TempId` cùng đơn |
 | `RowVer` | `byte[]` → base64 trong JSON; sai/thiếu → khả năng 409 (concurrency) `[?]` |
+| `MaterialBudgetPercent` / `LaborBudgetPercent` | `decimal?`; DB CHECK 0–100, 2 chữ số thập phân |
 | `OrderLookupQuery.Status` | null = `OrderStatuses.Running` (giá trị cụ thể không đọc) |
 | `OrderMaterialPageQuery.Supply/ReceiptState` | Giá trị thuộc `OrderMaterialSupplies` / `OrderMaterialReceiptStates` (file không đọc) `[?]` |
 
@@ -213,8 +243,8 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 | # | Endpoint | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
 | A1, A2, A3, A4, A5, M1, M2 | — (chỉ đọc; A1/A2 xác nhận "Không ghi gì" qua comment) | — | — | — |
-| A6 Create | CustomerOrder, OrderLine, ProductVariant `[?]` (variant màu×size mới), Product `[?]` (nếu có `StagedProducts`), AuditLog `[?]` (có `History: AuditLogDto`) | — | — | — |
-| A7 Update | OrderLine (dòng mới), ProductVariant `[?]`, Product `[?]` (staged), AuditLog `[?]` | CustomerOrder (RowVer, UpdatedAt), OrderLine (dòng cũ có `OrderLineId`) | OrderLine (dòng bỏ khỏi danh sách, chỉ khi `Status=NEW`; cascade → OrderLineTeam) |
+| A6 Create | CustomerOrder (gồm 2 cột % ngân sách), OrderLine, ProductVariant `[?]` (variant màu×size mới), Product `[?]` (nếu có `StagedProducts`), AuditLog `[?]` (có `History: AuditLogDto`) | — | — | — |
+| A7 Update | OrderLine (dòng mới), ProductVariant `[?]`, Product `[?]` (staged), AuditLog `[?]` | CustomerOrder (RowVer, UpdatedAt, 2 cột % ngân sách), OrderLine (dòng cũ có `OrderLineId`) | OrderLine (dòng bỏ khỏi danh sách, chỉ khi `Status=NEW`; cascade → OrderLineTeam) |
 | A8 Cancel | AuditLog `[?]` | CustomerOrder (Status, StopReason? `[?]`, RowVer) | — |
 | A9 StartProduction | AuditLog `[?]` | CustomerOrder (Status NEW→sản xuất, RowVer) | — |
 | A10 Stop | AuditLog `[?]` | CustomerOrder (Status, StopReason, RowVer) | — |
@@ -276,7 +306,7 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 4. **Manager `OrderLineTeams`**: comment nói "Quản đốc, Admin chia dòng" — khớp `Admin,Manager`. Comment entity: "Tổ cắt chỉ có một tổ nên không chia" → `TeamIds` truyền tổ cắt nên bị từ chối `[?]` (validator/Service).
 5. **Comment WidthM** "tối đa 3,5 m" nhưng DB `decimal(4,2)` cho tới 99.99 → giới hạn 3,5 chỉ ở tầng ứng dụng; vượt 3,5 phải 400/422, **không** để DB nhận. `SaveOrderMarkerDto.WidthM` là `decimal?` nhưng comment "bắt buộc" và cột DB `WidthM` NOT NULL → thiếu `WidthM` phải bị validator chặn (400/422), không được tới DB (lỗi 500).
 6. **Mismatch kiểu `IsDelayRisk`**: Entity `bool?` (computed), DTO `bool`.
-7. **`OrderDetailDto` không có `FinalAmount`, `DelayRiskSince`, `CustomerDelivery*`** dù có ở Entity (phục vụ Accountant / O7). Không assert các cột này qua `GET /{id}`.
+7. **`OrderDetailDto` không có `FinalAmount`, `FinalAmountSetAt`, `DelayRiskSince`, `CustomerDelivery*`** dù có ở Entity (phục vụ Accountant / O7). Không assert các cột này qua `GET /{id}`.
 8. **`OrderMaterialDto`**: `PurchaseQty`/`Source` null-able ở DTO nhưng cột computed không bao giờ NULL; `OrderMaterialDto.ReceivedQty = CustomerReceivedQty + PurchasedReceivedQty` (comment), `ShortQty = max(Required − Received, 0)`.
 9. **`ReceivedCount`, `ExpectedDelivery*`** trong `OrderMaterialDto` là dữ liệu cả đơn (lấy từ `CustomerOrder` + `DeliveryScheduleDate`), không phải theo từng `OrderMaterial`.
 10. **`CustomerOrdersController` Admin**: comment "Không có xóa" → không có `DELETE`; nếu test gọi `DELETE` kỳ vọng 405.
@@ -285,5 +315,56 @@ Admin: `/api/v1/admin/OrderMaterials` · Manager: `/api/v1/manager/OrderMaterial
 13. **`SetTeams` PUT**: danh sách rỗng = bỏ chia (comment DTO), khác với `AddTeams` (chỉ thêm, giữ tổ cũ).
 14. **Concurrency**: A7–A10 cần `RowVer` đúng; test cần đọc `RowVer` từ DB/GET trước (lưu ý base64). `OrderLine`/`OrderMaterial` **không** có `RowVer`.
 15. **`LookupDtos.cs`** (`OrderOptionDto`, `OrderLineOptionDto`, …) **không** được controller nào trong batch này tham chiếu; `OrderLookups` dùng `OrderLookupDto`, `OrderLineLookupDto`, `ProductLookupDto` (trong `OrderDtos.cs`, không có đơn giá — D26/GBR-02). Assert response L1–L4 **không** chứa `CmtUnitPrice`.
-16. **GBR-02**: `M2` (Manager) không trả `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer`; test cần assert các field này vắng mặt.
+16. **GBR-02**: `M2` (Manager) không trả `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer`, `MaterialBudgetPercent`, `LaborBudgetPercent`; test cần assert các field này vắng mặt.
 17. **Route case**: `[controller]` = tên class (`CustomerOrders`, `OrderLineTeams`, `OrderMarkers`, `OrderMaterials`, `OrderLookups`); ASP.NET routing không phân biệt hoa/thường.
+
+## Chốt Spec sau Round 1 (Giỏ 2 - Update Spec)
+
+Giữ hành vi hiện tại của ứng dụng. Mục này **thay thế** mô tả khác ở trên nếu mâu thuẫn.
+
+| Test Case ID | Hành vi chốt |
+|---|---|
+| IT_B4_006 | [API]: 403 (route upload phải gửi multipart mới tới bước phân quyền).<br>[DB]: không đổi. |
+| IT_B4_009 | [API]: 200 — Admin gọi được prefix Manager; phân tổ may đang rảnh.<br>[DB]: ghi phân tổ và sơ đồ. |
+| IT_B4_012 | [API]: 403 cho vai trò không được phép (tài khoản đang hoạt động).<br>[DB]: không đổi. |
+| IT_B4_013 | [API]: 200 cho nhân sự trừ Worker (tài khoản đang hoạt động).<br>[DB]: không đổi. |
+| IT_B4_018 | [API]: 200/201 — materialBudgetPercent và laborBudgetPercent là bắt buộc.<br>[DB]: tạo đơn với đúng tỷ lệ đã nhập. |
+| IT_B4_023 | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. |
+| IT_B4_025 | [API]: 200/201; mã hàng được viết hoa.<br>[DB]: tạo mã hàng cùng transaction với đơn. |
+| IT_B4_029 | [API]: 409 (trùng mã) khi payload đủ trường bắt buộc.<br>[DB]: không tạo đơn. |
+| IT_B4_030 | [API]: đúng 1 request thắng khi payload đủ trường bắt buộc.<br>[DB]: 1 đơn. |
+| IT_B4_031 | [API]: đúng 1 request thắng khi payload đủ trường bắt buộc.<br>[DB]: 1 đơn. |
+| IT_B4_032 | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. |
+| IT_B4_037 | [API]: số đặt 1–1.000.000; ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B4_038 | [API]: đơn giá ≤ 100.000.000, âm hoặc vượt → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B4_041 | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. |
+| IT_B4_042 | [API]: 200.<br>[DB]: cập nhật dòng, RowVer đổi, có AuditLog, hai tỷ lệ ngân sách được lưu. |
+| IT_B4_043 | [API]: lần đầu 200 khi payload đủ trường bắt buộc; lần dùng RowVer cũ bị từ chối.<br>[DB]: chỉ ghi lần đầu. |
+| IT_B4_045 | [API]: đúng 1 request thắng.<br>[DB]: nhất quán. |
+| IT_B4_046 | [API]: 200 khi payload đủ trường bắt buộc.<br>[DB]: cập nhật đúng. |
+| IT_B4_050 | [API]: 404 khi payload đủ trường bắt buộc.<br>[DB]: không đổi. |
+| IT_B4_055 | [API]: 400 — hủy đơn bắt buộc có lý do.<br>[DB]: đơn giữ NEW. |
+| IT_B4_062 | [API]: 200 khi payload đủ trường bắt buộc.<br>[DB]: cập nhật đúng. |
+| IT_B4_065 | [API]: danh sách phân tổ tự đưa PageSize về khoảng hợp lệ (200); danh sách khác ngoài 1–100 → 400.<br>[DB]: không đổi. |
+| IT_B4_081 | [API]: thiếu orderId → 200 danh sách rỗng.<br>[DB]: không đổi. |
+| IT_B4_082 | [API]: 200 khi cả hai tổ đang rảnh.<br>[DB]: 2 phân tổ. |
+| IT_B4_085 | [API]: 409 (ORDER_LINE_TEAM_INVALID).<br>[DB]: không đổi. |
+| IT_B4_086 | [API]: 409 (ORDER_LINE_TEAM_INVALID) cho tổ ngừng hoặc không tồn tại.<br>[DB]: không đổi. |
+| IT_B4_088 | [API]: 409.<br>[DB]: giữ phân tổ cũ. |
+| IT_B4_090 | [API]: 200 — thêm tổ cho các dòng cùng một đơn.<br>[DB]: không chèn lại cặp đã có. |
+| IT_B4_092 | [API]: 409.<br>[DB]: rollback toàn bộ. |
+| IT_B4_094 | [API]: tổ rảnh, hai request cùng cặp không 500.<br>[DB]: đúng 1 phân tổ. |
+| IT_B4_095 | [API]: không 500.<br>[DB]: chỉ một trong hai tập tổ. |
+| IT_B4_096 | [API]: không 500.<br>[DB]: trạng thái cuối là một thứ tự tuần tự. |
+| IT_B4_116 | [API]: 200 khi đơn có size trong tỷ lệ ở màu dùng nhóm bìa.<br>[DB]: cập nhật chiều dài và tỷ lệ. |
+| IT_B4_118 | [API]: mã hàng không có trong đơn → 409; đơn không tồn tại → 404.<br>[DB]: không đổi. |
+| IT_B4_120 | [API]: 200, materials = [].<br>[DB]: không đổi. |
+| IT_B4_133 | [API]: số cần > 0 và ≤ 100.000.000; ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B4_135 | [API]: NVL ngừng dùng hoặc đơn đã hủy → 409; tham chiếu không tồn tại → 400/404.<br>[DB]: không đổi. |
+| IT_B4_151 | [API]: ngày nhỏ nhất / trước ngày nhận đơn → 400; hai đợt trùng ngày → 200.<br>[DB]: chỉ ghi khi 200. |
+| IT_B4_166 | [API]: thiếu hoặc sai orderId → 404.<br>[DB]: không đổi. |
+| IT_B4_169 | [API]: 200/201 khi payload đủ trường bắt buộc.<br>[DB]: nhất quán. |
+| IT_B4_170 | [API]: các request lỗi trả 400/409 (tổ không hợp lệ → 409).<br>[DB]: không ghi một phần, không thêm AuditLog. |
+| IT_B4_171 | [API]: 200 cho chuỗi sửa → bắt đầu → dừng.<br>[DB]: lịch sử 3 dòng, RowVer đổi, 3 AuditLog. |
+| IT_B4_173 | [API]: 400 — hai tỷ lệ ngân sách là bắt buộc.<br>[DB]: không tạo đơn. |
+| IT_B4_182 | [API]: 400 — không xóa tỷ lệ bằng null.<br>[DB]: giữ tỷ lệ cũ. |

@@ -182,7 +182,7 @@ public sealed class B1AccountTests(ITestOutputHelper output) : B1TestBase(output
         var r = await PostAsync(LockUrl(S0.Adm.EmployeeId), token, new { Reason = "Tự khóa" });
 
         r.ShouldNotBeServerError();
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         Note($"IT_B1_113 Account.Status thực tế = {(await AccountAsync(S0.Adm.AccountId)).Status}");
         await AssertDbUnchangedAsync(before);
     }

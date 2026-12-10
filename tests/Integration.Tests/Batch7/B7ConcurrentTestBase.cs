@@ -104,6 +104,7 @@ public abstract class B7ConcurrentTestBase : B4ConcurrentTestBase
         };
         db.WorkOrders.Add(wo);
         await db.SaveChangesAsync();
+        await db.MaterialIssues.Where(i => i.OrderId == wo.OrderId).ExecuteUpdateAsync(x => x.SetProperty(i => i.WorkOrderId, wo.WorkOrderId));
         db.WorkOrderLines.Add(new WorkOrderLine { WorkOrderId = wo.WorkOrderId, OrderLineId = l3.OrderLineId, PlannedQty = plan });
         await db.SaveChangesAsync();
         return (wo, l3, l4);

@@ -91,11 +91,11 @@ public sealed class OrderPaymentService : IOrderPaymentService
 
         var before = new { order.FinalAmount };
         var reason = Clean(dto.Reason);
-        Touch(order, dto.RowVer);
+        var stale = Touch(order, dto.RowVer);
         order.FinalAmount = dto.Amount;
         order.FinalAmountReason = reason ?? order.FinalAmountReason ?? Messages.FinalAmountFirstEntry;
         order.FinalAmountSetAt ??= now;
-        return await SaveAsync(order, AuditActions.Update, before, new { order.FinalAmount }, reason, Messages.FinalAmountSaved);
+        return await SaveAsync(order, AuditActions.Update, before, new { order.FinalAmount }, reason, Messages.FinalAmountSaved, stale);
     }
 
     public async Task<Result> AddPaymentAsync(int orderId, AddOrderPaymentDto dto, CancellationToken ct)
@@ -113,13 +113,13 @@ public sealed class OrderPaymentService : IOrderPaymentService
                           : Result.Failure(ErrorCodes.PaymentInvalid, Messages.OrderPaymentOutOfRange, ResultKind.Validation));
         if (invalid is not null) return invalid;
 
-        Touch(order, dto.RowVer);
+        var stale = Touch(order, dto.RowVer);
         order.OrderPayments.Add(new OrderPayment
         {
             PaymentDate = dto.PaymentDate, Amount = dto.Amount, PaymentMethod = method, PaymentNote = Clean(dto.PaymentNote), CreatedAt = _clock.Now,
         });
         return await SaveAsync(order, AuditActions.Confirm, null,
-            new { dto.PaymentDate, dto.Amount, PaymentMethod = method, PaymentNote = Clean(dto.PaymentNote) }, null, Messages.OrderPaymentAdded);
+            new { dto.PaymentDate, dto.Amount, PaymentMethod = method, PaymentNote = Clean(dto.PaymentNote) }, null, Messages.OrderPaymentAdded, stale);
     }
 
     public async Task<Result> UpdatePaymentAsync(int orderId, int paymentId, UpdateOrderPaymentDto dto, CancellationToken ct)
@@ -144,7 +144,7 @@ public sealed class OrderPaymentService : IOrderPaymentService
 
         var before = new { payment.PaymentDate, payment.Amount, payment.PaymentMethod, payment.PaymentNote };
         var reason = dto.Reason.Trim();
-        Touch(order, dto.RowVer);
+        var stale = Touch(order, dto.RowVer);
         payment.PaymentDate = dto.PaymentDate;
         payment.Amount = dto.Amount;
         payment.PaymentMethod = method;
@@ -152,7 +152,7 @@ public sealed class OrderPaymentService : IOrderPaymentService
         payment.UpdatedAt = _clock.Now;
         payment.EditReason = reason;
         return await SaveAsync(order, AuditActions.Update, before,
-            new { payment.PaymentDate, payment.Amount, payment.PaymentMethod, payment.PaymentNote }, reason, Messages.PaymentUpdated);
+            new { payment.PaymentDate, payment.Amount, payment.PaymentMethod, payment.PaymentNote }, reason, Messages.PaymentUpdated, stale);
     }
 
     // ---------- Quy tắc ----------
@@ -191,17 +191,21 @@ public sealed class OrderPaymentService : IOrderPaymentService
     }
 
     /// <summary>Đặt RowVer gốc và đánh dấu đơn đã đổi (UpdatedAt) để hai Kế toán ghi cùng lúc thì một người nhận 409.</summary>
-    private void Touch(CustomerOrder order, byte[] rowVer)
+    private bool Touch(CustomerOrder order, byte[] rowVer)
     {
+        var current = order.RowVer;
         _uow.Repository<CustomerOrder>().SetOriginalRowVersion(order, rowVer);
         order.UpdatedAt = _clock.Now;
+        return !current.AsSpan().SequenceEqual(rowVer);
     }
 
-    private async Task<Result> SaveAsync(CustomerOrder order, string action, object? before, object after, string? reason, string message) =>
+    private async Task<Result> SaveAsync(CustomerOrder order, string action, object? before, object after, string? reason, string message, bool stale) =>
         await _uow.InTransactionAsync(async () =>
         {
             _audit.Add(new AuditEntry(AuditTable, order.OrderId, action, before, after, reason));
             await _uow.SaveChangesAsync();
+            // So RowVer trực tiếp: khi UpdatedAt không đổi giá trị, EF không UPDATE đơn nên RowVer gốc không được kiểm.
+            if (stale) throw new DbUpdateConcurrencyException();
             return Result.Success(message);
         });
 

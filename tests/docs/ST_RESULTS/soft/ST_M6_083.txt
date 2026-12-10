@@ -1,0 +1,2 @@
+thiếu 'Số đếm khác số trả, vui lòng nhập lý do.'
+12 > số trả 10,5 không bị chặn

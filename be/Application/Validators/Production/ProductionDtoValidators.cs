@@ -10,7 +10,7 @@ public static class OperationLimits
     public const int MinSkillLevel = 1;
     public const int MaxSkillLevel = 9;
     public const decimal MaxStandardTimeSec = 9999999.99m;   // DECIMAL(9,2)
-    public const int MaxOperationCodeLength = 50;
+    public const int MaxOperationCodeLength = 30;
     public const int MaxGroupNameLength = 200;
     public const int MaxOperationsPerGroupChange = 500;
     public const decimal MaxSkillFactor = 10m;

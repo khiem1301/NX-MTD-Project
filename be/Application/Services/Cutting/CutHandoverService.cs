@@ -133,6 +133,7 @@ public sealed class CutHandoverService : ICutHandoverService
     public Task<Result> ConfirmAsync(int handoverId, ConfirmCutHandoverDto dto, int employeeId, CancellationToken ct) =>
         _uow.InTransactionAsync(async () =>
         {
+            await LockHandoverAsync(handoverId, ct);
             var handover = await Handovers.Include(h => h.CutHandoverLines).FirstOrDefaultAsync(h => h.CutHandoverId == handoverId, ct);
             if (handover is null) return WarehouseFailures.NotFound();
             if (handover.Status != HandoverStatuses.Pending) return WarehouseFailures.InvalidStatus();
@@ -214,8 +215,15 @@ public sealed class CutHandoverService : ICutHandoverService
         if (received >= planned) await _requests.MarkCompletedAsync(requestId, "BTP cắt bù đã vào kho.", ct);
     }
 
-    public async Task<Result> RejectAsync(int handoverId, ReasonDto dto, int employeeId, CancellationToken ct)
+    /// <summary>Xác nhận, từ chối, rút cùng một phiếu phải xếp hàng: chỉ thao tác đầu tiên thấy phiếu còn chờ.</summary>
+    private Task LockHandoverAsync(int handoverId, CancellationToken ct) => _locks.AcquireAsync($"cut-handover-doc:{handoverId}", ct);
+
+    public Task<Result> RejectAsync(int handoverId, ReasonDto dto, int employeeId, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => RejectLockedAsync(handoverId, dto, employeeId, ct));
+
+    private async Task<Result> RejectLockedAsync(int handoverId, ReasonDto dto, int employeeId, CancellationToken ct)
     {
+        await LockHandoverAsync(handoverId, ct);
         var handover = await Handovers.FirstOrDefaultAsync(h => h.CutHandoverId == handoverId, ct);
         if (handover is null) return WarehouseFailures.NotFound();
         if (handover.Status != HandoverStatuses.Pending) return WarehouseFailures.InvalidStatus();
@@ -232,8 +240,12 @@ public sealed class CutHandoverService : ICutHandoverService
         return Result.Success(WarehouseMessages.HandoverRejected);
     }
 
-    public async Task<Result> CancelAsync(int handoverId, int cuttingTeamId, CancellationToken ct)
+    public Task<Result> CancelAsync(int handoverId, int cuttingTeamId, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => CancelLockedAsync(handoverId, cuttingTeamId, ct));
+
+    private async Task<Result> CancelLockedAsync(int handoverId, int cuttingTeamId, CancellationToken ct)
     {
+        await LockHandoverAsync(handoverId, ct);
         var handover = await Handovers.Include(h => h.WorkOrder)
             .FirstOrDefaultAsync(h => h.CutHandoverId == handoverId && h.WorkOrder.CuttingTeamId == cuttingTeamId, ct);
         if (handover is null) return WarehouseFailures.NotFound();

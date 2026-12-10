@@ -1,0 +1,2 @@
+thiếu SL không báo 'Nhập số lượng sau cắt cho ít nhất một màu - size.'
+bỏ trống Ca không báo required

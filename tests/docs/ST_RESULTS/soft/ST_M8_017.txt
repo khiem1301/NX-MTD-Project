@@ -1,0 +1,2 @@
+thiếu lý do: không báo 'Quản đốc sửa phiếu phải nhập lý do.' / Lưu không disabled
+Ngày/Dòng đơn sửa được

@@ -46,8 +46,8 @@
     },
     {
         "Id": "IT_B6_010",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 404 {\"success\":false,\"errorCode\":\"COMMON_NOT_FOUND\",\"message\":\"Không tìm thấy dữ liệu hoặc bạn không có quyền xem.\"}, but found 404 (difference of 204)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_011",
@@ -61,18 +61,18 @@
     },
     {
         "Id": "IT_B6_013",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại rồi mới …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_014",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-02). Chờ Quản đốc xác nhận hoặc trả lại rồi mới …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_015",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_016",
@@ -86,18 +86,18 @@
     },
     {
         "Id": "IT_B6_018",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"NVL không thuộc đơn hàng của phiếu.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_019",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Dòng đơn mua không thuộc đơn mua của phiếu.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_020",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_021",
@@ -111,8 +111,8 @@
     },
     {
         "Id": "IT_B6_023",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_024",
@@ -126,8 +126,8 @@
     },
     {
         "Id": "IT_B6_026",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại rồi mới …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_027",
@@ -136,18 +136,18 @@
     },
     {
         "Id": "IT_B6_028",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_STATUS\",\"message\":\"Đơn mua chưa đặt hàng hoặc đã nhận đủ / đã đóng, không lập thêm phiếu nhập.\"}, b…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_029",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Dòng đơn mua không thuộc đơn mua của phiếu.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_030",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại rồi mới …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_031",
@@ -181,13 +181,13 @@
     },
     {
         "Id": "IT_B6_037",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-01). Chờ Quản đốc xác nhận hoặc trả lại rồi mới …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_038",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 400} because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DUPLICATE_PENDING\",\"message\":\"NVL này đã có phiếu nhập chờ xác nhận (PN-B6-02). Chờ Quản đốc xác nhận hoặc tr…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_039",
@@ -212,7 +212,7 @@
     {
         "Id": "IT_B6_043",
         "Outcome": "Failed",
-        "Message": "Expected results to contain only items matching (r.Code < 500) because 200 {\"success\":true,\"data\":{\"materialReceiptId\":12551,\"receiptCode\":\"PN-C6-a5f8bd8d262d\",\"receiptType\":\"NEW\",\"orderId\":31415,\"or…"
+        "Message": "Expected results to contain only items matching (r.Code < 500) because 500 {\"success\":false,\"errorCode\":\"COMMON_INTERNAL_ERROR\",\"message\":\"Lỗi hệ thống. Vui lòng thử lại.\"} | 200 {\"success\":true,\"dat…"
     },
     {
         "Id": "IT_B6_044",
@@ -251,8 +251,8 @@
     },
     {
         "Id": "IT_B6_051",
-        "Outcome": "Failed",
-        "Message": "Expected second.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"RECEIPT_DELIVERY_COUNT_REACHED\",\"message\":\"Đã nhận đủ 1 lần giao dự kiến (PO-B6-02). Chờ Quản đốc xử lý đơn thiếu NVL; hàng gi…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_052",
@@ -321,13 +321,13 @@
     },
     {
         "Id": "IT_B6_065",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Mỗi dòng phiếu nhập phải chọn NVL của đơn (khách cấp) hoặc dòng đơn mua (nhà …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_066",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {200, 400} because 409 {\"success\":false,\"errorCode\":\"SHORTAGE_EXCEEDED\",\"message\":\"Số nhận bù vượt số còn phải bù của dòng: còn 40, nhận 41.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_067",
@@ -386,23 +386,23 @@
     },
     {
         "Id": "IT_B6_078",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"SHORTAGE_EXCEEDED\",\"message\":\"Số giao bù vượt số thiếu / lỗi của dòng: tối đa 100.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_079",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Cách xử lý phải là giao bù hoặc không bù.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_080",
         "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Cách xử lý phải là giao bù hoặc không bù.\"}, but found 409."
+        "Message": "Expected r.Code to be one of {400, 404} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã ghi nhận cách xử lý hàng thiếu.\"}, but found 200."
     },
     {
         "Id": "IT_B6_081",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"note\":[\"The length of 'Note' must be 500 characters or fewer. You e…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_082",
@@ -531,8 +531,8 @@
     },
     {
         "Id": "IT_B6_107",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 404 {\"success\":false,\"errorCode\":\"COMMON_NOT_FOUND\",\"message\":\"Không tìm thấy dữ liệu hoặc bạn không có quyền xem.\"}, but found 404."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_108",
@@ -571,8 +571,8 @@
     },
     {
         "Id": "IT_B6_115",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 403} because 404 {\"success\":false,\"errorCode\":\"COMMON_NOT_FOUND\",\"message\":\"Không tìm thấy dữ liệu hoặc bạn không có quyền xem.\"}, but found 404."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_116",
@@ -611,17 +611,62 @@
     },
     {
         "Id": "IT_B6_123",
-        "Outcome": "Failed",
-        "Message": "Expected (Call(\"warehouse\", Post, MRW, CustBody())).Code to be 200, but found 409 (difference of 209)."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_124",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"SHORTAGE_EXCEEDED\",\"message\":\"Số giao bù vượt số thiếu / lỗi của dòng: tối đa 100.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B6_125",
         "Outcome": "Failed",
         "Message": "Expected (CurrentAttAsync(up.MaterialReceiptId)).Count(a => a.IsCurrent) to be 1, but found 3."
+    },
+    {
+        "Id": "IT_B6_126",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_127",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_128",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_129",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_130",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_131",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_132",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_133",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B6_134",
+        "Outcome": "Passed",
+        "Message": ""
     }
 ]

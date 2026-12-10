@@ -86,11 +86,9 @@ public sealed class B3ProductsTests(ITestOutputHelper output) : B3TestBase(outpu
         var big = await Acc(Get, AC + "products?Status=Active&PageSize=500");
         var neg = await Acc(Get, AC + "products?Page=-5");
 
-        big.Code.Should().Be(200, big.ToString());
-        big.Items().Count.Should().BeLessThanOrEqualTo(100);
-        B1Json.Int(big.Data, "pageSize").Should().BeLessThanOrEqualTo(100);
-        neg.Code.Should().Be(200, neg.ToString());
-        B1Json.Int(neg.Data, "page").Should().Be(1);
+        // Chốt Spec: tham số phân trang ngoài khoảng bị từ chối, không tự cắt về giới hạn.
+        big.Code.Should().Be(400, big.ToString());
+        neg.Code.Should().Be(400, neg.ToString());
         await AssertSame(before);
     }
 

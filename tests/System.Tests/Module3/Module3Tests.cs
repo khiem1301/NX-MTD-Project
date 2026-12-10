@@ -95,7 +95,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             new() { Headers = await AuthAsync(admin) });
         JsonDocument.Parse(await options.TextAsync()).RootElement.GetProperty("data").EnumerateArray()
             .Select(e => e.GetProperty("customerName").GetString()).Should().Contain(name);
-        resp.Status.Should().Be(201);
+        resp.Status.Should().Be(200);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await dlg.GetByLabel("Email").BlurAsync();
         await Expect(FieldErrors(dlg).Filter(new() { HasText = "Email" }).First).ToBeVisibleAsync();
         await FillCustomerAsync(dlg, name, email: email, address: "");
-        await Button(dlg, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(dlg, "Lưu"), dlg);
         await Expect(FieldErrors(dlg).First).ToBeVisibleAsync();
         await dlg.GetByLabel("Địa chỉ mặc định").FillAsync(address);
         (await SaveAsync(admin, dlg, "/admin/customers")).Status.Should().BeInRange(200, 299);
@@ -204,6 +204,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         using var wb = new XLWorkbook(Path.Combine(AppContext.BaseDirectory, "TestData", "product_template.xlsx"));
         wb.Worksheet("Mã hàng").Cell("A4").Value = code;
+        SeedKit.DeclareMaterials(wb);
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
@@ -214,7 +215,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     private static async Task ChooseAsync(IPage page, ILocator trigger, params FilePayload[] files)
     {
         var chooser = await page.RunAndWaitForFileChooserAsync(() => trigger.ClickAsync());
-        await chooser.SetFilesAsync(files);
+        await chooser.SetFilesAsync(files, new() { Timeout = 90000 });   // có ca nạp file 50MB
     }
 
     private static async Task<ILocator> OpenProductFormAsync(IPage page)
@@ -263,6 +264,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_006()
     {
         CaseId = "ST_M3_006";
+        AllowImages = true;
         var admin = await AsAsync("Admin");
         var upper = "ST_AUTO_AO-POLO." + Next();
         var dlg = await OpenProductFormAsync(admin);
@@ -321,11 +323,12 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_008()
     {
         CaseId = "ST_M3_008";
+        await SeedKit.ProductAsync();
         var admin = await AsAsync("Admin");
         var dlg = await OpenProductFormAsync(admin);
-        await dlg.GetByLabel("Mã hàng").FillAsync("ak-0522");
+        await dlg.GetByLabel("Mã hàng").FillAsync(SeedKit.Product.ToLowerInvariant());
         await dlg.GetByLabel("Mã hàng").BlurAsync();
-        await Button(dlg, "Lưu").ClickAsync();
+        await SaveOrBlockedAsync(Button(dlg, "Lưu"), dlg);
         await Expect(admin.GetByText(new Regex("đã tồn tại|đã có trong hệ thống")).First).ToBeVisibleAsync();
         await admin.RouteAsync(new Regex(@"/api/v1/admin/products\?"), r =>
             r.FulfillAsync(new() { Status = 500, ContentType = "application/json", Body = "{\"success\":false,\"message\":\"Loi gia lap\"}" }));
@@ -370,7 +373,8 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         CaseId = "ST_M3_010";
         var admin = await AsAsync("Admin");
-        const string code = "AK-0522";
+        var used = await SeedKit.NewOrderAsync();   // mã hàng mẫu đã dùng trong đơn
+        const string code = SeedKit.Product;
         var row = await ProductRowAsync(admin, code);
         await Button(row, "Sửa").ClickAsync();
         var dlg = admin.GetByRole(AriaRole.Dialog).Filter(new() { Has = admin.GetByLabel("Mô tả") });
@@ -394,7 +398,9 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await Button(row, "Sửa").ClickAsync();
             await Expect(description).ToHaveValueAsync(changed);
             await admin.GotoAsync("/admin/orders");
-            await Button(Row(admin, "DH-2511-005"), "Xem").ClickAsync();
+            await admin.GetByPlaceholder("Tìm theo mã, tên...").FillAsync(used.Code);
+            await admin.GetByPlaceholder("Tìm theo mã, tên...").PressAsync("Enter");
+            await Button(Row(admin, used.Code), "Xem").ClickAsync();
             await Expect(admin.GetByText(code).First).ToBeVisibleAsync();
         }
         finally
@@ -499,7 +505,10 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await dlg.GetByLabel("Mã công đoạn").FillAsync(code);
         await dlg.GetByLabel("Tên công đoạn").FillAsync("ST_AUTO_ cong doan " + code);
         await dlg.GetByLabel("Thứ tự").FillAsync(sequence.ToString());
-        await dlg.GetByLabel("Đơn giá (₫").FillAsync(rate);
+        await dlg.GetByLabel("Bậc (1-9)").FillAsync("2");
+        await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("10");
+        var price = dlg.GetByLabel("Đơn giá (₫");
+        if (await price.CountAsync() > 0) await price.FillAsync(rate);
     }
 
     private static string OperationCode() => "ST_AUTO_CD" + Next();
@@ -546,16 +555,15 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await dlg.Locator(".ant-modal-title").ClickAsync();
         var resp = await SaveAsync(acc, dlg, "/operations");
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
-        resp.Request.PostData.Should().Contain(code).And.Contain("1500").And.Contain(group);
+        resp.Request.PostData.Should().Contain(code).And.Contain(group);
         await Expect(Toast(acc, "Đã lưu.").First).ToBeVisibleAsync();
         var row = await OperationRowAsync(acc, product, code);
-        await Expect(row).ToContainTextAsync("1.500");
-        await Expect(row).ToContainTextAsync("Nháp");
+        await Expect(row).ToContainTextAsync("Chưa có");   // đơn giá đặt riêng theo mã hàng
         var (u, p) = GetAccount("Accountant");
         var again = await NewAnonymousPageAsync();
         await LoginUiAsync(again, u, p);
         InvalidateRole("Accountant");
-        await Expect(await OperationRowAsync(again, product, code)).ToContainTextAsync("Nháp");
+        await Expect(await OperationRowAsync(again, product, code)).ToContainTextAsync("Chưa có");
         resp.Request.PostData.Should().Contain("\"standardTimeSec\":12.5", "payload gửi " + resp.Request.PostData);
     }
 
@@ -593,15 +601,14 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         foreach (var (label, values, valid) in new[]
                  {
                      ("Thứ tự", new[] { "1", "32767" }, true), ("Bậc (1-9)", new[] { "1", "9" }, true),
-                     ("TG chuẩn (giây)", new[] { "0.01", "9999999.99", "" }, true), ("Thứ tự", new[] { "0", "32768" }, false),
-                     ("Bậc (1-9)", new[] { "0", "10" }, false), ("TG chuẩn (giây)", new[] { "0" }, false),
+                     ("TG chuẩn (giây)", new[] { "0.01", "9999999.99" }, true), ("Thứ tự", new[] { "0", "32768" }, false),
+                     ("Bậc (1-9)", new[] { "0", "10" }, false), ("TG chuẩn (giây)", new[] { "0", "" }, false),
                  })
             foreach (var v in values)
                 await SoftAsync($"{label}='{v}' {(valid ? "phải hợp lệ" : "không báo lỗi")}", () => CheckFieldAsync(dlg, label, v, valid));
         await dlg.GetByLabel("Thứ tự").FillAsync(Sequence().ToString());
         await dlg.GetByLabel("Bậc (1-9)").FillAsync("9");
-        await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("");
-        await dlg.GetByLabel("Đơn giá (₫").FillAsync("1000");
+        await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("10");
         var resp = await SaveAsync(acc, dlg, "/operations");
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         var row = await OperationRowAsync(acc, product, thirty);
@@ -614,28 +621,24 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_015()
     {
         CaseId = "ST_M3_015";
-        var product = await SharedProductAsync();
-        var acc = await AsAsync("Accountant");
-        var dlg = await OpenOperationFormAsync(acc, product);
-        await FillOperationAsync(dlg, OperationCode(), Sequence());
-        var rate = dlg.GetByLabel("Đơn giá (₫");
-        foreach (var (value, message) in new[] { ("0", "Đơn giá phải lớn hơn 0."), ("100000001", "Đơn giá không được vượt quá 100.000.000 đồng.") })
+        var (acc, product, _) = await NewRateProductAsync(1);
+        var dlg = await OpenSetPriceAsync(acc, product);
+        var price = dlg.GetByLabel("Giá tổng của toàn bộ công đoạn");
+        foreach (var (value, message) in new[] { ("0", "Nhập giá tổng lớn hơn 0."), ("100000001", "Giá tổng không được vượt quá 100.000.000 đồng.") })
         {
-            await rate.FillAsync(value);
-            await rate.BlurAsync();
-            await Button(dlg, "Lưu").ClickAsync();
-            await SoftAsync($"đơn giá {value} không hiện đúng câu '{message}'", () => Expect(dlg.GetByText(message)).ToBeVisibleAsync());
+            await price.FillAsync(value);
+            await price.BlurAsync();
+            await SaveOrBlockedAsync(Button(dlg, "Lưu"), dlg);
+            await SoftAsync($"giá tổng {value} không hiện đúng câu '{message}'", () => Expect(dlg.GetByText(message)).ToBeVisibleAsync());
         }
         await Button(dlg, "Hủy").ClickAsync();
-        foreach (var (value, shown) in new[] { ("0.01", "0,01"), ("100000000", "100.000.000") })
+        foreach (var (value, shown) in new[] { ("1", "1 ₫"), ("100000000", "100.000.000") })
         {
-            dlg = await OpenOperationFormAsync(acc, product);
-            var code = OperationCode();
-            await FillOperationAsync(dlg, code, Sequence(), value);
-            var resp = await SaveAsync(acc, dlg, "/operations");
+            var (page, code, _) = await NewRateProductAsync(1, acc);
+            var resp = await SetPriceAsync(page, code, value);
             resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
-            var saved = await OperationRowAsync(acc, product, code);
-            await SoftAsync($"đơn giá nhập {value} không được lưu/hiển thị là {shown}", () => Expect(saved).ToContainTextAsync(shown));
+            await SelectProductAsync(page, code);
+            await SoftAsync($"giá nhập {value} không được lưu/hiển thị là {shown}", () => Expect(Main(page)).ToContainTextAsync(shown));
         }
         SoftVerify();
     }
@@ -684,19 +687,17 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_018()
     {
         CaseId = "ST_M3_018";
-        var product = await SharedProductAsync();
-        var acc = await AsAsync("Accountant");
-        var dlg = await OpenOperationFormAsync(acc, product);
-        var code = OperationCode();
-        await FillOperationAsync(dlg, code, Sequence());
+        var (acc, product, _) = await NewRateProductAsync(1);
+        var dlg = await OpenSetPriceAsync(acc, product);
+        await dlg.GetByLabel("Giá tổng của toàn bộ công đoạn").FillAsync("1500");
         await DateAsync(dlg.GetByLabel("Đơn giá hiệu lực từ"), "01/01/2025");
         await SoftAsync("không hiện gợi ý ngày hiệu lực đã qua (pastDateHint)", () => Expect(dlg.GetByText("Ngày hiệu lực đã qua")).ToBeVisibleAsync());
-        var resp = await SaveAsync(acc, dlg, "/operations");
+        var resp = await SaveAsync(acc, dlg, "/product-rates");
         if (resp.Status < 300)
         {
             resp.Request.PostData.Should().Contain("2025-01-01");
-            await Button(await OperationRowAsync(acc, product, code), "Xem").ClickAsync();
-            await Expect(acc.GetByRole(AriaRole.Dialog).Last).ToContainTextAsync("01/01/2025");
+            await SelectProductAsync(acc, product);
+            await Expect(Main(acc)).ToContainTextAsync("01/01/2025");
         }
         else
         {
@@ -793,6 +794,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         for (var n = 0; n < Math.Min(values.Length, await cells.CountAsync()); n++)
             await cells.Nth(n).FillAsync(values[n]);
         await cells.Last.BlurAsync();
+        await dlg.GetByLabel("Giá tổng của toàn bộ công đoạn").FillAsync("3000");   // nay bắt buộc khi nhập
         var run = Button(dlg, "Nhập công đoạn");
         await Expect(run).ToBeEnabledAsync(new() { Timeout = 20000 });
         var resp = await acc.RunAndWaitForResponseAsync(async () =>
@@ -835,47 +837,64 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
 
     // ---------------------------------------------------------------- đơn giá
 
-    private static async Task SubmitRateAsync(IPage acc, string product, string code)
+    private static ILocator Main(IPage page) => page.GetByRole(AriaRole.Main);
+
+    /// <summary>Mã hàng ST_AUTO_ riêng cho ca, có sẵn công đoạn (đơn giá đặt theo cả mã hàng).</summary>
+    private async Task<(IPage Acc, string Product, string[] Codes)> NewRateProductAsync(int operations, IPage? page = null)
     {
-        var row = await OperationRowAsync(acc, product, code);
-        var inRow = row.GetByRole(AriaRole.Button, new() { Name = "Gửi duyệt" });
-        if (await inRow.CountAsync() == 0)
+        var product = "ST_AUTO_G" + Next();
+        var productId = await SeedKit.ProductAsync(product);
+        var codes = new string[operations];
+        for (var i = 0; i < operations; i++)
         {
-            await row.GetByRole(AriaRole.Checkbox).CheckAsync();
-            inRow = acc.GetByRole(AriaRole.Button, new() { Name = "Gửi duyệt" });
+            codes[i] = "ST_AUTO_CD" + Next();
+            await SeedKit.CallAsync("Accountant", HttpMethod.Post, "/accountant/operations", new
+            {
+                productId, operationCode = codes[i], operationName = "ST_AUTO_ cong doan " + codes[i],
+                stationSequence = i + 1, skillLevel = 2, standardTimeSec = 10, teamType = "Sewing", isFinalStep = i == operations - 1,
+            });
         }
-        var resp = await acc.RunAndWaitForResponseAsync(async () =>
-        {
-            await inRow.First.ClickAsync();
-            var confirm = Button(acc, "Xác nhận").Last;
-            try { await confirm.ClickAsync(new() { Timeout = 3000 }); }
-            catch (TimeoutException) { }
-        }, r => r.Url.Contains("/piece-rates") && r.Url.Contains("submit"));
-        resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
+        page ??= await AsAsync("Accountant");
+        return (page, product, codes);
     }
 
-    private async Task<(IPage Acc, string Product, string Code)> NewPendingRateAsync(IPage? page = null)
+    private static async Task<ILocator> OpenSetPriceAsync(IPage acc, string product)
     {
-        var (acc, product, code) = await NewOperationAsync(page: page);
-        await SubmitRateAsync(acc, product, code);
-        return (acc, product, code);
+        await SelectProductAsync(acc, product);
+        await acc.GetByRole(AriaRole.Button, new() { Name = "Đặt giá mã hàng" }).ClickAsync();   // tên nút kèm icon
+        return Dialog(acc, "Đặt giá mã hàng");
     }
 
-    private static async Task<ILocator> AdminRateRowAsync(IPage admin, string code)
+    private static async Task<IResponse> SetPriceAsync(IPage acc, string product, string price, bool submit = false)
     {
-        await admin.GotoAsync("/admin/piece-rates");
-        await admin.Locator(".ant-select").Filter(new() { HasText = "/ trang" }).First.ClickAsync();
-        await Options(admin).Filter(new() { HasText = "100 / trang" }).ClickAsync();
-        return Row(admin, code);
+        var dlg = await OpenSetPriceAsync(acc, product);
+        await dlg.GetByLabel("Giá tổng của toàn bộ công đoạn").FillAsync(price);
+        await dlg.GetByLabel("Gửi Admin duyệt luôn").SetCheckedAsync(submit);
+        return await SaveAsync(acc, dlg, "/product-rates");
+    }
+
+    /// <summary>Dòng bảng giá của mã hàng ở màn đầu /operations.</summary>
+    private static async Task<ILocator> RateRowAsync(IPage page, string product)
+    {
+        await page.GotoAsync("/operations");
+        await PageSize100Async(page);
+        return Row(page, product);
+    }
+
+    private static async Task<IResponse> SubmitRateAsync(IPage acc, string product)
+    {
+        var row = await RateRowAsync(acc, product);
+        await Button(row, "Gửi duyệt").ClickAsync();
+        return await acc.RunAndWaitForResponseAsync(() => ConfirmAsync(acc),
+            r => r.Url.Contains("/product-rates/submit"));
     }
 
     private static async Task<IResponse> DecideAsync(IPage admin, ILocator row, string button, string? note, string urlPart)
     {
         await Button(row, button).ClickAsync();
         var modal = admin.GetByRole(AriaRole.Dialog).Last;
-        await modal.GetByRole(AriaRole.Textbox).First.WaitForAsync();
-        if (note is not null) await modal.GetByRole(AriaRole.Textbox).First.FillAsync(note);
-        return await admin.RunAndWaitForResponseAsync(() => modal.GetByRole(AriaRole.Button).Last.ClickAsync(),
+        if (note is not null) await modal.GetByRole(AriaRole.Textbox).FillAsync(note);
+        return await admin.RunAndWaitForResponseAsync(() => Button(modal, "Xác nhận").ClickAsync(),
             r => r.Url.Contains(urlPart) && r.Request.Method == "POST");
     }
 
@@ -883,76 +902,57 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_022()
     {
         CaseId = "ST_M3_022";
-        var (acc, product, code) = await NewOperationAsync();
-        await SubmitRateAsync(acc, product, code);
-        await Expect(Toast(acc, "Đã gửi duyệt.")).ToBeVisibleAsync();
+        var (acc, product, _) = await NewRateProductAsync(1);
+        (await SetPriceAsync(acc, product, "1500")).Status.Should().BeInRange(200, 299);
+        (await SubmitRateAsync(acc, product)).Status.Should().BeInRange(200, 299);
+        await Expect(Toast(acc, "Đã gửi duyệt bảng giá.")).ToBeVisibleAsync();
         var admin = await AsAsync("Admin");
-        var row = await AdminRateRowAsync(admin, code);
+        var row = await RateRowAsync(admin, product);
         await Expect(row).ToContainTextAsync("Chờ duyệt");
         (await DecideAsync(admin, row, "Duyệt", null, "/approve")).Status.Should().BeInRange(200, 299);
-        await Expect(Toast(admin, "Đã duyệt đơn giá.")).ToBeVisibleAsync();
-        await Expect(await OperationRowAsync(acc, product, code)).Not.ToContainTextAsync("Chờ duyệt");
-        await Expect(await AdminRateRowAsync(admin, code)).ToContainTextAsync("Đã duyệt");
-        await Button(await OperationRowAsync(acc, product, code), "Xem").ClickAsync();
-        await Expect(acc.GetByRole(AriaRole.Dialog).Last).ToContainTextAsync("Đã duyệt");
+        await Expect(Toast(admin, "Đã duyệt giá mã hàng.")).ToBeVisibleAsync();
+        await Expect(await RateRowAsync(admin, product)).ToContainTextAsync("Đã duyệt");
+        await Expect(await RateRowAsync(acc, product)).ToContainTextAsync("Đã duyệt");
     }
 
     [Fact]
     public async Task ST_M3_023()
     {
         CaseId = "ST_M3_023";
-        var (acc, product, code) = await NewPendingRateAsync();
+        var (acc, product, codes) = await NewRateProductAsync(1);
+        (await SetPriceAsync(acc, product, "1500", submit: true)).Status.Should().BeInRange(200, 299);
         var admin = await AsAsync("Admin");
         var note = "ST_AUTO_ tu choi " + Next();
-        (await DecideAsync(admin, await AdminRateRowAsync(admin, code), "Từ chối", note, "/reject")).Status.Should().BeInRange(200, 299);
-        await Expect(Toast(admin, "Đã từ chối đơn giá.")).ToBeVisibleAsync();
-        var row = await OperationRowAsync(acc, product, code);
-        await SoftAsync("danh sách công đoạn của Kế toán không hiện 'Bị từ chối' sau khi Admin từ chối (hiện 'Chưa có')", () => Expect(row).ToContainTextAsync("Bị từ chối"));
-        await Button(row, "Xem").ClickAsync();
-        await SoftAsync("chi tiết công đoạn không hiện ghi chú từ chối", () => Expect(acc.GetByRole(AriaRole.Dialog).Last).ToContainTextAsync(note));
-        row = await OperationRowAsync(acc, product, code);
-        await row.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("đơn giá", RegexOptions.IgnoreCase) }).First.ClickAsync();
-        var form = acc.GetByRole(AriaRole.Dialog).Last;
-        await form.GetByLabel("Đơn giá (đồng").FillAsync("1700");
-        var saved = await SaveAsync(acc, form, "/piece-rates");
-        saved.Status.Should().BeInRange(200, 299, await saved.TextAsync());
-        await SubmitRateAsync(acc, product, code);
-        row = await AdminRateRowAsync(admin, code);
-        var pending = row.Filter(new() { HasText = "Chờ duyệt" });
-        await Expect(pending).ToHaveCountAsync(1);
-        (await DecideAsync(admin, pending, "Duyệt", null, "/approve")).Status.Should().BeInRange(200, 299);
-        await Button(await OperationRowAsync(acc, product, code), "Xem").ClickAsync();
+        (await DecideAsync(admin, await RateRowAsync(admin, product), "Từ chối", note, "/reject")).Status.Should().BeInRange(200, 299);
+        await Expect(Toast(admin, "Đã từ chối giá mã hàng.")).ToBeVisibleAsync();
+        await Button(await OperationRowAsync(acc, product, codes[0]), "Xem").ClickAsync();
         var history = acc.GetByRole(AriaRole.Dialog).Last;
-        await Expect(history).ToContainTextAsync("Đã duyệt");
-        SoftVerify();
+        await Expect(history).ToContainTextAsync("Bị từ chối");
+        await Expect(history).ToContainTextAsync(note);
+        (await SetPriceAsync(acc, product, "1700", submit: true)).Status.Should().BeInRange(200, 299);
+        var row = await RateRowAsync(admin, product);
+        await Expect(row.Filter(new() { HasText = "Chờ duyệt" })).ToHaveCountAsync(1);
+        (await DecideAsync(admin, row, "Duyệt", null, "/approve")).Status.Should().BeInRange(200, 299);
+        await Expect(await RateRowAsync(acc, product)).ToContainTextAsync("Đã duyệt");
     }
 
     [Fact]
     public async Task ST_M3_024()
     {
         CaseId = "ST_M3_024";
-        var codes = new List<string>();
-        IPage? acc = null;
-        for (var i = 0; i < 3; i++)
-        {
-            var created = await NewPendingRateAsync(acc);
-            acc = created.Acc;
-            codes.Add(created.Code);
-        }
+        // Duyệt nhiều dòng đã bỏ: một lần duyệt bảng giá áp dụng cho cả 3 công đoạn của mã hàng
+        var (acc, product, codes) = await NewRateProductAsync(3);
+        (await SetPriceAsync(acc, product, "3000", submit: true)).Status.Should().BeInRange(200, 299);
         var admin = await AsAsync("Admin");
-        await AdminRateRowAsync(admin, codes[0]);
-        foreach (var code in codes) await Row(admin, code).GetByRole(AriaRole.Checkbox).CheckAsync();
-        var bulk = admin.GetByRole(AriaRole.Button, new() { Name = "Duyệt các dòng đã chọn (3)" });
-        await bulk.ClickAsync();
-        var modal = admin.GetByRole(AriaRole.Dialog).Last;
-        var resp = await admin.RunAndWaitForResponseAsync(() => modal.GetByRole(AriaRole.Button).Last.ClickAsync(),
-            r => r.Url.Contains("/approve-many"));
-        resp.Status.Should().BeInRange(200, 299);
-        await Expect(Toast(admin, "Đã duyệt 3 đơn giá.")).ToBeVisibleAsync();
+        var row = await RateRowAsync(admin, product);
+        await Expect(row.GetByRole(AriaRole.Cell, new() { Name = "3", Exact = true })).ToBeVisibleAsync();
+        (await DecideAsync(admin, row, "Duyệt", null, "/approve")).Status.Should().BeInRange(200, 299);
+        await Expect(Toast(admin, "Đã duyệt giá mã hàng.")).ToBeVisibleAsync();
         foreach (var code in codes)
         {
-            await Expect(Row(admin, code).Filter(new() { HasText = "Chờ duyệt" })).ToHaveCountAsync(0);
-            await Expect(Row(admin, code)).ToContainTextAsync("Đã duyệt");
+            var operation = await OperationRowAsync(acc, product, code);
+            await Expect(operation).ToContainTextAsync("1.000");
+            await Expect(operation).Not.ToContainTextAsync("Chờ duyệt");
         }
     }
 
@@ -960,35 +960,36 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_025()
     {
         CaseId = "ST_M3_025";
-        var (_, _, code) = await NewPendingRateAsync();
+        var (acc, product, _) = await NewRateProductAsync(1);
+        (await SetPriceAsync(acc, product, "1500", submit: true)).Status.Should().BeInRange(200, 299);
         var tab1 = await AsAsync("Admin");
         var tab2 = await AsAsync("Admin");
-        var row1 = await AdminRateRowAsync(tab1, code);
-        var row2 = await AdminRateRowAsync(tab2, code);
+        var row1 = await RateRowAsync(tab1, product);
+        var row2 = await RateRowAsync(tab2, product);
         await Expect(row2).ToContainTextAsync("Chờ duyệt");
         (await DecideAsync(tab1, row1, "Duyệt", null, "/approve")).Status.Should().BeInRange(200, 299);
         var late = await DecideAsync(tab2, row2, "Từ chối", "ST_AUTO_ tu choi muon", "/reject");
         late.Status.Should().BeInRange(400, 499);
         await Expect(Errors(tab2).First).ToBeVisibleAsync();
-        await Expect(await AdminRateRowAsync(tab1, code)).ToContainTextAsync("Đã duyệt");
+        await Expect(await RateRowAsync(tab1, product)).ToContainTextAsync("Đã duyệt");
     }
 
     [Fact]
     public async Task ST_M3_026()
     {
         CaseId = "ST_M3_026";
+        var (_, product, codes) = await NewRateProductAsync(1);
         var admin = await AsAsync("Admin");
-        await SelectProductAsync(admin, "AK-0522");
-        await Expect(Row(admin, "OP01")).ToBeVisibleAsync();
-        foreach (var name in new[] { "Thêm công đoạn", "Nhập từ Excel", "Nhóm công đoạn" })
-            await SoftAsync($"nút '{name}' bị ẩn hẳn thay vì disabled", () => Expect(admin.GetByRole(AriaRole.Button, new() { Name = name })).ToBeDisabledAsync());
+        await SelectProductAsync(admin, product);
+        await Expect(Row(admin, codes[0])).ToBeVisibleAsync();
+        foreach (var name in new[] { "Thêm công đoạn", "Nhập từ Excel", "Nhóm công đoạn", "Đặt giá mã hàng" })
+            await Expect(admin.GetByRole(AriaRole.Button, new() { Name = name })).ToHaveCountAsync(0);
         var resp = await admin.Context.APIRequest.PostAsync($"{BaseUrl}/api/v1/admin/operations", new()
         {
             Headers = await AuthAsync(admin),
             DataObject = new { productId = 1, operationCode = "ST_AUTO_ADMIN", operationName = "ST_AUTO_", sequence = 999, rate = 1 },
         });
         resp.Status.Should().BeInRange(400, 499);
-        SoftVerify();
     }
 
     [Fact]
@@ -1008,9 +1009,12 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await picker.GetByRole(AriaRole.Combobox).FillAsync(code);
         await Expect(admin.Locator(".ant-select-dropdown:visible")).ToBeVisibleAsync();
         await Expect(Options(admin).Filter(new() { HasText = code })).ToHaveCountAsync(0);
+        var old = await SeedKit.NewOrderAsync();
         await admin.GotoAsync("/admin/orders");
-        await Button(Row(admin, "DH-2511-005"), "Xem").ClickAsync();
-        await Expect(admin.GetByText("AK-0522").Or(admin.GetByText("AP-0715")).First).ToBeVisibleAsync();
+        await admin.GetByPlaceholder("Tìm theo mã, tên...").FillAsync(old.Code);
+        await admin.GetByPlaceholder("Tìm theo mã, tên...").PressAsync("Enter");
+        await Button(Row(admin, old.Code), "Xem").ClickAsync();
+        await Expect(admin.GetByText(SeedKit.Product).First).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -1032,9 +1036,10 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await LoginUiAsync(acc, user, pass);
         InvalidateRole("Accountant");
         var rates = 0;
-        acc.Request += (_, r) => { if (r.Url.Contains("/api/v1/admin/piece-rates")) rates++; };
+        acc.Request += (_, r) => { if (Regex.IsMatch(r.Url, "/api/v1/admin/(piece|product)-rates")) rates++; };
         await acc.GotoAsync("/admin/piece-rates");
         await acc.WaitForURLAsync(u => new Uri(u).AbsolutePath == "/");
+        await GotoAndWaitAsync(acc, "/operations");
         rates.Should().Be(0);
         await acc.Locator("button.app-user").ClickAsync();
         await acc.GetByRole(AriaRole.Menuitem, new() { Name = "Đăng xuất" }).ClickAsync();

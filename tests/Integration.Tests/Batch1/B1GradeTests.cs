@@ -217,15 +217,16 @@ public sealed class B1GradeTests(ITestOutputHelper output) : B1TestBase(output)
     {
         var token = await TokenAsync(S0.Adm);
         var date = Clock.Today.AddDays(12);
-        var before = await SnapshotAsync();
-
         var unknown = await PostAsync(Levels, token, new { GradeCode = "ZZ", MonthlyAmount = 1000m, EffectiveDate = date });
         var inactive = await PostAsync(Levels, token, new { GradeCode = "B9", MonthlyAmount = 1000m, EffectiveDate = date });
 
         unknown.ShouldNotBeServerError();
         unknown.Code.Should().BeOneOf(400, 404);
-        inactive.Code.Should().Be(400, inactive.ToString());
-        await AssertDbUnchangedAsync(before);
+        // Chốt Spec: được khai mức lương cho bậc đang ngừng dùng.
+        inactive.Code.Should().Be(200, inactive.ToString());
+        await using var db = NewDb();
+        (await db.GradeLevels.AsNoTracking().CountAsync(g => g.GradeCode == "B9" && g.EffectiveDate == date)).Should().Be(1);
+        (await db.GradeLevels.AsNoTracking().AnyAsync(g => g.GradeCode == "ZZ")).Should().BeFalse();
     }
 
     [Fact]
@@ -291,13 +292,15 @@ public sealed class B1GradeTests(ITestOutputHelper output) : B1TestBase(output)
     public async Task IT_B1_200_Create_Grade_Level_With_Past_Effective_Date_Is_Rejected()
     {
         var token = await TokenAsync(S0.Adm);
-        var before = await SnapshotAsync();
 
         var r = await PostAsync(Levels, token, new { GradeCode = "B2", MonthlyAmount = 5_000_000m, EffectiveDate = PastDay(Clock.Today) });
 
         r.ShouldNotBeServerError();
-        r.Code.Should().Be(400, r.ToString());
-        await AssertDbUnchangedAsync(before);
+        // Chốt Spec: được khai mức lương lùi ngày hiệu lực.
+        r.Code.Should().Be(200, r.ToString());
+        await using var db = NewDb();
+        var date = PastDay(Clock.Today);
+        (await db.GradeLevels.AsNoTracking().CountAsync(g => g.GradeCode == "B2" && g.EffectiveDate == date)).Should().Be(1);
     }
 
     // ---------------------------------------------------------------- 201–207 GradeLevels (sửa / xóa)

@@ -32,7 +32,7 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
         var id = P.Po2.PurchaseOrderId;
         var rv = await RvAsync(id);
 
-        var r = await ConfirmPo2(Conf(rv, actual: 9_600_000m));
+        var r = await ConfirmPo2(Conf(rv));
 
         r.Code.Should().Be(200, r.ToString());
         var payments = Arr(r.Data, "payments");
@@ -45,7 +45,7 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
         pays[0].CreatedAt.Year.Should().BeGreaterThan(2000);
         var po = await PoAsync(id);
         po.PaymentStatus.Should().Be("PAID");
-        (po.PaidAmount, po.PaymentDate, po.PaymentNote, po.ActualAmount).Should().Be((9_600_000m, (DateOnly?)T, "UNC 123", (decimal?)9_600_000m));
+        (po.PaidAmount, po.PaymentDate, po.PaymentNote, po.ActualAmount).Should().Be((9_600_000m, (DateOnly?)T, "UNC 123", (decimal?)null));
         po.PaymentMethod.Should().Be(pays[0].PaymentMethod).And.BeOneOf(PaymentMethods.All);
         po.RowVer.Should().NotEqual(rv);
     }
@@ -166,15 +166,13 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
     [Theory]
     [InlineData("IT_B5_096", "note500", 200)]
     [InlineData("IT_B5_096", "note501", 400)]
-    [InlineData("IT_B5_096", "actualNeg", 400)]
-    public async Task IT_B5_096_Note_And_ActualAmount_Boundaries(string caseId, string kind, int expected)
+    public async Task IT_B5_096_Note_Boundaries(string caseId, string kind, int expected)
     {
         var rv = await RvAsync(P.Po2.PurchaseOrderId);
         var body = kind switch
         {
             "note500" => Conf(rv, note: new string('ạ', 500)),
-            "note501" => Conf(rv, note: new string('ạ', 501)),
-            _ => Conf(rv, actual: -1m),
+            _ => Conf(rv, note: new string('ạ', 501)),
         };
         var before = await Snap5();
 
@@ -364,11 +362,12 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
 
         var r = await Call("accountant", Post, $"{PAY}/{id}/return", Reason(rv, "Sai số tài khoản"));
 
-        r.Code.Should().Be(200, r.ToString());
+        // Chốt Spec: đã ghi thanh toán thì không trả lại được nữa.
+        r.Code.Should().Be(409, r.ToString());
         var po = await PoAsync(id);
-        po.PaymentStatus.Should().Be("RETURNED");
-        po.PaymentReturnReason.Should().Be("Sai số tài khoản");
-        po.RowVer.Should().NotEqual(rv);
+        po.PaymentStatus.Should().NotBe("RETURNED");
+        po.PaymentReturnReason.Should().BeNull();
+        po.RowVer.Should().Equal(rv);
         (await PaysAsync(id)).Should().HaveCount(1);
     }
 
@@ -379,7 +378,7 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
     [InlineData("IT_B5_110", "r501", 400)]
     public async Task IT_B5_110_Return_Reason_Boundaries(string caseId, string kind, int expected)
     {
-        var rv = await ConfirmPo2Async();
+        var rv = await RvAsync(P.Po2.PurchaseOrderId);   // trả lại chỉ làm được khi chưa thanh toán
         var reason = kind switch { "empty" => "", "null" => null, "r500" => new string('ạ', 500), _ => new string('ạ', 501) };
         var before = await Snap5();
 
@@ -394,12 +393,14 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
     [Fact]
     public async Task IT_B5_111_Return_Unpaid_Po_Is_Rejected()
     {
-        var before = await Snap5();
-
         var r = await Call("accountant", Post, $"{PAY}/{P.Po2.PurchaseOrderId}/return", Reason(await RvAsync(P.Po2.PurchaseOrderId), "Trả"));
 
-        Rejected(r, 400, 409);
-        await Unchanged(before);
+        // Chốt Spec: kế toán trả lại đơn mua chưa thanh toán cho Quản đốc.
+        r.Code.Should().Be(200, r.ToString());
+        var po = await PoAsync(P.Po2.PurchaseOrderId);
+        po.PaymentStatus.Should().Be("RETURNED");
+        po.PaymentReturnReason.Should().Be("Trả");
+        (await PaysAsync(P.Po2.PurchaseOrderId)).Should().BeEmpty();
     }
 
     [Fact]
@@ -432,6 +433,11 @@ public sealed class B5PaymentTests(ITestOutputHelper output) : B5TestBase(output
         pays.Should().HaveCount(2);
         pays.Single(p => B1Json.Int(p, "purchasePaymentId") == P.Pp1.PurchasePaymentId).Let(p => B1Json.Prop(p, "canEdit")!.Value.GetBoolean().Should().BeFalse());
         pays.Single(p => B1Json.Int(p, "purchasePaymentId") == P.Pp2.PurchasePaymentId).Let(p => B1Json.Prop(p, "canEdit")!.Value.GetBoolean().Should().BeTrue());
+        // Delta: trường mới của PurchaseOrderFlowDto.
+        B1Json.Prop(r.Data, "actualAmountSetAt").Should().NotBeNull(r.Body);
+        var permissions = B1Json.Prop(r.Data, "permissions")!.Value;
+        B1Json.Bool(permissions, "canSetActualAmount").Should().BeFalse(r.Body);
+        B1Json.Bool(permissions, "canEditOrder").Should().BeFalse(r.Body);
         var db = await PaysAsync(id);
         B1Json.Dec(r.Data, "paidAmount").Should().Be(db.Sum(p => p.Amount));
         await Unchanged(before);

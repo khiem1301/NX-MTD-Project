@@ -69,11 +69,18 @@ public sealed class B2ProductExcelTests(ITestOutputHelper output) : B2TestBase(o
     public async Task IT_B2_156_Parse_Valid_Workbook_Returns_Rows_Without_Writing()
     {
         var token = await TkAdm();
-        var file = await SpecOkAsync();
+        // Delta: file không có sheet "NVL".
+        using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await SpecOkAsync()));
+        if (wb.Worksheets.Contains("NVL")) wb.Worksheets.Delete("NVL");
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        var file = ms.ToArray();
         var before = await SnapshotB2Async();
         var r = await UploadXlsxAsync(P + "excel/parse", token, file, "spec_ok.xlsx");
         r.Code.Should().Be(200, r.ToString());
         r.Data.ValueKind.Should().Be(JsonValueKind.Object, "trả các dòng đã parse");
+        B1Json.Bool(r.Data, "hasMaterials").Should().BeFalse(r.Body);
+        (B1Json.Prop(r.Data, "materials") is { } m && m.ValueKind == JsonValueKind.Array ? m.GetArrayLength() : 0).Should().Be(0, r.Body);
         await AssertB2UnchangedAsync(before, "snapshot toàn bộ bảng Product / Spec / Material");
     }
 
@@ -106,6 +113,10 @@ public sealed class B2ProductExcelTests(ITestOutputHelper output) : B2TestBase(o
         var item = missing.Single(m => B1Json.Str(m, "materialCode") == "V-9999");
         B1Json.Str(item, "suggestedType").Should().BeOneOf("FABRIC", "TRIM");
         B1Json.Prop(item, "colors")!.Value.ValueKind.Should().Be(JsonValueKind.Array);
+        (B1Json.Prop(r.Data, "materials") is { } m && m.ValueKind == JsonValueKind.Array ? m.GetArrayLength() : 0).Should().Be(0, r.Body);
+        item.TryGetProperty("suggestedWidthM", out _).Should().BeTrue(r.Body);
+        item.TryGetProperty("suggestedColor", out _).Should().BeTrue(r.Body);
+        B1Json.Bool(item, "fromSheet").Should().BeFalse(r.Body);
         (await CountAllAsync("Material")).Should().Be(materials, "không tự tạo NVL");
         await using var db = NewDb();
         (await db.Materials.AsNoTracking().AnyAsync(m => m.MaterialCode == "V-9999")).Should().BeFalse();
@@ -154,7 +165,9 @@ public sealed class B2ProductExcelTests(ITestOutputHelper output) : B2TestBase(o
         r.Code.Should().Be(200, r.ToString());
         B1Json.Bool(r.Data, "canImport").Should().BeFalse();
         B1Json.Int(r.Data, "errorCount").Should().BeGreaterThanOrEqualTo(1);
-        B1Json.Prop(r.Data, "crossErrors")!.Value.GetArrayLength().Should().BeGreaterThan(0);
+        // Chốt Spec: lỗi tham chiếu chéo được gắn vào chính dòng sai, crossErrors rỗng.
+        B1Json.Prop(r.Data, "crossErrors")!.Value.GetArrayLength().Should().Be(0);
+        B1Json.Int(r.Data, "errorCount").Should().BeGreaterThanOrEqualTo(2, "cả dòng chi tiết lẫn dòng định mức đều lỗi");
         B1Json.Prop(r.Data, "components")!.Value.EnumerateArray().Select(c => B1Json.Str(c, "action")).Should().Contain("Error");
         await AssertB2UnchangedAsync(before);
     }
@@ -339,7 +352,8 @@ public sealed class B2ProductExcelTests(ITestOutputHelper output) : B2TestBase(o
             groups: [GroupRow(1, 1, ["Thân trước"], ["Đen"])],
             markers: [OrderMarkerRow(1, 1, "1A", 2.5m, 1.5m, "")], sizes: ["M", "L"]);
         var r = await PostAsync(P + $"{B.Pr1.ProductId}/import-data?orderId={od2.OrderId}", await TkAdm(), workbook);
-        r.Code.Should().BeOneOf(new[] { 400, 404 }, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
+        r.Body.Should().Contain("ORDER_MARKER_INVALID");
         r.Body.Should().NotContain(od2.OrderCode, "không lộ thông tin của OD2");
         await AssertB2UnchangedAsync(before, "không có thay đổi ở OD2 hay PR1");
     }
