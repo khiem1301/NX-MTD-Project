@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Select } from 'antd';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useOrderOptions } from '@/hooks/useLookups';
@@ -34,31 +34,25 @@ export function OrderSelect({
   const [search, setSearch] = useState('');
   const keyword = useDebouncedValue(search.trim());
   const orders = useOrderOptions(sewingTeamId, keyword);
-  // Giữ đơn đã gặp: đơn đang chọn không nằm trong kết quả tìm mới thì vẫn hiện đúng nhãn và địa chỉ giao.
-  const known = useRef(new Map<number, { code: string; due: string; address?: string }>());
-  (orders.data ?? []).forEach((o) =>
-    known.current.set(o.orderId, { code: o.orderCode, due: o.dueDate, address: o.deliveryAddress }),
-  );
-  const fresh = new Set((orders.data ?? []).map((o) => o.orderId));
-  const kept = value !== undefined && !fresh.has(value) ? known.current.get(value) : undefined;
-  const options = [
-    ...(kept && value !== undefined
-      ? [{ value, label: `${kept.code} (giao ${formatDate(kept.due)})` }]
-      : []),
-    ...(orders.data ?? []).map((o) => ({
-      value: o.orderId,
-      label: `${o.orderCode} (giao ${formatDate(o.dueDate)})`,
-    })),
-  ];
+  // Đơn vừa chọn: tìm tiếp thì đơn này không còn trong kết quả, vẫn phải hiện đúng nhãn.
+  const [picked, setPicked] = useState<{ id: number; label: string } | null>(null);
+  const label = (o: { orderCode: string; dueDate: string }) => `${o.orderCode} (giao ${formatDate(o.dueDate)})`;
+  const list = (orders.data ?? []).map((o) => ({ value: o.orderId, label: label(o) }));
+  const options =
+    picked && value === picked.id && !list.some((o) => o.value === picked.id)
+      ? [{ value: picked.id, label: picked.label }, ...list]
+      : list;
   return (
     <Select
       showSearch
       allowClear={allowClear}
       disabled={disabled}
       value={value}
-      onChange={(id: number | undefined) =>
-        onChange?.(id, id === undefined ? undefined : known.current.get(id)?.address)
-      }
+      onChange={(id: number | undefined) => {
+        const found = (orders.data ?? []).find((o) => o.orderId === id);
+        setPicked(found ? { id: found.orderId, label: label(found) } : null);
+        onChange?.(id, found?.deliveryAddress);
+      }}
       placeholder={placeholder}
       notFoundContent={notFoundContent}
       filterOption={false}
