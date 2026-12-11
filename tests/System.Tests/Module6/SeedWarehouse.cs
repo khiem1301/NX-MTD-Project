@@ -19,6 +19,7 @@ internal static class SeedWarehouse
 
     public static async Task<Mat> MaterialAsync(string type = "FABRIC", string tag = "")
     {
+        await SeedKit.CleanStaleAutoDataAsync();
         var code = $"ST_AUTO_{tag}{SeedKit.Stamp}{UiKit.Next()}";
         var created = await Post("Admin", "/admin/materials", new
         {
@@ -30,6 +31,7 @@ internal static class SeedWarehouse
 
     public static async Task<Ord> OrderAsync(params (Mat M, decimal Required, decimal Customer)[] materials)
     {
+        await SeedKit.CleanStaleAutoDataAsync();
         var code = SeedKit.NewOrderCode();
         var saved = await Post("Admin", "/admin/customer-orders", new
         {

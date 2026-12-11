@@ -158,7 +158,9 @@ public partial class Module6Tests
         var (wk, dlg, _, o) = await IncomingReceiptFormAsync(20);
         const string upload = "**/common/attachments**";
         await wk.RouteAsync(upload, r => r.Request.Method == "POST" ? r.AbortAsync() : r.FallbackAsync());
-        await dlg.Locator("input[type=file]").SetInputFilesAsync(new[] { Photo("st_auto_a.png"), Photo("st_auto_b.png") });
+        // Ô tải ảnh chỉ nhận 1 file mỗi lần: thêm lần lượt từng ảnh
+        foreach (var shot in new[] { Photo("st_auto_a.png"), Photo("st_auto_b.png") })
+            await dlg.Locator("input[type=file]").Last.SetInputFilesAsync(shot);
         await SaveReceiptAsync(wk, dlg);
         await SoftAsync("thiếu warning '2 ảnh chưa tải được'", () => Expect(wk.GetByText(new Regex("Đã lưu phiếu nhưng 2 ảnh chưa tải được")).First).ToBeVisibleAsync());
         await SoftAsync("modal không đóng", () => Expect(dlg).ToBeHiddenAsync());

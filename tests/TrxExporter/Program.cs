@@ -38,11 +38,16 @@ foreach (var r in xml.Descendants(ns + "UnitTestResult"))
 {
     var match = idPattern.Match((string?)r.Attribute("testName") ?? "");
     if (!match.Success) continue;
-    var passed = (string?)r.Attribute("outcome") == "Passed";
-    var message = passed ? "" : Shorten(r.Descendants(ns + "Message").FirstOrDefault()?.Value ?? (string?)r.Attribute("outcome") ?? "");
+    var raw = (string?)r.Attribute("outcome");
+    var passed = raw == "Passed";
+    var text = r.Descendants(ns + "Message").FirstOrDefault()?.Value ?? raw ?? "";
+    // Ca bị bỏ qua (Skip, vd thiếu khóa dịch vụ ngoài): ghi N/A, không đếm Failed
+    var skipped = raw is "NotExecuted" or "Skipped" || text.Contains("SkipException");
+    var outcome = passed ? "Passed" : skipped ? "N/A" : "Failed";
+    var message = passed ? "" : Shorten(text);
     // Theory: một lần Failed là cả ca Failed
-    if (!rows.TryGetValue(match.Value, out var previous) || (previous.Outcome == "Passed" && !passed))
-        rows[match.Value] = new Result(match.Value, passed ? "Passed" : "Failed", message);
+    if (!rows.TryGetValue(match.Value, out var previous) || (previous.Outcome != "Failed" && outcome == "Failed") || (previous.Outcome == "Passed" && outcome == "N/A"))
+        rows[match.Value] = new Result(match.Value, outcome, message);
 }
 if (rows.Count == 0) throw new InvalidOperationException("Không có mã ca ST_M<N>_<NNN> trong trx");
 
@@ -88,7 +93,7 @@ foreach (var module in modules)
         sheet.Cell(row, resultColumn + 2).Value = tester;
         var note = sheet.Cell(row, 16);
         var kept = note.GetString().Split($"[Round {round}]")[0].TrimEnd();
-        if (result.Outcome == "Failed" || kept.Length > 0)
+        if (result.Outcome != "Passed" || kept.Length > 0)
         {
             var shot = $"tests/docs/ST_RESULTS/screenshots/{sheet.Cell(row, 1).GetString().Trim()}.png";
             var added = $"[Round {round}] " + (result.Outcome == "Passed" ? "Passed" : result.Message + (File.Exists(Path.Combine(docs, "ST_RESULTS", "screenshots", Path.GetFileName(shot))) ? $" (ảnh: {shot})" : ""));

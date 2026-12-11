@@ -1,0 +1,4 @@
+không hiện hộp 'Xác nhận tạo đơn mua?'
+thiếu toast 'Đã tạo đơn mua NVL.'
+WK không thấy NVL ST_AUTO_121158091 ở tab 'Mua nhà cung cấp'
+WK không thấy NVL ST_AUTO_121158092 ở tab 'Mua nhà cung cấp'

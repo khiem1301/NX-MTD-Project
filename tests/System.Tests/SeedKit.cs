@@ -47,7 +47,15 @@ public static class SeedKit
             var req = new HttpRequestMessage(method, Url(path));
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(role));
             req.Content = content ?? (data is null ? null : JsonContent.Create(data));
-            return await Http.SendAsync(req);
+            try { return await Http.SendAsync(req); }
+            catch (Exception e) when (e is HttpRequestException or IOException)
+            {   // lỗi mạng nhất thời: thử lại đúng 1 lần với request mới
+                var again = new HttpRequestMessage(method, Url(path));
+                again.Headers.Authorization = req.Headers.Authorization;
+                again.Content = content is null ? (data is null ? null : JsonContent.Create(data)) : null;
+                if (content is not null) throw;   // nội dung multipart đã gửi một lần: không phát lại
+                return await Http.SendAsync(again);
+            }
         }
         var res = await SendAsync();
         if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -64,6 +72,58 @@ public static class SeedKit
 
     private static Task<JsonElement> GetAsync(string role, string path) => CallAsync(role, HttpMethod.Get, path);
     private static Task<JsonElement> PostAsync(string role, string path, object? data = null) => CallAsync(role, HttpMethod.Post, path, data ?? new { });
+
+    private static readonly SemaphoreSlim CleanGate = new(1, 1);
+    private static bool _cleaned;
+
+    /// <summary>
+    /// Dọn rác ST_AUTO_ của các lượt chạy trước (đúng 1 lần mỗi tiến trình, trước khi ca đầu tiên dựng dữ liệu): hủy đơn 'Mới' và ngừng NVL còn dùng.
+    /// Giao diện chọn đơn / NVL lấy danh sách giới hạn (50 đơn đang chạy, 100 NVL), rác tích tụ sẽ đẩy bản ghi vừa tạo ra khỏi danh sách.
+    /// </summary>
+    public static async Task CleanStaleAutoDataAsync()
+    {
+        if (_cleaned) return;
+        await CleanGate.WaitAsync();
+        try
+        {
+            if (_cleaned) return;
+            for (var round = 0; round < 6; round++)
+            {
+                var orders = Items(await GetAsync("Admin", "/admin/customer-orders?page=1&pageSize=100&keyword=ST_AUTO_&status=New")).ToList();
+                if (orders.Count == 0) break;
+                foreach (var o in orders)
+                {
+                    var id = o.GetProperty("orderId").GetInt32();
+                    try
+                    {
+                        var detail = await GetAsync("Admin", $"/admin/customer-orders/{id}");
+                        await PostAsync("Admin", $"/admin/customer-orders/{id}/cancel", new { reason = "ST_AUTO_ don dep", rowVer = detail.GetProperty("rowVer").GetString() });
+                    }
+                    catch (InvalidOperationException) { }
+                }
+            }
+            // NVL dùng chung (mã ST_AUTO_V-..., ...-XN, ...) phải còn hoạt động; chỉ ngừng NVL từng ca tự sinh (mã ST_AUTO_ + chữ số)
+            var perCase = new System.Text.RegularExpressions.Regex(@"^ST_AUTO_[A-Za-z]{0,6}\d{6,}$");
+            for (var page = 1; page <= 6; page++)
+            foreach (var m in Items(await GetAsync("Admin", $"/admin/materials?page={page}&pageSize=100&keyword=ST_AUTO_&status=DISCONTINUED")))
+                if (!perCase.IsMatch(m.GetProperty("materialCode").GetString()!))
+                    try { await CallAsync("Admin", HttpMethod.Patch, $"/admin/materials/{m.GetProperty("materialId").GetInt32()}/status", new { status = "ACTIVE" }); }
+                    catch (InvalidOperationException) { }
+            for (var round = 0; round < 6; round++)
+            {
+                var mats = Items(await GetAsync("Admin", "/admin/materials?page=1&pageSize=100&keyword=ST_AUTO_&status=ACTIVE"))
+                    .Where(m => perCase.IsMatch(m.GetProperty("materialCode").GetString()!)).ToList();
+                if (mats.Count == 0) break;
+                var changed = 0;
+                foreach (var m in mats)
+                    try { await CallAsync("Admin", HttpMethod.Patch, $"/admin/materials/{m.GetProperty("materialId").GetInt32()}/status", new { status = "DISCONTINUED" }); changed++; }
+                    catch (InvalidOperationException) { }
+                if (changed == 0) break;
+            }
+            _cleaned = true;
+        }
+        finally { CleanGate.Release(); }
+    }
 
     private static IEnumerable<JsonElement> Items(JsonElement data) =>
         (data.ValueKind == JsonValueKind.Array ? data : data.GetProperty("items")).EnumerateArray();
@@ -203,6 +263,7 @@ public static class SeedKit
     /// <summary>Đơn mới 2 dòng (size S, M), NVL khách cấp đã nhập kho đủ; start = true thì chuyển luôn sang sản xuất.</summary>
     public static async Task<Order> NewOrderAsync(bool start = false, bool withMarkers = false)
     {
+        await CleanStaleAutoDataAsync();
         var customerId = await CustomerAsync();
         var productId = withMarkers ? await MarkerProductAsync() : await ProductAsync();
         var colors = withMarkers ? new[] { "Trắng", "Xanh nhạt" } : new[] { "Trắng" };
@@ -324,6 +385,18 @@ public static class SeedKit
 
     private static string? PayrollStatus(JsonElement p) =>
         p.ValueKind == JsonValueKind.Object ? p.GetProperty("status").GetString() : null;
+
+    /// <summary>Mở khóa nút 'Nhập từ Excel': bảng lương đã duyệt / chờ duyệt (do ca trước để lại) được mở lại / rút về Nháp; chưa có bảng lương thì giữ nguyên.</summary>
+    public static async Task PayrollUnlockAsync(string month = PayrollMonth)
+    {
+        JsonElement current = default;
+        try { current = await PayrollOfAsync(month); }
+        catch (InvalidOperationException) { return; }
+        if (PayrollStatus(current) == "Approved")
+            await PostAsync("Admin", $"/admin/payrolls/{current.GetProperty("payrollId").GetInt32()}/reopen", new { reason = "ST_AUTO_ mo khoa de nhap lai" });
+        else if (PayrollStatus(current) == "PendingApproval")
+            await PostAsync("Accountant", $"/accountant/payrolls/{current.GetProperty("payrollId").GetInt32()}/withdraw");
+    }
 
     /// <summary>Đưa bảng lương của <see cref="PayrollMonth"/> về Nháp (mới nhập) hoặc Chờ duyệt, dù trước đó đang ở trạng thái nào.</summary>
     public static async Task<int> PayrollAsync(bool submit, string month = PayrollMonth)

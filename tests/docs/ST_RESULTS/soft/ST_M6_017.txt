@@ -1,0 +1,2 @@
+thiếu 'Đã lưu 2/5 dòng, dòng tiếp theo lỗi: …'
+sau lưu: dòng 1–2 đổi, dòng 3–5 giữ cũ — sai

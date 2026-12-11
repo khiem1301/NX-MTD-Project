@@ -80,3 +80,5 @@
 - (V2) Báo cáo kế toán: thay đổi tên tab/cột (bỏ giờ tăng ca) → mọi Locator cũ `GetByRole(Tab, "Công + tăng ca")` hỏng; Xuất Excel của tab này có thể đổi cột (BE).
 - (V2) Nhập chi phí tháng: người dùng sửa/thêm/xóa dòng ngay trong popup trước khi nhập; FE chỉ báo thay đổi (RowChangeNotice), không chặn nhập khi vẫn còn dòng Lỗi.
 - (V2) Số liệu doanh thu/hòa vốn/KPI đổi theo sản lượng của tổ khác → SSE; ca "tự cập nhật" cần `BlockRealtime => false`.
+
+- (QA chốt 11/12/2026) Modal "Lập chỉ tiêu": nhập chỉ tiêu theo từng màu × size (mỗi dòng ≤ số đặt), tổng tối đa = số lượng đơn; không còn ô "Chỉ tiêu cả kỳ".

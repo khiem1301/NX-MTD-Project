@@ -99,6 +99,8 @@ public class Module14Tests : StBase
     public async Task ST_M14_003()
     {
         CaseId = "ST_M14_003";
+        // Tháng khóa sổ = bảng lương đã duyệt: dựng tháng 10/2026 qua API công khai (nhập → gửi duyệt → Admin duyệt)
+        await SeedKit.CallAsync("Admin", HttpMethod.Post, $"/admin/payrolls/{await SeedKit.PayrollAsync(true, "2026-10")}/approve", new { });
         var admin = await AsAsync("Admin", "/admin/cost-summary");
         await SoftAsync("không có tháng nào hiện thẻ 'Tháng đã khóa' (không dựng được tháng đã khóa)", () => Expect(admin.GetByText("Tháng đã khóa")).ToBeVisibleAsync(new() { Timeout = 3000 }));
         SoftVerify();
@@ -122,7 +124,7 @@ public class Module14Tests : StBase
 
     private static async Task FillPeriodAsync(ILocator dlg, string from, string to)
     {
-        var inputs = dlg.GetByPlaceholder(new Regex("dd/mm/yyyy|Từ ngày|Đến ngày"));
+        var inputs = dlg.GetByPlaceholder(new Regex(@"dd\/mm\/yyyy|Từ ngày|Đến ngày"));
         await UiKit.DateAsync(inputs.Nth(0), from);
         await UiKit.DateAsync(inputs.Nth(1), to);
     }
@@ -136,7 +138,9 @@ public class Module14Tests : StBase
         {
             var from = DateTime.Now; var to = from.AddDays(29);
             await SoftAsync("không nhập được Kỳ (từ - đến)", () => FillPeriodAsync(dlg, from.ToString("dd/MM/yyyy"), to.ToString("dd/MM/yyyy")));
-            await TypeAsync(dlg.GetByLabel("Chỉ tiêu cả kỳ"), "500");
+            // UI mới (QA chốt): nhập chỉ tiêu theo từng màu × size, mỗi dòng tối đa = số đặt (10), tổng tối đa = số lượng đơn (40)
+            var cells = dlg.GetByRole(AriaRole.Spinbutton);
+            for (var i = 0; i < await cells.CountAsync(); i++) await TypeAsync(cells.Nth(i), "10");
             await Button(dlg, "Lưu").ClickAsync();
             await SoftAsync("thiếu toast 'Đã lưu chỉ tiêu KPI.'", () => AssertToastAsync(mgr, "Đã lưu chỉ tiêu KPI."));
             await mgr.ReloadAsync();
@@ -153,11 +157,11 @@ public class Module14Tests : StBase
         var (s, mgr, dlg) = await OpenKpiAsync();
         try
         {
-            var qty = dlg.GetByLabel("Chỉ tiêu cả kỳ");
-            await TypeAsync(qty, "0");
-            await SoftAsync("0 không báo 'Chỉ tiêu phải lớn hơn 0.'", () => Expect(dlg.GetByText("Chỉ tiêu phải lớn hơn 0.")).ToBeVisibleAsync());
-            await TypeAsync(qty, "1000001");
-            await SoftAsync("1.000.001 không báo 'Chỉ tiêu tối đa 1.000.000.'", () => Expect(dlg.GetByText("Chỉ tiêu tối đa 1.000.000.")).ToBeVisibleAsync());
+            // UI mới (QA chốt): chưa nhập chỉ tiêu dòng nào (hoặc nhập 0) → báo cần ít nhất một màu × size, Lưu disabled
+            var cells = dlg.GetByRole(AriaRole.Spinbutton);
+            await SoftAsync("chưa nhập chỉ tiêu: không báo 'Nhập chỉ tiêu cho ít nhất một màu × size.'", () => Expect(dlg.GetByText("Nhập chỉ tiêu cho ít nhất một màu × size.")).ToBeVisibleAsync());
+            await TypeAsync(cells.First, "0");
+            await SoftAsync("0: Lưu không disabled", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
             await SoftAsync("Lưu không disabled khi còn lỗi", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
             await SoftAsync("kỳ 367 ngày không báo 'Kỳ chỉ tiêu tối đa 366 ngày.'", async () =>
             {
@@ -176,11 +180,16 @@ public class Module14Tests : StBase
         var (s, mgr, dlg) = await OpenKpiAsync();
         try
         {
-            await SoftAsync("khối Năng lực không hiển thị", () => Expect(dlg.GetByText(new Regex("Năng lực|năng lực"))).ToBeVisibleAsync());
-            await TypeAsync(dlg.GetByLabel("Chỉ tiêu cả kỳ"), "9999");
+            // UI mới (QA chốt): khối "Tối đa lập được" (= số lượng đơn còn lại: 40); nhập vượt số đặt của dòng thì phải bị từ chối/báo rõ
+            await SoftAsync("khối 'Tối đa lập được' không hiển thị", () => Expect(dlg.GetByText("Tối đa lập được")).ToBeVisibleAsync());
+            await TypeAsync(dlg.GetByRole(AriaRole.Spinbutton).First, "11");
             await FillPeriodAsync(dlg, DateTime.Now.ToString("dd/MM/yyyy"), DateTime.Now.AddDays(29).ToString("dd/MM/yyyy"));
             await Button(dlg, "Lưu").ClickAsync(new() { Force = true });
-            await SoftAsync("vượt năng lực: không có phản hồi (từ chối hoặc lưu)", () => Expect(Errors(mgr).Or(Toast(mgr, "Đã lưu chỉ tiêu KPI.")).First).ToBeVisibleAsync());
+            await SoftAsync("vượt số đặt: không có phản hồi (Lưu bị khóa, từ chối hoặc lưu)", async () =>
+            {   // UI mới: FE chặn ngay (Lưu disabled) hoặc BE từ chối / cho lưu (ghi nhận)
+                if (await Button(dlg, "Lưu").IsDisabledAsync()) return;
+                await Expect(Errors(mgr).Or(Toast(mgr, "Đã lưu chỉ tiêu KPI.")).First).ToBeVisibleAsync();
+            });
             SoftVerify();
         }
         finally { await SeedKit.StopAutoOrdersAsync(); }
@@ -193,7 +202,7 @@ public class Module14Tests : StBase
         var (s, mgr, dlg) = await OpenKpiAsync();
         try
         {
-            var other = await SeedSewing.NewAsync(assign: false, stopOthers: false);
+            var other = await SeedKit.NewOrderAsync();   // đơn thứ hai chỉ cần có trong danh sách đơn (tổ may chỉ nhận 1 đơn đang chạy)
             await mgr.ReloadAsync();
             await SoftAsync("đổi sang đơn B: Mã hàng và Tổ may không bị reset", async () =>
             {
@@ -202,8 +211,8 @@ public class Module14Tests : StBase
                 await FormCombo(d, "Đơn hàng").FillAsync(s.OrderCode);
                 await PickAsync(mgr, FormCombo(d, "Đơn hàng"), s.OrderCode);
                 await PickAsync(mgr, FormCombo(d, "Mã hàng (theo đơn)"), "ST_AUTO_SPBIA2");
-                await FormCombo(d, "Đơn hàng").FillAsync(other.OrderCode);
-                await PickAsync(mgr, FormCombo(d, "Đơn hàng"), other.OrderCode);
+                await FormCombo(d, "Đơn hàng").FillAsync(other.Code);
+                await PickAsync(mgr, FormCombo(d, "Đơn hàng"), other.Code);
                 await Expect(d.Locator(".ant-form-item").Filter(new() { HasText = "Tổ may" }).Locator(".ant-select-selection-item")).ToHaveCountAsync(0);
             });
             SoftVerify();

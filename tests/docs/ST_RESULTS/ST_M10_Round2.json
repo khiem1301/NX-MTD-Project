@@ -1,0 +1,107 @@
+[
+  {
+    "Id": "ST_M10_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: bỏ trống Ngày giao không báo required"
+  },
+  {
+    "Id": "ST_M10_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_006",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: km âm: thiếu 'Nhập km lúc đi (từ 0 trở lên).'"
+  },
+  {
+    "Id": "ST_M10_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_012",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: đếm lệch để trống lý do: thiếu 'Đếm lệch số sổ, vui lòng ghi lý do.' + Lưu disabled | không có phản hồi khi >1.000 dòng (không nhập được 1.001 dòng trên giao d…"
+  },
+  {
+    "Id": "ST_M10_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M10_021",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

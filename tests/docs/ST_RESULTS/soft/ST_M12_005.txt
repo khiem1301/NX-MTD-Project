@@ -1,0 +1,2 @@
+bỏ trống: không báo required / nút xác nhận không disabled
+Lý do khoảng trắng không báo required

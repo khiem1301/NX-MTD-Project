@@ -1,2 +1,1 @@
-Admin không thấy xe 'Đang chạy' không reload
 Admin không thấy xe 'Rảnh' không reload

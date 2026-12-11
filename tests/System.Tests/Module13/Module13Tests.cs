@@ -83,6 +83,7 @@ public class Module13Tests : StBase
     public async Task ST_M13_003()
     {
         CaseId = "ST_M13_003";
+        await SeedKit.PayrollUnlockAsync();
         var acc = await AsAsync("Accountant", Payrolls);
         await PickMonthAsync(acc, SeedKit.PayrollMonthUi); // 11/2026: đang Nháp, nút "Nhập từ Excel" bật
         await Btn(acc, "Nhập từ Excel").First.ClickAsync();
@@ -344,6 +345,7 @@ public class Module13Tests : StBase
             await TypeAsync(amount, "20000000");
             await note.FillAsync("");
             await Button(dlg, "Lưu").ClickAsync();
+            await ConfirmModalIfAskedAsync(acc);
             await SoftAsync("thiếu toast 'Đã ghi nhận lần thanh toán.'", () => AssertToastAsync(acc, "Đã ghi nhận lần thanh toán."));
             SoftVerify();
         }
@@ -364,6 +366,7 @@ public class Module13Tests : StBase
             await TypeAsync(pay.GetByLabel("Số tiền"), "20000000");
             await Button(pay, "Lưu").ClickAsync();
             await ConfirmAmountAsync(acc);
+            await ConfirmModalIfAskedAsync(acc);
             await AssertToastAsync(acc, "Đã ghi nhận lần thanh toán.");
             await acc.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("(Nhập|Sửa) giá trị thực tế") }).ClickAsync();
             var dlg = acc.GetByRole(AriaRole.Dialog).Last;
@@ -400,6 +403,7 @@ public class Module13Tests : StBase
             await TypeAsync(pay.GetByLabel("Số tiền"), "20000000");
             await Button(pay, "Lưu").ClickAsync();
             await ConfirmAmountAsync(acc);
+            await ConfirmModalIfAskedAsync(acc);
             await AssertToastAsync(acc, "Đã ghi nhận lần thanh toán.");
             await Btn(acc, "Sửa lần thanh toán").First.ClickAsync();
             var edit = Modal(acc, "Sửa lần thanh toán");
@@ -411,6 +415,7 @@ public class Module13Tests : StBase
             });
             await edit.GetByLabel(new Regex("Lý do")).FillAsync("ST_AUTO_ sua so tien");
             await Button(edit, "Lưu").ClickAsync();
+            await ConfirmModalIfAskedAsync(acc);
             await SoftAsync("thiếu toast 'Đã sửa lần thanh toán.'", () => AssertToastAsync(acc, "Đã sửa lần thanh toán."));
             SoftVerify();
         }
@@ -436,6 +441,7 @@ public class Module13Tests : StBase
                 await TypeAsync(Modal(p, "Thêm lần thanh toán").GetByLabel("Số tiền"), "30000000");
             }
             await Button(Modal(a, "Thêm lần thanh toán"), "Lưu").ClickAsync();
+            await ConfirmModalIfAskedAsync(a);
             await AssertToastAsync(a, "Đã ghi nhận lần thanh toán.");
             await Button(Modal(b, "Thêm lần thanh toán"), "Lưu").ClickAsync(new() { Force = true });
             await SoftAsync("tab 2 không nhận lỗi BE rõ ràng", () => Expect(Errors(b).First).ToBeVisibleAsync());
