@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-002",
+  "Actual": "1 VU: p95 = 2634 ms, max = 3341 ms | 3 VU: p95 = 6697 ms, max = 9683 ms, err = 0%",
+  "Status": "Pass",
+  "Notes": "1VU: p50=1595ms p95=2634ms max=3341ms RPS=0.6 err=0% (0/33). 3VU: p50=2818ms p95=6697ms max=9683ms RPS=0.8 err=0% (0/48). đọc lại đủ 5MB. Tệp PNG hợp lệ đệm đủ 5MiB (endpoint chỉ nhận ảnh JPG/PNG/WEBP, không nhận PDF/XLSX). Lỗi top: ",
+  "DefectHint": ""
+}

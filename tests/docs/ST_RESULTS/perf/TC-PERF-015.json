@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-015",
+  "Actual": "50 VUs: p95 = 1048 ms, err = 0%; hồi phục 5 VUs: p95 = 68 ms",
+  "Status": "Pass",
+  "Notes": "20VU: p50=88ms p95=852ms max=8159ms RPS=80.2 err=0% (0/802). 50VU: p50=235ms p95=1048ms max=7153ms RPS=130.7 err=0% (0/3921). 5VU hồi phục: p50=44ms p95=68ms max=110ms RPS=103.0 err=0% (0/1030). CPU/RAM server: không đo được (server ở xa).",
+  "DefectHint": ""
+}

@@ -1,0 +1,16 @@
+2026-12-12 01:26:01.651 +07:00 [WRN] [ThreadId:16] Server GC mode is not enabled. For better performance and more accurate load test results, enable it by adding <ServerGarbageCollection>true</ServerGarbageCollection> to your .csproj file, or #:property ServerGarbageCollection=true to the top of your .cs file script. Docs: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/garbage-collector#workstation-vs-server
+2026-12-12 01:26:01.652 +07:00 [INF] [ThreadId:16] NBomber 6.7.1 started a new session: 2026-12-11_18-26-01_9a06f78c
+2026-12-12 01:26:01.652 +07:00 [INF] [ThreadId:16] NBomber started as single node
+2026-12-12 01:26:01.652 +07:00 [INF] [ThreadId:16] License validation....
+2026-12-12 01:26:01.652 +07:00 [WRN] [ThreadId:16] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.
+2026-12-12 01:26:01.653 +07:00 [INF] [ThreadId:16] Reports folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_006
+2026-12-12 01:26:01.653 +07:00 [INF] [ThreadId:16] Plugins: no plugins were loaded
+2026-12-12 01:26:01.653 +07:00 [INF] [ThreadId:16] Reporting sinks: no reporting sinks were loaded
+2026-12-12 01:26:01.653 +07:00 [INF] [ThreadId:16] Starting init...
+2026-12-12 01:26:01.654 +07:00 [INF] [ThreadId:16] Target scenarios: emp100
+2026-12-12 01:26:01.654 +07:00 [INF] [ThreadId:16] Init finished
+2026-12-12 01:26:01.654 +07:00 [INF] [ThreadId:16] Starting bombing...
+2026-12-12 01:27:05.672 +07:00 [INF] [ThreadId:25] Stopping scenarios...
+2026-12-12 01:27:05.672 +07:00 [INF] [ThreadId:25] Calculating final statistics...
+2026-12-12 01:27:05.897 +07:00 [INF] [ThreadId:7] Reports saved in folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_006
+2026-12-12 01:27:05.897 +07:00 [WRN] [ThreadId:7] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.

@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_004",
+  "vu": 1,
+  "duration_sec": 0,
+  "rps": 0,
+  "p50_ms": 0,
+  "p95_ms": 0,
+  "max_ms": 0,
+  "ok_count": 3,
+  "fail_count": 0,
+  "extra_note": "Đơn hàng (/manager/orders, 10 dòng hiển thị): 0.84 s (avg 3 runs; 1.01, 0.78, 0.72); chuyển trang 2 = 0.25 s | Bảng công (/attendance, 5 dòng hiển thị): 0.97 s (avg 3 runs; 0.97, 0.97, 0.96); chỉ có 1 trang (dữ liệu < 20 dòng) — không đo được chuyển trang 2 | Kho NVL (/warehouse/inventories, 10 dòng hiển thị): 0.91 s (avg 3 runs; 0.93, 0.96, 0.86); chuyển trang 2 = 0.23 s"
+}

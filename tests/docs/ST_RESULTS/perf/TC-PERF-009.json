@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-009",
+  "Actual": "revenue p95 = 66 ms; nxt-report p95 = 71 ms",
+  "Status": "Pass",
+  "Notes": "revenue: p50=48ms p95=66ms max=209ms RPS=60.6 err=0% (0/3636). nxt-report (orderId động=555, MATERIAL, cả năm 2026): p50=52ms p95=71ms max=150ms RPS=56.1 err=0% (0/3365). Dữ liệu: NVL=481.",
+  "DefectHint": ""
+}

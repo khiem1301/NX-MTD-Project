@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-007",
+  "Actual": "payrolls p95 = 179 ms; timesheets p95 = 194 ms (p50 = 99 ms)",
+  "Status": "Pass",
+  "Notes": "payrolls (kỳ 2026-10; API bắt buộc periodMonth): p50=94ms p95=179ms max=569ms RPS=47.9 err=0% (0/2875). timesheets 11/2026: p50=99ms p95=194ms max=496ms RPS=45.2 err=0% (0/2711). Dữ liệu: dòng bảng công 11/2026=938.",
+  "DefectHint": ""
+}

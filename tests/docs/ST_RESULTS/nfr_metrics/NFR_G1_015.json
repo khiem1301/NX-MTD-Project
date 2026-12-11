@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_015",
+  "vu": 50,
+  "duration_sec": 30,
+  "rps": 130.7,
+  "p50_ms": 235.01,
+  "p95_ms": 1048.06,
+  "max_ms": 7153.18,
+  "ok_count": 3921,
+  "fail_count": 0,
+  "extra_note": "đột biến 50 VUs; hồi phục p95=68ms"
+}

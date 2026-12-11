@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-012",
+  "Actual": "payrolls/export: max = 220 ms; cost-summary/export: max = 63 ms; break-even/export: max = 77 ms",
+  "Status": "Pass",
+  "Notes": "Kỳ 2026-10. payrolls/export: p50=102ms p95=220ms max=220ms lỗi=0/10 xlsx=đúng mở được=True 11KB | cost-summary/export: p50=46ms p95=63ms max=63ms lỗi=0/10 xlsx=đúng mở được=True 6KB | break-even/export: p50=64ms p95=77ms max=77ms lỗi=0/10 xlsx=đúng mở được=True 6KB",
+  "DefectHint": ""
+}

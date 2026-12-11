@@ -1,0 +1,19 @@
+2026-12-12 00:30:07.697 +07:00 [WRN] [ThreadId:22] Server GC mode is not enabled. For better performance and more accurate load test results, enable it by adding <ServerGarbageCollection>true</ServerGarbageCollection> to your .csproj file, or #:property ServerGarbageCollection=true to the top of your .cs file script. Docs: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/garbage-collector#workstation-vs-server
+2026-12-12 00:30:07.699 +07:00 [INF] [ThreadId:22] NBomber 6.7.1 started a new session: 2026-12-11_17-30-07_28ccba43
+2026-12-12 00:30:07.699 +07:00 [INF] [ThreadId:22] NBomber started as single node
+2026-12-12 00:30:07.700 +07:00 [INF] [ThreadId:22] License validation....
+2026-12-12 00:30:07.700 +07:00 [WRN] [ThreadId:22] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.
+2026-12-12 00:30:07.701 +07:00 [INF] [ThreadId:22] Reports folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_003
+2026-12-12 00:30:07.701 +07:00 [INF] [ThreadId:22] Plugins: no plugins were loaded
+2026-12-12 00:30:07.701 +07:00 [INF] [ThreadId:22] Reporting sinks: no reporting sinks were loaded
+2026-12-12 00:30:07.701 +07:00 [INF] [ThreadId:22] Starting init...
+2026-12-12 00:30:07.701 +07:00 [INF] [ThreadId:22] Target scenarios: mix20
+2026-12-12 00:30:07.702 +07:00 [INF] [ThreadId:22] Init finished
+2026-12-12 00:30:07.703 +07:00 [INF] [ThreadId:22] Starting warm up...
+2026-12-12 00:30:07.703 +07:00 [INF] [ThreadId:22] Warm up for scenarios: mix20
+2026-12-12 00:30:07.705 +07:00 [INF] [ThreadId:22] Warm up duration: 00:00:10
+2026-12-12 00:30:18.755 +07:00 [INF] [ThreadId:31] Starting bombing...
+2026-12-12 00:30:52.763 +07:00 [INF] [ThreadId:31] Stopping scenarios...
+2026-12-12 00:30:52.764 +07:00 [INF] [ThreadId:31] Calculating final statistics...
+2026-12-12 00:30:52.868 +07:00 [INF] [ThreadId:31] Reports saved in folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_003
+2026-12-12 00:30:52.868 +07:00 [WRN] [ThreadId:31] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.

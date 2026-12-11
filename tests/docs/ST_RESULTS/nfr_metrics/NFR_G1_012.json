@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_012",
+  "vu": 1,
+  "duration_sec": 1,
+  "rps": 30,
+  "p50_ms": 63.9,
+  "p95_ms": 114.8,
+  "max_ms": 220.3,
+  "ok_count": 30,
+  "fail_count": 0,
+  "extra_note": "export"
+}

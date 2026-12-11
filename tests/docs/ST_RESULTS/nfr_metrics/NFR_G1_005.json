@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_005",
+  "vu": 5,
+  "duration_sec": 60,
+  "rps": 14.92,
+  "p50_ms": 331.26,
+  "p95_ms": 387.58,
+  "max_ms": 616.99,
+  "ok_count": 895,
+  "fail_count": 0,
+  "extra_note": "worker/home: p50=177ms p95=211ms max=436ms RPS=28.1 err=0% (0/1683)"
+}

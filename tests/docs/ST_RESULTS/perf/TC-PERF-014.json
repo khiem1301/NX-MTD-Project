@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-014",
+  "Actual": "5 lần: max = 67 ms (p95 = 67 ms)",
+  "Status": "Pass",
+  "Notes": "rj-employees/sync: p50=31ms p95=67ms max=67ms lỗi=0/5. Endpoint chỉ ghi cờ yêu cầu rồi trả ngay ('{\"success\":true,\"data\":null,\"message\":\"Đã gửi yêu cầu. Agent sẽ đồng bộ nhân viên và lượt quẹt từ máy RJ trong vài giây (cần agent'); việc đồng bộ thực do Agent xử lý nên KHÔNG có số thêm mới/cập nhật/bỏ qua để ghi. Dữ liệu: NV RJ=139 (thấp hơn spec ≥ 500 NV RJ).",
+  "DefectHint": ""
+}

@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-001",
+  "Actual": "Admin 0.83 s; Manager 0.91 s; Worker 0.86 s (avg 3 runs)",
+  "Status": "Pass",
+  "Notes": "Đo từ goto đến khi khung trang hiện, hết spinner/skeleton và mạng yên 100 ms; 1 lượt warm-up + 3 lượt, lấy trung bình; không tính login. Admin: 0.83 s (avg 3 runs; 0.74, 0.78, 0.97) | Manager: 0.91 s (avg 3 runs; 0.86, 0.86, 1.01) | Worker: 0.86 s (avg 3 runs; 0.84, 0.90, 0.84). Viewport 1366×768, môi trường theo ST_BASE_URL.",
+  "DefectHint": ""
+}

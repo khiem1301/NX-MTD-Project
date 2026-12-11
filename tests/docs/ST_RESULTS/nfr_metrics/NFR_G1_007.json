@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_007",
+  "vu": 5,
+  "duration_sec": 60,
+  "rps": 45.18,
+  "p50_ms": 98.69,
+  "p95_ms": 194.43,
+  "max_ms": 495.68,
+  "ok_count": 2711,
+  "fail_count": 0,
+  "extra_note": "payrolls: p50=94ms p95=179ms max=569ms RPS=47.9 err=0% (0/2875)"
+}

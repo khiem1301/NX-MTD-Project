@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-006",
+  "Actual": "p95 = 84 ms (p50 = 47 ms), err = 0%; pageSize=101 bị chặn (HTTP 400)",
+  "Status": "Pass",
+  "Notes": "p50=47ms p95=84ms max=582ms RPS=96.1 err=0% (0/5766). pageSize=101 bị chặn (HTTP 400). Dữ liệu: nhân viên=44.",
+  "DefectHint": ""
+}
