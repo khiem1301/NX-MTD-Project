@@ -132,15 +132,13 @@ public sealed class B5RbacTests(ITestOutputHelper output) : B5TestBase(output)
     }
 
     [Fact]
-    public async Task IT_B5_012_No_Update_Or_Delete_Routes()
+    public async Task IT_B5_012_No_Delete_Routes() // Delta: PUT đơn mua nay là E23 (IT_B5_123+)
     {
         var before = await Snap5();
 
-        var put = await Call("manager", Put, $"{PO}/{P.Po1.PurchaseOrderId}", Mk());
         var del = await Call("manager", Del, $"{PO}/{P.Po1.PurchaseOrderId}");
         var delPay = await Call("accountant", Del, PayUrl(P.Po3.PurchaseOrderId, P.Pp2.PurchasePaymentId));
 
-        put.Code.Should().BeOneOf(404, 405);
         del.Code.Should().BeOneOf(404, 405);
         delPay.Code.Should().BeOneOf(404, 405);
         (await PoAsync(P.Po1.PurchaseOrderId)).PoCode.Should().Be("PO-B5-01");

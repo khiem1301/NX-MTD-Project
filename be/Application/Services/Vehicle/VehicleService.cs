@@ -241,7 +241,9 @@ public sealed class VehicleService : IVehicleService
 
         trip = await FindTripAsync(tripId, ct);
         if (trip is null) return WarehouseFailures.NotFound<VehicleTripDto>();
-        if (trip.Status != TripStatuses.Started || CompletedOnVehicle(trip))
+        // Lần đọc lại trả bản ghi EF đang giữ; đọc riêng trạng thái trong DB để thấy request kia đã hoàn thành.
+        var status = await Trips.AsNoTracking().Where(t => t.VehicleTripId == tripId).Select(t => t.Status).FirstOrDefaultAsync(ct);
+        if (status != TripStatuses.Started || trip.Status != TripStatuses.Started || CompletedOnVehicle(trip))
             return WarehouseFailures.InvalidStatus<VehicleTripDto>();
         if (dto.OdometerEnd <= trip.OdometerStart)
         {

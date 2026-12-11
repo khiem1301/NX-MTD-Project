@@ -1,6 +1,8 @@
-# IT Batch 2 — Round 1: các ca Failed (001–200)
+# IT Batch 2 — Round 1: các ca Failed (001–222)
 
-Kết quả: **200 ca, 163 Passed, 37 Failed**. Ca đồng thời (13 ca: 032, 033, 039, 059, 091, 092, 118, 123, 153, 154, 176, 184, 200) chạy lặp **6 lần**: cả 6 lần đều 13/13 Passed, không ca nào không ổn định. Log: `IT_B2_Round1.trx`, `IT_B2_Round1.json`.
+> **Cập nhật sau chốt triage:** các ca Giỏ 2 trong bảng dưới đã chuyển Passed trong file `.json` và Excel (trừ ca còn Failed ở đó). Bảng giữ làm lịch sử lần chạy gốc.
+
+Kết quả: **222 ca, 183 Passed, 39 Failed**. Chạy lại sau Delta 07/12/2026 (1 lần): 051 hết Failed; thêm 156, 158 (ca cũ, đổi theo Delta) và 205 (ca mới). Log: `IT_B2_Round1.trx`, `IT_B2_Round1.json`.
 Nhóm: **A** = lệch mã HTTP so với spec · **B** = thiếu validation / quy tắc nghiệp vụ lệch spec · **C** = lỗi 500 / race · **D** = rò rỉ dữ liệu / bảo mật · **E** = lệch cấu trúc / audit / schema.
 Không ca nào ở nhóm C, D: không có `500`, không lộ tên constraint / SQL trong body lỗi, không lộ file hệ thống khi path traversal.
 
@@ -19,7 +21,6 @@ Theo `CLAUDE.md` (Assert-Locking) mọi ca dưới đây giữ nguyên `Failed`,
 | 041 | B | Ngừng khách thiếu `Reason` (null / rỗng / `{}`) → 400 (DTO ghi "bắt buộc") | 200, ngừng không cần lý do |
 | 044 | B | Ngừng khách đã ngừng → 400/409 | 200 "Đã chuyển khách hàng sang ngừng hợp tác" |
 | 046 | B | Reactivate khách đang ACTIVE → 400/409 | 200 "Đã lưu" |
-| 051 | B | `SortDir=xyz` → giảm dần | Trả tăng dần (giống `SortDir=asc`) |
 | 054 | A | Trùng tên / SĐT / email khi tạo NCC → 409 cả ba | Trùng tên → 409 đúng; trùng SĐT → 400 `PARTNER_PHONE_DUPLICATE` (ca con thứ ba, trùng email, không chạy tới vì ca thứ hai đã sai) |
 | 055 | B | NCC mới `Phone:null, Email:null` → 201 | 400: bắt buộc nhập SĐT, email |
 | 056 | B | NCC `Phone:""`, `Email:""` → 201 (chuẩn hóa NULL) hoặc 409 | 400: "Vui lòng nhập số điện thoại / email" |
@@ -34,6 +35,8 @@ Theo `CLAUDE.md` (Assert-Locking) mọi ca dưới đây giữ nguyên `Failed`,
 | 115 | E | Chèn trực tiếp `SortOrder = 0` / `6` thành công (chứng minh DB không có CHECK) | DB **có** CHECK `CK_ProductImage_Sort`: INSERT bị từ chối. `ProductImageConfiguration` và tài liệu hợp đồng không ghi ràng buộc này |
 | 133 | B | Upload ảnh `6 291 456 − 2 KB` → 200 (`RequestSizeLimit` 6 MiB) | 400 `ATTACHMENT_FILE_TOO_LARGE`: "vượt quá 5 MB" (validate dung lượng 5 MB chặn trước giới hạn 6 MiB) |
 | 142 | B | PUT spec đúng input spec (Norm Cổ→MA2, nhóm bìa 1 gồm Thân trước + Cổ) → 200 | 400 `PRODUCT_SPEC_INVALID`: nhóm bìa 1, màu Đen có hai vải khác nhau (một bìa chỉ trải một vải). Input mẫu của spec vi phạm quy tắc nghiệp vụ |
+| 156 | E | File Excel không có sheet "NVL" → `hasMaterials=false`, `materials=null` | `materials: []` |
+| 158 | E | `excel/check` không có sheet "NVL" → `materials=null` | `materials: []` |
 | 161 | E | Preview có `ParseError` + Norm trỏ thành phần không có → `CrossErrors` khác rỗng | `CrossErrors = []` (lỗi chỉ nằm ở dòng, `CanImport=false`) |
 | 165 | B | Import file lẫn dòng lỗi → 400/409, rollback toàn bộ | 200 và **đã nhập** dòng hợp lệ ("Đã nhập: 1 thành phần…"); preview của cùng file báo `errorCount=1` nhưng `canImport=true`. Sheet "Hướng dẫn" ghi "còn lỗi thì không lưu gì" |
 | 167 | B | Import `replace=true` bỏ "Túi" và "Thân trước": `Removed=2`, Thân trước chuyển ngừng dùng | `Removed=1`: chỉ "Túi" bị xóa; "Thân trước" (đang dùng) giữ ACTIVE, không bị ngừng dùng |
@@ -45,6 +48,7 @@ Theo `CLAUDE.md` (Assert-Locking) mọi ca dưới đây giữ nguyên `Failed`,
 | 182 | B | `FuelNormPer100Km = 9999.99` → 201 | 400: `must be less than or equal to '9999'` (validator cắt ở 9999, lệch `decimal(6,2)`) |
 | 189 | B | Ngừng xe đã ngừng (VE3) → 400/409 | 200 "Đã lưu xe" |
 | 197 | B | Thao tác thất bại không ghi AuditLogs (gồm import lỗi IT_B2_165 phải 4xx) | Thành phần import lỗi trả 200 (cùng nguyên nhân IT_B2_165). Các thao tác 021, 076, 108, 144 trả 4xx đúng |
+| 205 | B | Đơn mua chưa đặt (`PENDING_FINALISATION`) không nằm trong lịch sử đơn mua của NCC | Vẫn được trả về |
 
 ## Hành vi thực tế của các ca đánh dấu `[?]` (Passed, ghi lại để QA)
 

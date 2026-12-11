@@ -1,0 +1,782 @@
+[
+    {
+        "Id": "IT_B3_001",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_003",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_004",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_005",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_006",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_007",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_009",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_010",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_011",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_012",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_013",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_014",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_015",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be 200 because 404 , but found 404 (difference of 204)."
+    },
+    {
+        "Id": "IT_B3_016",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_017",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_018",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_019",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_020",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_021",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_022",
+        "Outcome": "Failed",
+        "Message": "Expected a to be in ascending order, but found {30680, 30679, 30678, 5, 4, 3, 2, 1} where item at index 0 is in wrong order."
+    },
+    {
+        "Id": "IT_B3_023",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_024",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_025",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_026",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_027",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_028",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_029",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_030",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_031",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_032",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_033",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_034",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_035",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_036",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_037",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_038",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_039",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_040",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_041",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_042",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_043",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_044",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_045",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_046",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_047",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_048",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_049",
+        "Outcome": "Failed",
+        "Message": "Expected B1Json.Str(FindBy(r.Data, \"productCode\", \"SP400\")!.Value, \"action\") to be one of {\"New\", \"Pending\"}, but found \"Error\"."
+    },
+    {
+        "Id": "IT_B3_050",
+        "Outcome": "Failed",
+        "Message": "Expected B1Json.Str(FindBy(r.Data, \"materialCode\", \"V-9999\", skip: B1Json.Prop(r.Data, \"missingMaterials\")!.Value)!.Value, \"action\") to be the same string, but they differ at index 0: ↓ (actual) \"New…"
+    },
+    {
+        "Id": "IT_B3_051",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_052",
+        "Outcome": "Failed",
+        "Message": "Expected B1Json.Str(B1Json.Prop(r.Data, \"orderMarkers\")!.Value.EnumerateArray().Single(), \"action\") to be \"New\" with a length of 3, but \"Error\" has a length of 5, differs near \"Err\" (index 0)."
+    },
+    {
+        "Id": "IT_B3_053",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"SPEC_IMPORT_INVALID\",\"message\":\"File còn dòng lỗi nên chưa lưu gì. Dòng 1: Nhóm bìa 2 chưa khai ở mã hàng (bảng Nhóm bìa).\"}, but f…"
+    },
+    {
+        "Id": "IT_B3_054",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_055",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_056",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_057",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_058",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_059",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_060",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"SPEC_IMPORT_INVALID\",\"message\":\"File không có thay đổi nào hợp lệ để nhập.\"}, but found 400 (difference of 200)."
+    },
+    {
+        "Id": "IT_B3_061",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_062",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_063",
+        "Outcome": "Failed",
+        "Message": "Expected B1Json.Int(r.Data, \"removed\") to be 2, but found 1."
+    },
+    {
+        "Id": "IT_B3_064",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_065",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_066",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_067",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_068",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_069",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_070",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_071",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_072",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_073",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_074",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":12773,\"message\":\"Đã lưu.\"}, but found 200."
+    },
+    {
+        "Id": "IT_B3_075",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã lưu.\"}, but found 200."
+    },
+    {
+        "Id": "IT_B3_076",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_077",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_078",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_079",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_080",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_081",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_082",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_083",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_084",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_085",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_086",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_087",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_088",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_089",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_090",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_091",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_092",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_093",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_094",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_095",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_096",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_097",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_098",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_102",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_103",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_104",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_105",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_106",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_107",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be 200 because 500 {\"success\":false,\"errorCode\":\"COMMON_INTERNAL_ERROR\",\"message\":\"Lỗi hệ thống. Vui lòng thử lại.\"}, but found 500 (difference of 300)."
+    },
+    {
+        "Id": "IT_B3_108",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_111",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_113",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_114",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_115",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_116",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_117",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_118",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_119",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_120",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_121",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_122",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_123",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_124",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_125",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_126",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_127",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_128",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_129",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_130",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_131",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_164",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_165",
+        "Outcome": "Failed",
+        "Message": "Expected pending.Items().Select(i => B1Json.Int(i, \"pieceRateId\")!.Value) to be a collection with 2 item(s), but {11175, 11172, 11, 10} contains 2 item(s) more than {11172, 11175}. With configuration…"
+    },
+    {
+        "Id": "IT_B3_166",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_167",
+        "Outcome": "Failed",
+        "Message": "Expected op2.GetRawText() \"{\"operationId\":13444,\"productId\":30849,\"productCode\":\"SP001\",\"operationCode\":\"CD02\",\"operationName\":\"Công đoạn CD02\",\"stationSequence\":2,\"skillLevel\":null,\"standardTimeSec\"…"
+    },
+    {
+        "Id": "IT_B3_168",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_169",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":13468,\"message\":\"Đã lưu.\"}, but found 200."
+    },
+    {
+        "Id": "IT_B3_171",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_172",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_173",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_174",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_175",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_176",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_177",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_178",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_179",
+        "Outcome": "Failed",
+        "Message": "Expected HasProblem(r) to be True because {\"success\":true,\"data\":{\"sheetName\":\"May\",\"sheetNames\":[\"May\"],\"productText\":null,\"newCount\":2,\"updateCount\":0,\"unchangedCount\":0,\"errorCount\":1,\"productHasF…"
+    },
+    {
+        "Id": "IT_B3_180",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_181",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_182",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_183",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_184",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_185",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_186",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_187",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_188",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_189",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_190",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_191",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_192",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_193",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_194",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_195",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_196",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B3_197",
+        "Outcome": "Passed",
+        "Message": ""
+    }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "Id": "ST_M11_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_002",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for GetByRole(AriaRole.Dialog).Filter(new()…"
+  },
+  {
+    "Id": "ST_M11_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: 0,09 không bị báo lỗi / Lưu không disabled | 9999,1 không bị báo lỗi / Lưu không disabled"
+  },
+  {
+    "Id": "ST_M11_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_006",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu toast 'Đã ghi chuyến, chờ kết thúc chuyến.'"
+  },
+  {
+    "Id": "ST_M11_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_008",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Admin không thấy xe 'Rảnh'"
+  },
+  {
+    "Id": "ST_M11_009",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: ảnh thứ 6 không bị chặn"
+  },
+  {
+    "Id": "ST_M11_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_012",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for Locator(\".ant-message-notice, .ant-noti…"
+  },
+  {
+    "Id": "ST_M11_013",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog).Filter(new() { HasText = \"Ghi chuyến mới\" }).Last.GetByLabel(\"Ngày\") - - locator resolved to <…"
+  },
+  {
+    "Id": "ST_M11_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M11_018",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Admin không thấy xe 'Rảnh' không reload"
+  }
+]

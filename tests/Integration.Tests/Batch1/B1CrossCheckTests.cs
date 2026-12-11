@@ -83,12 +83,13 @@ public sealed class B1CrossCheckTests(ITestOutputHelper output) : B1TestBase(out
         var lastAudit = await LastAuditIdAsync();
 
         var stale = await PutAsync(A + $"Employees/{S0.Wh.EmployeeId}", token, await UpdateBodyAsync(S0.Wh.EmployeeId, fullName: "Kho Cũ", rowVer: (byte[])staleBody["RowVer"]!));
-        var appoint = await PostAsync(M + $"Teams/{S0.TSew01.TeamId}/appoint", mgr, new { EmployeeId = S0.W1.EmployeeId, Position = "Leader" });
+        // Chốt Spec: bổ nhiệm thay người giữ chức là thao tác hợp lệ, nên thao tác lỗi thay thế là bổ nhiệm người ngoài tổ.
+        var appoint = await PostAsync(M + $"Teams/{S0.TSew02.TeamId}/appoint", mgr, new { EmployeeId = S0.W1.EmployeeId, Position = "Leader" });
         var partial = await PostAsync(M + $"Teams/{S0.TEmpty.TeamId}/add-members", mgr,
             new { EmployeeIds = new[] { S0.W3.EmployeeId, S0.W1.EmployeeId }, Reason = "Một phần không hợp lệ" });
 
         stale.Code.Should().Be(409, stale.ToString());
-        appoint.Code.Should().BeOneOf(400, 409);
+        appoint.Code.Should().Be(409, appoint.ToString());
         partial.Code.Should().BeOneOf(400, 409);
         (await LastAuditIdAsync()).Should().Be(lastAudit, "log rollback cùng thao tác chính");
     }

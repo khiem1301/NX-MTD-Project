@@ -391,19 +391,25 @@ public sealed class SpecImportBuilder
                 continue;
             }
             var ratios = row.Ratios.Where(r => sizes.Contains(Upper(r.SizeCode))).ToList();
+            var outsideOrder = row.Ratios.FirstOrDefault(r => !sizes.Contains(Upper(r.SizeCode)) && r.PiecesPerPly != 0);
+            var status = row.Status?.Trim() ?? string.Empty;
+            var statusKnown = status is "" or RecordStatus.Active or RecordStatus.Discontinued;
+            if (status.Length == 0) status = RecordStatus.Active;
             var existing = product.Markers.FirstOrDefault(m => m.MarkerNo == row.MarkerNo && Same(m.MarkerCode, row.MarkerCode));
             var input = new SaveOrderMarkerDto(existing?.ProductMarkerId, row.MarkerNo ?? 0, row.MarkerCode, row.LengthM ?? 0,
-                row.WidthM, CodeText.ToPascal(row.Status), ratios);
+                row.WidthM, CodeText.ToPascal(status), ratios);
             var error = row.ParseError
+                        ?? (statusKnown ? null : Messages.SpecImportMarkerStatusInvalid)
                         ?? (row.WidthM is null ? Messages.Required("khổ bìa") : null)
                         ?? (ratios.Count == 0 ? Messages.SpecImportNoSizeOfOrder : null)
+                        ?? (outsideOrder is null ? null : string.Format(Messages.SpecImportSizeNotInOrder, outsideOrder.SizeCode))
                         ?? validator.Validate(input).Errors.Select(e => e.ErrorMessage).FirstOrDefault()
                         ?? (groups.Contains(input.MarkerNo) ? null : string.Format(Messages.SpecImportGroupUnknown, input.MarkerNo))
                         ?? Duplicate(seen, $"{input.MarkerNo}|{Upper(row.MarkerCode)}", row.RowNumber);
             if (error is null) _validMarkers.Add(input);
             var action = error is not null ? ActionError : existing is null ? ActionNew : SameMarker(existing, input) ? ActionUnchanged : ActionUpdate;
             result.Add(new SpecImportOrderMarkerRowDto(row.RowNumber, action, error, row.MarkerNo, row.MarkerCode.ToUpperInvariant(),
-                row.LengthM, row.WidthM, CodeText.ToPascal(row.Status), ratios));
+                row.LengthM, row.WidthM, CodeText.ToPascal(status), ratios));
         }
         return result;
     }

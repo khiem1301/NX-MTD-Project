@@ -166,23 +166,23 @@
     },
     {
         "Id": "IT_B7_034",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Tổ nhận phải là tổ cắt đang hoạt động.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_035",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Mã hàng không có trong đơn.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_036",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Mã hàng không có trong đơn.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_037",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Chi tiết cắt lẻ phải là chi tiết vải đang dùng trong định mức của đúng màu – …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_038",
@@ -191,8 +191,8 @@
     },
     {
         "Id": "IT_B7_039",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 400 {\"success\":false,\"errorCode\":\"COMMON_VALIDATION\",\"message\":\"Dữ liệu không hợp lệ.\",\"errors\":{\"note\":[\"Ghi chú tối đa 600 ký tự.\"]}}, but found 400 (difference of…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_040",
@@ -251,13 +251,13 @@
     },
     {
         "Id": "IT_B7_051",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 200 because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_STATUS\",\"message\":\"Còn phiếu bàn giao BTP chờ kho xác nhận, chưa đóng lệnh được.\"}, but found 409 (difference of …"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_052",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 415 {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.16\",\"title\":\"Unsupported Media Type\",\"status\":415,\"traceId\":\"00-2d871438a7ad9e053fe2087a71367c…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_053",
@@ -311,8 +311,8 @@
     },
     {
         "Id": "IT_B7_063",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 409} because 404 {\"success\":false,\"errorCode\":\"COMMON_NOT_FOUND\",\"message\":\"Không tìm thấy dữ liệu.\"}, but found 404."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_064",
@@ -401,8 +401,8 @@
     },
     {
         "Id": "IT_B7_081",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Dòng đơn không thuộc lệnh cắt.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_082",
@@ -411,13 +411,13 @@
     },
     {
         "Id": "IT_B7_083",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Bàn cắt phải nhập đủ đúng các vải của các dòng cắt. Thiếu: V-0001. Thừa: 1034…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_084",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Ngày cắt không được sau hôm nay.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_085",
@@ -511,8 +511,8 @@
     },
     {
         "Id": "IT_B7_103",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Dòng đơn không thuộc lệnh cắt.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_104",
@@ -556,13 +556,13 @@
     },
     {
         "Id": "IT_B7_112",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Số xác nhận khác số giao, vui lòng nhập lý do.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_113",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Số xác nhận không được lớn hơn số tổ giao.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_114",
@@ -571,13 +571,13 @@
     },
     {
         "Id": "IT_B7_115",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Phiếu phải có ít nhất một dòng.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_116",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be one of {400, 404} because 409 {\"success\":false,\"errorCode\":\"WAREHOUSE_INVALID_REFERENCE\",\"message\":\"Phiếu phải có ít nhất một dòng.\"}, but found 409."
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_117",
@@ -611,8 +611,8 @@
     },
     {
         "Id": "IT_B7_123",
-        "Outcome": "Failed",
-        "Message": "Expected r.Code to be 400 because 415 {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.16\",\"title\":\"Unsupported Media Type\",\"status\":415,\"traceId\":\"00-bdcb1fba6eabaae0be9ec209d79a548c-959a57…"
+        "Outcome": "Passed",
+        "Message": ""
     },
     {
         "Id": "IT_B7_124",

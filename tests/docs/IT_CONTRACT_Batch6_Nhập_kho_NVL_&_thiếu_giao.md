@@ -13,6 +13,19 @@ Response: thành công `200 { Success=true, Data, Message }`; lỗi `{ Success=f
 
 ---
 
+## 0. DELTA THAY ĐỔI NGHIỆP VỤ MỚI
+
+So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Controller/DTO/Entity/Config/DDL bảng; quy tắc lấy từ comment, chưa kiểm bằng cách chạy.
+
+| Loại | Đối tượng | Chi tiết |
+|---|---|---|
+| Thêm trường response | `ShortDeliveryListItemDto.NoReplenishReason` (`string?`) | Có trong `GET manager|warehouse-keeper/short-deliveries`. Nguồn khả năng là `ResolveShortDeliveryDto.Note` khi `NO_REPLENISH` (lưu `Request.ResultNote`/`DecisionNote`) `[?]` |
+
+- Không thêm/xóa endpoint, không đổi request DTO hay cột DB.
+- Case cần có: sau resolve `NO_REPLENISH` kèm ghi chú → danh sách trả lý do; phiếu chưa xử lý hoặc `REPLENISH` → kỳ vọng null `[?]`.
+
+---
+
 ## 1. Bảng Endpoints
 
 ### 1.1 Manager — `MaterialReceiptsController` (Admin, Manager)
@@ -92,7 +105,7 @@ Response: thành công `200 { Success=true, Data, Message }`; lỗi `{ Success=f
 - `MaterialReceiptListItemDto`: `MaterialReceiptId, ReceiptCode, ReceiptType, OrderId?, OrderCode?, Source, PurchaseOrderId?, PoCode?, ReceiptDate, Status, SubmittedAt, ConfirmedAt?, ConfirmedByName?, LineCount`.
 - `MaterialReceiptDto`: thêm `OriginalReceiptId?, OriginalReceiptCode?, ShortageRequestId?, ShortDeliveryRequestId?, ReturnReason?, Note?, Lines[]`.
 - `MaterialReceiptLineDto`: `MaterialReceiptLineId, OrderMaterialId?, PurchaseOrderLineId?, OriginalReceiptLineId?, MaterialId, MaterialCode, MaterialName, Unit, MaterialColor, UnitPrice?, ToReplenishQty?, AcceptedQty, DeliveryNo?, ExpectedDeliveryCount?`.
-- `ShortDeliveryListItemDto`: `RequestId, RequestCode, Status, Resolution?, ReceiptId, ReceiptCode, Source, PoCode?, OrderCode?, CreatedAt`.
+- `ShortDeliveryListItemDto`: `RequestId, RequestCode, Status, Resolution?, ReceiptId, ReceiptCode, Source, PoCode?, OrderCode?, CreatedAt, NoReplenishReason?`.
 - `ShortDeliveryDto`: thêm `ResultNote?, Lines[], ExpectedDeliveryCount?(short), ReplenishDeliveryCount(0), ExpectedDeliveryDate?, ExpectedDeliveryDateTo?, ExpectedDeliveryDates?`.
 - `ShortDeliveryLineDto`: `RequestLineId, MaterialReceiptLineId?, MaterialId, MaterialCode, MaterialName, Unit, MaterialColor, ShortfallQty, ReplenishQty?, ReplenishedQty`.
 - `IncomingCustomerMaterialDto`, `IncomingSupplierMaterialDto`, `ClosedShortPurchaseDto`: xem `IncomingMaterialDtos.cs`.
@@ -267,3 +280,36 @@ Response: thành công `200 { Success=true, Data, Message }`; lỗi `{ Success=f
 9. File Excel (`/excel`): trả `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`; không phải JSON ⇒ Assert kép: kiểm Content-Type + dữ liệu DB, không parse JSON.
 10. `Roles.Handlers` / `StaffExceptWorker` không áp dụng cho batch này (Attachments chỉ `[Authorize]`).
 - Route thực tế: tên controller được chuyển sang kebab-case (đã xác nhận qua IT_B6 Round 1: PascalCase cũ trả 404).
+
+## Chốt Spec sau Round 1 (Giỏ 2 - Update Spec)
+
+Giữ hành vi hiện tại của ứng dụng. Mục này **thay thế** mô tả khác ở trên nếu mâu thuẫn.
+
+| Test Case ID | Hành vi chốt |
+|---|---|
+| IT_B6_010 | [API]: 404 cho vai trò không liên quan tới phiếu nhập.<br>[DB]: không đổi. |
+| IT_B6_013 | [API]: 200 khi NVL không còn phiếu chờ xác nhận.<br>[DB]: phiếu PENDING, tồn kho không đổi. |
+| IT_B6_014 | [API]: 200 khi không còn phiếu chờ.<br>[DB]: phiếu nhập từ NCC đúng dòng. |
+| IT_B6_015 | [API]: 200 — nguồn khách cấp bỏ qua PurchaseOrderId gửi thừa.<br>[DB]: phiếu không gắn đơn mua. |
+| IT_B6_018 | [API]: 409 (WAREHOUSE_INVALID_REFERENCE).<br>[DB]: rollback. |
+| IT_B6_019 | [API]: 409.<br>[DB]: không tạo phiếu. |
+| IT_B6_020 | [API]: dòng có thừa khóa đơn mua → 200 (bỏ qua); khóa sai nguồn → 409; không có khóa nào → 400.<br>[DB]: dòng không gắn đơn mua; không tạo phiếu khi lỗi. |
+| IT_B6_023 | [API]: ≤ 0 → 400; vượt số còn phải nhận → 409; 0.001 → 200.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B6_026 | [API]: ghi chú 1000 → 200; 1001 → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B6_028 | [API]: không tồn tại → 400/404; đơn đã hủy / đơn mua bị từ chối → 409.<br>[DB]: không đổi. |
+| IT_B6_029 | [API]: 409.<br>[DB]: rollback. |
+| IT_B6_030 | [API]: 200 khi không còn phiếu chờ.<br>[DB]: bỏ qua trường gán thừa. |
+| IT_B6_037 | [API]: 200 — nộp lại phiếu bị trả khi không còn phiếu chờ khác.<br>[DB]: PENDING. |
+| IT_B6_038 | [API]: 200/400.<br>[DB]: nhất quán theo nguồn. |
+| IT_B6_051 | [API]: 200 khi đơn mua còn lần giao dự kiến.<br>[DB]: cộng vào một dòng tồn duy nhất. |
+| IT_B6_065 | [API]: 409.<br>[DB]: không đổi. |
+| IT_B6_066 | [API]: vượt số còn bù → 409 (SHORTAGE_EXCEEDED); ≤0 → 400.<br>[DB]: không đổi. |
+| IT_B6_078 | [API]: 101 / 0 / quá lớn → 409; số âm → 400.<br>[DB]: không đổi. |
+| IT_B6_079 | [API]: 400.<br>[DB]: không đổi. |
+| IT_B6_081 | [API]: ghi chú 500 → 200; 501 → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B6_107 | [API]: ownerId sai kiểu → 400; 0 / âm / không tồn tại → 404.<br>[DB]: không đổi. |
+| IT_B6_115 | [API]: 404.<br>[DB]: không đổi. |
+| IT_B6_123 | [API]: 200 cho chuỗi thao tác (lập phiếu mới sau khi hết phiếu chờ).<br>[DB]: mã trạng thái viết hoa. |
+| IT_B6_124 | [API]: các thao tác lỗi trả 400/409 (vượt số bù → 409).<br>[DB]: không ghi một phần, không thêm AuditLog / thẻ kho. |
+| IT_B6_130 | [API]: 400 — chốt không bù bắt buộc có lý do.<br>[DB]: yêu cầu chưa xử lý. |
+| IT_B6_132 | [API]: 200 — lý do tối đa 500 ký tự được giữ nguyên.<br>[DB]: lưu đủ. |

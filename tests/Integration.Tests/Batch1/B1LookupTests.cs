@@ -194,7 +194,8 @@ public sealed class B1LookupTests(ITestOutputHelper output) : B1TestBase(output)
 
         var r = await GetAsync(C + "hr-lookups/team-members", token);
 
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(200, r.ToString());
+        r.Data.GetArrayLength().Should().Be(0, "thiếu teamId thì trả danh sách rỗng");
         await AssertDbUnchangedAsync(before);
     }
 

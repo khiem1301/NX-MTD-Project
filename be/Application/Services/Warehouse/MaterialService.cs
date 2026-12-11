@@ -61,7 +61,7 @@ public sealed class MaterialService : IMaterialService
                 ? await NextCodeAsync(dto.MaterialType, ct)
                 : CodeOf(dto.MaterialCode);
             if (await CodeTakenAsync(code, ct))
-                return Conflict(WarehouseMessages.MaterialCodeDuplicate);
+                return Conflict(WarehouseMessages.MaterialCodeDuplicate, "materialCode");
 
             var material = new Material
             {
@@ -171,6 +171,8 @@ public sealed class MaterialService : IMaterialService
     private static Result<MaterialDto> NotFound() =>
         Result<MaterialDto>.Failure(ErrorCodes.CommonNotFound, WarehouseMessages.NotFound, ResultKind.NotFound);
 
-    private static Result<MaterialDto> Conflict(string message) =>
-        Result<MaterialDto>.Failure(ErrorCodes.WarehouseMaterialDuplicate, message);
+    /// <summary>field: tên trường để FE gắn lỗi thẳng vào ô nhập (vd materialCode).</summary>
+    private static Result<MaterialDto> Conflict(string message, string? field = null) =>
+        Result<MaterialDto>.Failure(ErrorCodes.WarehouseMaterialDuplicate, message, ResultKind.Conflict,
+            field is null ? null : new Dictionary<string, string[]> { [field] = new[] { message } });
 }

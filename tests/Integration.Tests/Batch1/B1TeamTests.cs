@@ -217,7 +217,8 @@ public sealed class B1TeamTests(ITestOutputHelper output) : B1TestBase(output)
 
         var r = await PostAsync(TeamUrl(S0.TSew01.TeamId, "reactivate"), token);
 
-        r.Code.Should().BeOneOf(400, 409);
+        // Chốt Spec: thao tác idempotent — tổ đang hoạt động thì trả 200 và không đổi gì.
+        r.Code.Should().Be(200, r.ToString());
         await AssertDbUnchangedAsync(before);
     }
 
@@ -301,8 +302,8 @@ public sealed class B1TeamTests(ITestOutputHelper output) : B1TestBase(output)
         var intoOld = await PostAsync(TeamUrl(S0.TOld.TeamId, "add-members"), token,
             new { EmployeeIds = new[] { S0.W3.EmployeeId }, Reason = "Vào tổ ngừng" });
 
-        resigned.Code.Should().Be(400, resigned.ToString());
-        intoOld.Code.Should().Be(400, intoOld.ToString());
+        resigned.Code.Should().Be(404, resigned.ToString());
+        intoOld.Code.Should().Be(409, intoOld.ToString());
         await AssertDbUnchangedAsync(before);
     }
 
@@ -327,7 +328,7 @@ public sealed class B1TeamTests(ITestOutputHelper output) : B1TestBase(output)
 
         var r = await PostAsync(TeamUrl(S0.TSew02.TeamId, "remove-members"), token, new { EmployeeIds = new[] { S0.W1.EmployeeId } });
 
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         (await TeamOfAsync(S0.W1.EmployeeId)).Should().Be(S0.TSew01.TeamId);
         await AssertDbUnchangedAsync(before);
     }
@@ -374,8 +375,8 @@ public sealed class B1TeamTests(ITestOutputHelper output) : B1TestBase(output)
         var sameTeam = await PostAsync(TeamUrl(S0.TSew02.TeamId, "transfer-in"), token,
             new { EmployeeIds = new[] { S0.W2.EmployeeId }, EffectiveDate = Clock.Today, Reason = "Cùng tổ" });
 
-        intoOld.Code.Should().Be(400, intoOld.ToString());
-        sameTeam.Code.Should().Be(400, sameTeam.ToString());
+        intoOld.Code.Should().Be(409, intoOld.ToString());
+        sameTeam.Code.Should().Be(200, sameTeam.ToString());
         await AssertDbUnchangedAsync(before);
     }
 

@@ -27,6 +27,22 @@ public abstract class B5TestBase : B4TestBase
     {
         await base.OnSeededAsync(seeder);
         P = await seeder.SeedBatch5BaseAsync(B, D, S0);
+        if (SeedPaymentProof)
+            foreach (var po in new[] { P.Po2, P.Po3, P.Po5 }) await AddProofAsync(po.PurchaseOrderId);
+    }
+
+    /// <summary>Xác nhận thanh toán bắt buộc có ảnh chứng từ mới trên đơn mua. Batch 6 tự seed chứng từ riêng nên tắt.</summary>
+    protected virtual bool SeedPaymentProof => true;
+
+    protected async Task AddProofAsync(int poId)
+    {
+        Db.Attachments.Add(new Attachment
+        {
+            OwnerType = NX_MTD.Domain.Constants.AttachmentOwnerTypes.PurchaseOrder, OwnerId = poId,
+            Purpose = NX_MTD.Domain.Constants.AttachmentPurposes.PaymentProof, FileUrl = $"it-b5/proof-{poId}.jpg",
+            FileName = "proof.jpg", ContentType = "image/jpeg", IsCurrent = true, UploadedAt = Clock.Now,
+        });
+        await Db.SaveChangesAsync();
     }
 
     // ------------------------------------------------------------------ snapshot / truy vấn DB
@@ -213,12 +229,22 @@ public abstract class B5TestBase : B4TestBase
 
     protected static object RLine(int lineId, decimal price) => new { PurchaseOrderLineId = lineId, UnitPrice = price };
 
+    /// <summary>Seed: chỉ đơn mua bị kế toán trả lại (RETURNED) mới sửa được giá.</summary>
+    protected async Task MarkReturnedAsync(int purchaseOrderId)
+    {
+        await using var db = NewDb();
+        var po = await db.PurchaseOrders.SingleAsync(p => p.PurchaseOrderId == purchaseOrderId);
+        po.PaymentStatus = "RETURNED";
+        po.PaymentReturnReason = "Giá chưa đúng";
+        await db.SaveChangesAsync();
+    }
+
     protected static Dictionary<string, object?> Reason(byte[]? rowVer, string? reason) => new() { ["Reason"] = reason, ["RowVer"] = rowVer };
 
     protected static Dictionary<string, object?> Conf(byte[]? rowVer, decimal paid = 9_600_000m, string method = "BankTransfer", DateOnly? date = null,
-        string? note = "UNC 123", decimal? actual = null) => new()
+        string? note = "UNC 123") => new()
     {
-        ["PaymentDate"] = date ?? T, ["PaidAmount"] = paid, ["PaymentMethod"] = method, ["PaymentNote"] = note, ["RowVer"] = rowVer, ["ActualAmount"] = actual,
+        ["PaymentDate"] = date ?? T, ["PaidAmount"] = paid, ["PaymentMethod"] = method, ["PaymentNote"] = note, ["RowVer"] = rowVer,
     };
 
     protected static Dictionary<string, object?> Upd(byte[]? rowVer, decimal amount = 3_500_000m, string method = "Cash", DateOnly? date = null,
@@ -247,7 +273,7 @@ public abstract class B5TestBase : B4TestBase
     /// <summary>Kế toán xác nhận thanh toán đủ PO2 qua API, trả về RowVer mới.</summary>
     protected async Task<byte[]> ConfirmPo2Async()
     {
-        var r = await Call("accountant", Post, $"{PAY}/{P.Po2.PurchaseOrderId}/confirm", Conf(await RvAsync(P.Po2.PurchaseOrderId), actual: 9_600_000m));
+        var r = await Call("accountant", Post, $"{PAY}/{P.Po2.PurchaseOrderId}/confirm", Conf(await RvAsync(P.Po2.PurchaseOrderId)));
         r.Code.Should().Be(200, r.ToString());
         return await RvAsync(P.Po2.PurchaseOrderId);
     }

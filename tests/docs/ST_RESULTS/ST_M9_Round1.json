@@ -1,0 +1,102 @@
+[
+  {
+    "Id": "ST_M9_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_002",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: 0 không báo 'Số hàng đạt phải lớn hơn 0.' | 0: nút Lưu không disabled"
+  },
+  {
+    "Id": "ST_M9_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_006",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Row).Filter(new() { HasText = \"ST_AUTO_DH28289\" }).First.GetByRole(AriaRole.Button, new() { Name = \"Sử…"
+  },
+  {
+    "Id": "ST_M9_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_009",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu nút 'Lập phiếu bàn giao' (giao diện chỉ có 'Bàn giao toàn bộ')"
+  },
+  {
+    "Id": "ST_M9_010",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu nút 'Lập phiếu bàn giao' | thiếu ô 'Giao lần này' theo dòng"
+  },
+  {
+    "Id": "ST_M9_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_015",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu nút 'Lập phiếu bàn giao' để lập phiếu ở 2 tab | tab 2 giao lần nữa không nhận lỗi BE rõ ràng"
+  },
+  {
+    "Id": "ST_M9_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_017",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: FE không hiện nút Sửa/Xóa cho đợt này | sửa đợt QcLoss: không phản hồi rõ ràng"
+  },
+  {
+    "Id": "ST_M9_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M9_020",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

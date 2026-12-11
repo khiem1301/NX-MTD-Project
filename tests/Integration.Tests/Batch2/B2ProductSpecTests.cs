@@ -95,7 +95,12 @@ public sealed class B2ProductSpecTests(ITestOutputHelper output) : B2TestBase(ou
     public async Task IT_B2_142_Save_Spec_Adds_Component_Replaces_Norms_And_Markers_But_Not_Variants()
     {
         var variantsBefore = await VariantsSnapshotAsync();
-        var r = await PutAsync(SpecUrl(B.Pr1.ProductId), await TkAdm(), ValidSpecWithNeck());
+        // Chốt Spec: một bìa chỉ trải trên một vải, nên chi tiết dùng vải khác nằm ở nhóm bìa riêng.
+        var spec = Spec(
+            [.. BaseComponents(), Comp("Cổ", "PANEL", 1)], BaseVariants(),
+            [Norm("Thân trước", "Đen", B.Ma1.MaterialId), Norm("Cổ", "Đen", B.Ma2.MaterialId)],
+            [Marker(1, "Thân trước"), Marker(2, "Cổ")], [MarkerColor(1, "Đen"), MarkerColor(2, "Đen")]);
+        var r = await PutAsync(SpecUrl(B.Pr1.ProductId), await TkAdm(), spec);
         r.Code.Should().Be(200, r.ToString());
 
         await using var db = NewDb();
@@ -107,7 +112,7 @@ public sealed class B2ProductSpecTests(ITestOutputHelper output) : B2TestBase(ou
         norms.Select(n => (n.ComponentName, n.MaterialId)).Should().BeEquivalentTo(new[] { ("Thân trước", B.Ma1.MaterialId), ("Cổ", B.Ma2.MaterialId) });
         var markers = await db.ProductMarkerComponents.AsNoTracking().Where(m => m.ProductId == B.Pr1.ProductId)
             .Select(m => new { m.MarkerNo, m.ProductComponent.ComponentName }).ToListAsync();
-        markers.Select(m => ((int)m.MarkerNo, m.ComponentName)).Should().BeEquivalentTo(new[] { (1, "Thân trước"), (1, "Cổ") }, "nhóm bìa được thay nguyên");
+        markers.Select(m => ((int)m.MarkerNo, m.ComponentName)).Should().BeEquivalentTo(new[] { (1, "Thân trước"), (2, "Cổ") }, "nhóm bìa được thay nguyên");
         (await VariantsSnapshotAsync()).Should().Be(variantsBefore, "ProductVariant không đổi");
     }
 

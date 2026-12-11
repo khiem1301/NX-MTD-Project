@@ -99,21 +99,23 @@ public sealed class B5CrossCheckTests(ITestOutputHelper output) : B5TestBase(out
         var create = await Create(Mk([PL(B.Ma1.MaterialId, 10m, 10_000m)], count: 1));
         Created(create);
         var id = PoIdOf(create);
+        await AddProofAsync(id);
         var rv0 = await RvAsync(id);
         var lineId = (await PolsAsync(id))[0].PurchaseOrderLineId;
 
         var place = await Call("manager", Post, $"{TRK}/{id}/place", PlaceBody(rv0, [PLine(lineId, 10m, 10_000m)], count: 1));
+        var ret = await Call("accountant", Post, $"{PAY}/{id}/return", Reason(await RvAsync(id), "Sai giá"));
         var rv1 = await RvAsync(id);
         var reprice = await Call("manager", Post, $"{TRK}/{id}/reprice", Rep(rv1, [RLine(lineId, 9_000m)]));
         var rv2 = await RvAsync(id);
-        var confirm = await Call("accountant", Post, $"{PAY}/{id}/confirm", Conf(rv2, 90_000m, actual: 90_000m));
+        var confirm = await Call("accountant", Post, $"{PAY}/{id}/confirm", Conf(rv2, 90_000m));
         var rv3 = await RvAsync(id);
         var payId = (await PaysAsync(id)).Single().PurchasePaymentId;
         var edit = await Call("accountant", Put, PayUrl(id, payId), Upd(rv3, 90_000m, date: T));
         var rv4 = await RvAsync(id);
-        var ret = await Call("accountant", Post, $"{PAY}/{id}/return", Reason(rv4, "Sai tài khoản"));
 
-        place.Code.Should().Be(200, place.ToString());
+        // Chốt Spec: đơn tạo ra đã ở trạng thái ORDERED; trả lại → sửa giá → thanh toán → sửa phiếu chi.
+        place.Code.Should().Be(409, place.ToString());
         reprice.Code.Should().Be(200, reprice.ToString());
         confirm.Code.Should().Be(200, confirm.ToString());
         edit.Code.Should().Be(200, edit.ToString());
@@ -122,7 +124,7 @@ public sealed class B5CrossCheckTests(ITestOutputHelper output) : B5TestBase(out
         (await AuditMaxAsync()).Should().BeGreaterThan(audit);
         var po = await PoAsync(id);
         po.GoodsStatus.Should().Be("ORDERED");
-        po.PaymentStatus.Should().Be("RETURNED");
+        po.PaymentStatus.Should().Be("PAID");
     }
 
     [Fact]

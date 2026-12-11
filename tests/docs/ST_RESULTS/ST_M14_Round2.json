@@ -1,0 +1,112 @@
+[
+  {
+    "Id": "ST_M14_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có tháng nào hiện thẻ 'Tháng đã khóa' (không dựng được tháng đã khóa) [Locator expected to be visible]"
+  },
+  {
+    "Id": "ST_M14_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_011",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Accountant: không thấy đơn đã giao trong bảng doanh thu | Admin: không thấy đơn đã giao trong bảng doanh thu | số liệu Accountant và Admin không khớp"
+  },
+  {
+    "Id": "ST_M14_012",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: tháng hiện tại không đủ 3 mục đầu vào để 'Tính ngay' (không dựng được chi phí tháng + lương duyệt)"
+  },
+  {
+    "Id": "ST_M14_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_014",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không tải được Excel tổng hợp chi phí [Timeout 10000ms exceeded while waiting for event \"Download\"] | không có thẻ 'Tháng đã khóa' [Locator expected to be visi…"
+  },
+  {
+    "Id": "ST_M14_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_019",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có kết quả hòa vốn có mã thặng dư âm/dương/0 (không dựng được dữ liệu đầu vào)"
+  },
+  {
+    "Id": "ST_M14_020",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có lịch sử các lần tính để mở lần tính cũ"
+  },
+  {
+    "Id": "ST_M14_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_022",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: doanh thu không tự cập nhật đơn vừa giao không reload"
+  }
+]

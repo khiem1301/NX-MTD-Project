@@ -1,0 +1,2 @@
+thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.'
+51 > số cấp 50,5 không bị chặn

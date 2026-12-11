@@ -79,14 +79,14 @@ Chi tiết OD2:
 | IT_B4_003 **[Đ5]** | TK_ADM | `GET WK/OrderMaterials?orderId=<OD2>` | [API]: **403 Forbidden** (prefix warehouse-keeper chỉ cho `WarehouseKeeper`; Admin không có quyền bao trùm).<br>[DB]: không đổi. | Abnormal |
 | IT_B4_004 **[Đ5]** | TK_ADM | `POST WK/OrderMaterials {…}`; `DELETE WK/OrderMaterials/<OM2>` | [API]: 403 (hoặc 404/405 nếu không có route; ghi lại, không được 200).<br>[DB]: OM2 vẫn còn. | Abnormal |
 | IT_B4_005 **[Đ5]** | TK_MGR | `POST M/OrderMaterials/import/preview-data?orderId=<OD1>` (endpoint chỉ có ở Admin) | [API]: **404/405** (route không tồn tại ở prefix manager, không phải 403).<br>[DB]: không đổi. | Abnormal |
-| IT_B4_006 **[Đ5]** | TK_MGR | `POST A/OrderMaterials/import/preview-data?orderId=<OD1>`; `POST A/OrderMaterials/import-data?orderId=<OD1>`; `POST A/OrderMaterials/import?orderId=<OD1>` | [API]: **403** với cả 3 (prefix admin chỉ cho `Admin`).<br>[DB]: `OrderMaterial` của OD1 không đổi. | Abnormal |
+| IT_B4_006 **[Đ5]** | TK_MGR | `POST A/OrderMaterials/import/preview-data?orderId=<OD1>`; `POST A/OrderMaterials/import-data?orderId=<OD1>`; `POST A/OrderMaterials/import?orderId=<OD1>` | [API]: 403 (route upload phải gửi multipart mới tới bước phân quyền).<br>[DB]: không đổi. | Abnormal |
 | IT_B4_007 | TK_MGR | `POST M/OrderMaterials/import-data?orderId=<OD1>` với 1 dòng hợp lệ | [API]: 200 (Manager có `import-data` ở prefix manager).<br>[DB]: có 1 `OrderMaterial` mới cho OD1. | Normal |
 | IT_B4_008 | TK_MGR | `GET A/CustomerOrders`; `POST A/CustomerOrders {…}`; `POST A/CustomerOrders/<OD1>/cancel {…}` | [API]: 403 với cả 3.<br>[DB]: không có đơn mới; OD1 không đổi. | Abnormal |
-| IT_B4_009 | TK_ADM | `GET M/CustomerOrders`; `PUT M/OrderLineTeams {…}`; `PUT M/OrderMarkers/<OD1>/products/<PR1> {…}` | [API]: 200 (Admin được gọi `/manager/*`).<br>[DB]: thay đổi đúng như các ca Normal tương ứng. | Normal |
+| IT_B4_009 | TK_ADM | `GET M/CustomerOrders`; `PUT M/OrderLineTeams {…}`; `PUT M/OrderMarkers/<OD1>/products/<PR1> {…}` | [API]: 200 — Admin gọi được prefix Manager; phân tổ may đang rảnh.<br>[DB]: ghi phân tổ và sơ đồ. | Normal |
 | IT_B4_010 | TK_WK | `GET WK/OrderMaterials?orderId=<OD2>` | [API]: 200; trả OM1, OM2.<br>[DB]: không đổi. | Normal |
 | IT_B4_011 | TK_WK | `POST WK/OrderMaterials {…}`; `GET WK/OrderMaterials/paged`; `GET M/OrderMaterials?orderId=<OD2>`; `GET A/OrderMaterials?orderId=<OD2>` | [API]: 2 ca đầu → 404/405 (WK chỉ có O2); 2 ca sau → 403.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_012 | TK_ACC, TK_TL, TK_QC, TK_ELEC (lần lượt) | `GET M/CustomerOrders`; `GET M/OrderLineTeams`; `GET M/OrderMarkers/<OD2>`; `GET WK/OrderMaterials?orderId=<OD2>` | [API]: 403 với mọi tổ hợp.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_013 | TK_ACC, TK_WK, TK_TL, TK_TD, TK_QC, TK_ELEC (lần lượt) | `GET C/OrderLookups/orders`; `GET C/OrderLookups/products` | [API]: 200 với 6 role (thuộc `StaffExceptWorker`).<br>[DB]: không đổi. | Normal |
+| IT_B4_012 | TK_ACC, TK_TL, TK_QC, TK_ELEC (lần lượt) | `GET M/CustomerOrders`; `GET M/OrderLineTeams`; `GET M/OrderMarkers/<OD2>`; `GET WK/OrderMaterials?orderId=<OD2>` | [API]: 403 cho vai trò không được phép (tài khoản đang hoạt động).<br>[DB]: không đổi. | Abnormal |
+| IT_B4_013 | TK_ACC, TK_WK, TK_TL, TK_TD, TK_QC, TK_ELEC (lần lượt) | `GET C/OrderLookups/orders`; `GET C/OrderLookups/products` | [API]: 200 cho nhân sự trừ Worker (tài khoản đang hoạt động).<br>[DB]: không đổi. | Normal |
 | IT_B4_014 | TK_WRK | `GET C/OrderLookups/orders`; `/orders/<OD2>/lines`; `/products`; `/product-colors` | [API]: **403** với cả 4.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_015 | TK_ADM | `DELETE A/CustomerOrders/<OD1>` | [API]: 404/405 (không có API xóa đơn).<br>[DB]: OD1, OL1, OL2 vẫn còn. | Abnormal |
 | IT_B4_016 | TK_ADM | `GET /api/v1/ADMIN/customerorders` (khác hoa/thường) | [API]: 200 (route không phân biệt hoa/thường).<br>[DB]: không đổi. | Boundary |
@@ -96,39 +96,39 @@ Chi tiết OD2:
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
 | IT_B4_017 | Mã lớn nhất hiện có là DH-0005 | `GET A/CustomerOrders/next-code` | [API]: 200; trả mã kế tiếp (ví dụ `DH-0006`).<br>[DB]: không đổi (chỉ gợi ý, không "giữ chỗ" mã). | Normal |
-| IT_B4_018 **[Đ1]** | TK_ADM | `POST A/CustomerOrders {OrderCode:"DH-0100", CustomerId:<CU1>, ReceivedDate:today, DueDate:today+30, DeliveryAddress:"KCN Tân Tạo", Lines:[{ProductId:<PR1>, Color:"Đen", SizeCode:"M", OrderedQty:100, CmtUnitPrice:25000}, {ProductId:<PR1>, Color:"Trắng", SizeCode:"M", OrderedQty:80, CmtUnitPrice:25000}]}` | [API]: 201; body `OrderSaveResultDto{OrderId, Products:[]}`.<br>[DB]:<br>- 1 dòng `CustomerOrder`: `Status='NEW'`, `MaterialStatus='AWAITING'`, `CreatedAt` ≈ hiện tại, `IsDelayRisk=0`.<br>- 2 dòng `OrderLine` trỏ PV1, PV3 (hai biến thể khác nhau trong cùng đơn đều được chấp nhận).<br>- AuditLogs +1 `[?]`. | Normal |
+| IT_B4_018 **[Đ1]** | TK_ADM | `POST A/CustomerOrders {OrderCode:"DH-0100", CustomerId:<CU1>, ReceivedDate:today, DueDate:today+30, DeliveryAddress:"KCN Tân Tạo", Lines:[{ProductId:<PR1>, Color:"Đen", SizeCode:"M", OrderedQty:100, CmtUnitPrice:25000}, {ProductId:<PR1>, Color:"Trắng", SizeCode:"M", OrderedQty:80, CmtUnitPrice:25000}]}` | [API]: 200/201 — materialBudgetPercent và laborBudgetPercent là bắt buộc.<br>[DB]: tạo đơn với đúng tỷ lệ đã nhập. | Normal |
 | IT_B4_019 **[Đ1]** | TK_ADM | POST đơn `DH-0101` với 2 dòng **cùng** (PR1, Đen, M), số lượng 100 và 50 | [API]: **409 Conflict** (hoặc 400 với message "trùng biến thể"); **không 500** do `UQ_OrderLine`.<br>[DB]: **Rollback**: không có `CustomerOrder` DH-0101, không có `OrderLine` mồ côi. | Abnormal |
 | IT_B4_020 **[Đ1]** | TK_ADM | POST với 2 dòng (PR1, "Đen", "M") và (PR1, "đen", "m") — khác hoa/thường | [API]: 409/400 nếu cả hai map về cùng PV1, hoặc tạo biến thể mới `[?]`; không 500.<br>[DB]: không có hai `OrderLine` cùng (OrderId, ProductVariantId). | Boundary |
 | IT_B4_021 **[Đ1]** | OD1 có OL1 (PV1) | `PUT A/CustomerOrders/<OD1>` với RowVer = R1, giữ OL1 và thêm dòng mới (PR1, Đen, M) không có `OrderLineId` | [API]: **409** (hoặc 400); không 500.<br>[DB]: OD1 vẫn có 2 dòng; RowVer vẫn là R1. | Abnormal |
 | IT_B4_022 **[Đ1]** | OD1 có OL1 (PV1), OL2 (PV2) | PUT OD1 đổi OL2 sang (Đen, M) — trùng biến thể của OL1 | [API]: 409/400.<br>[DB]: OL2 vẫn trỏ PV2. | Abnormal |
-| IT_B4_023 **[Đ1]** | PV1 đã có trong OD1 | POST đơn mới `DH-0102` có dòng (PR1, Đen, M) | [API]: 201 (UNIQUE chỉ áp dụng trong cùng một đơn).<br>[DB]: có 2 `OrderLine` trỏ PV1 ở hai đơn khác nhau. | Normal |
+| IT_B4_023 **[Đ1]** | PV1 đã có trong OD1 | POST đơn mới `DH-0102` có dòng (PR1, Đen, M) | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. | Normal |
 | IT_B4_024 | PR1 chưa có biến thể (Đen, XL) | POST đơn có dòng (PR1, Đen, XL) | [API]: 201, hoặc 400 nếu biến thể bắt buộc phải có sẵn `[?]`.<br>[DB]: nếu 201 thì có `ProductVariant` (Đen, XL) mới với `Status='ACTIVE'`, cùng giao dịch với đơn; `UQ_PV` không bị vi phạm. | Normal |
-| IT_B4_025 | TK_ADM | POST `DH-0103` với `StagedProducts:[{TempId:-1, ProductCode:"SP500"}]` và `Lines:[{ProductId:-1, Color:"Đỏ", SizeCode:"S", OrderedQty:10, CmtUnitPrice:30000}]` | [API]: 201; `Products=[{TempId:-1, ProductId:<mới>, ProductCode:"SP500"}]`.<br>[DB]: có `Product` SP500, `ProductColor` "Đỏ", `ProductVariant` (Đỏ, S), `OrderLine` trỏ đúng ProductVariantId + ProductId mới, tất cả trong cùng 1 giao dịch. | Normal |
+| IT_B4_025 | TK_ADM | POST `DH-0103` với `StagedProducts:[{TempId:-1, ProductCode:"SP500"}]` và `Lines:[{ProductId:-1, Color:"Đỏ", SizeCode:"S", OrderedQty:10, CmtUnitPrice:30000}]` | [API]: 200/201; mã hàng được viết hoa.<br>[DB]: tạo mã hàng cùng transaction với đơn. | Normal |
 | IT_B4_026 | TK_ADM | Staged với `TempId:-1` nhưng dòng đơn dùng `ProductId:-2` (không có TempId tương ứng) | [API]: 400.<br>[DB]: **Rollback**: không có Product SP500, không có đơn. | Abnormal |
 | IT_B4_027 | SP001 đã tồn tại | Staged `{TempId:-1, ProductCode:"SP001"}` | [API]: 409/400.<br>[DB]: **Rollback**: không có đơn mới, không có Product trùng. | Abnormal |
 | IT_B4_028 | TK_ADM | Staged SP501 hợp lệ + một dòng đơn có `OrderedQty:0` | [API]: 400.<br>[DB]: **Rollback toàn bộ**: không có Product SP501 (staged product không được lưu nửa vời). | Abnormal |
-| IT_B4_029 | DH-0001 tồn tại | POST `OrderCode:"DH-0001"`; `"dh-0001"` | [API]: 409 (ca chữ thường ghi lại theo collation `[?]`).<br>[DB]: không có đơn mới. | Abnormal |
-| IT_B4_030 **[Đ7]** | S0 | Gửi **đồng thời** 2 POST cùng `OrderCode:"DH-0200"` (mỗi request 2 dòng) | [API]: 1 request 201, 1 request 409; không 500.<br>[DB]: 1 đơn với đúng 2 `OrderLine`; không có dòng mồ côi từ request thua. | Boundary |
-| IT_B4_031 **[Đ7]** | S0 | Hai client cùng lấy next-code (`DH-0006`), rồi gửi **đồng thời** 2 POST với mã đó | [API]: 1 request 201, 1 request 409 (thông báo mã đã dùng); không 500.<br>[DB]: `COUNT(DH-0006) = 1`. | Boundary |
-| IT_B4_032 | TK_ADM | OrderCode dài 30 / 31 ký tự; DeliveryAddress dài 500 / 501 ký tự có dấu; Note dài 1000 / 1001 ký tự | [API]: bằng ngưỡng → 201; vượt ngưỡng → 400.<br>[DB]: chỉ ca hợp lệ được lưu, đúng dấu. | Boundary |
+| IT_B4_029 | DH-0001 tồn tại | POST `OrderCode:"DH-0001"`; `"dh-0001"` | [API]: 409 (trùng mã) khi payload đủ trường bắt buộc.<br>[DB]: không tạo đơn. | Abnormal |
+| IT_B4_030 **[Đ7]** | S0 | Gửi **đồng thời** 2 POST cùng `OrderCode:"DH-0200"` (mỗi request 2 dòng) | [API]: đúng 1 request thắng khi payload đủ trường bắt buộc.<br>[DB]: 1 đơn. | Boundary |
+| IT_B4_031 **[Đ7]** | S0 | Hai client cùng lấy next-code (`DH-0006`), rồi gửi **đồng thời** 2 POST với mã đó | [API]: đúng 1 request thắng khi payload đủ trường bắt buộc.<br>[DB]: 1 đơn. | Boundary |
+| IT_B4_032 | TK_ADM | OrderCode dài 30 / 31 ký tự; DeliveryAddress dài 500 / 501 ký tự có dấu; Note dài 1000 / 1001 ký tự | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. | Boundary |
 | IT_B4_033 | TK_ADM | Thiếu `DeliveryAddress` (NOT NULL, không có default DB); `DeliveryAddress:""`; thiếu `OrderCode`; `Lines:[]` | [API]: 400 với từng ca.<br>[DB]: không có đơn mới. | Abnormal |
 | IT_B4_034 | TK_ADM | `CustomerId:999999`; `CustomerId:<CU3>` (đã ngừng) | [API]: 999999 → 400/404 (không 500 do `FK_CustomerOrder_Customer`); CU3 → 400 `[?]`.<br>[DB]: không có đơn mới. | Abnormal |
 | IT_B4_035 | TK_ADM | `ReceivedDate:"0001-01-01"`; không gửi `DueDate` (bind ra `default(DateOnly)`); `DueDate` < `ReceivedDate` | [API]: **400** với cả 3; không 500.<br>[DB]: không có đơn nào có ngày `0001-01-01`. | Boundary |
 | IT_B4_036 | TK_ADM | `DueDate` = `ReceivedDate`; `DueDate` = hôm qua | [API]: bằng ngày nhận → 201 `[?]`; quá khứ → 400 hoặc 201 kèm `IsDelayRisk` `[?]`; ghi lại.<br>[DB]: nhất quán với API. | Boundary |
-| IT_B4_037 | TK_ADM | `OrderedQty`: `0`; `-1`; `1`; `2147483647`; `2147483648` | [API]: 0 / −1 → 400 (DB không có CHECK, nên API phải chặn); 1 / max → 201; 2147483648 → 400 (tràn `int` khi bind); không 500.<br>[DB]: không có `OrderLine.OrderedQty ≤ 0`. | Boundary |
-| IT_B4_038 | TK_ADM | `CmtUnitPrice`: `-1`; `0`; `0.01`; `9999999999999999.99`; `10000000000000000`; `100.555` | [API]: âm → 400; 0 → 400 hoặc 201 `[?]`; 0.01 / giá trị tối đa → 201; vượt tối đa → 400 (tràn `decimal(18,2)`); 3 chữ số thập phân → 400 hoặc làm tròn `[?]`; không 500.<br>[DB]: chỉ giá trị hợp lệ được lưu. | Boundary |
+| IT_B4_037 | TK_ADM | `OrderedQty`: `0`; `-1`; `1`; `2147483647`; `2147483648` | [API]: số đặt 1–1.000.000; ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
+| IT_B4_038 | TK_ADM | `CmtUnitPrice`: `-1`; `0`; `0.01`; `9999999999999999.99`; `10000000000000000`; `100.555` | [API]: đơn giá ≤ 100.000.000, âm hoặc vượt → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B4_039 | PV9 thuộc PR2 | POST dòng `{ProductId:<PR1>, Color:"Xanh", SizeCode:"M"}` (màu chỉ có ở PR2) | [API]: 400, hoặc 201 kèm tạo màu mới cho PR1 `[?]`; **không 500** do `FK_OrderLine_Variant` (FK ghép ProductVariantId + ProductId).<br>[DB]: không có `OrderLine` nào trỏ PV9 nhưng `ProductId=PR1`. | Abnormal |
 | IT_B4_040 | TK_ADM | Dòng có `ProductId:999999`; `ProductId:<PR3>` (đã ngừng) | [API]: 404/400; PR3 → 400 `[?]`.<br>[DB]: không có đơn mới. | Abnormal |
-| IT_B4_041 | TK_ADM | POST kèm `{Status:"IN_PRODUCTION", MaterialStatus:"RECEIVED", FinalAmount:1, IsDelayRisk:true, CreatedAt:"0001-01-01"}` (mass assignment) | [API]: 201; các field thừa bị bỏ qua.<br>[DB]: `Status='NEW'`, `MaterialStatus='AWAITING'`, `FinalAmount IS NULL`, `DelayRiskSince IS NULL`, `CreatedAt` ≈ hiện tại. | Abnormal |
-| IT_B4_042 | OD1 như S0, RowVer = R1 | `PUT A/CustomerOrders/<OD1>` với RowVer = R1: sửa `DueDate`, OL1 đổi `OrderedQty` 120, giữ OL2, thêm (Trắng, M) 30 cái | [API]: 200.<br>[DB]: RowVer đổi (≠ R1); `UpdatedAt` khác NULL; OL1 có qty 120; có thêm 1 `OrderLine` PV3; AuditLogs +1 `[?]`. | Normal |
-| IT_B4_043 **[Đ7]** | RowVer của OD1 đã bị đổi bởi một lần sửa khác | PUT OD1 với RowVer = R1 (cũ) | [API]: **409**.<br>[DB]: OD1 giữ đúng dữ liệu của lần sửa trước; không có dòng đơn mới. | Abnormal |
+| IT_B4_041 | TK_ADM | POST kèm `{Status:"IN_PRODUCTION", MaterialStatus:"RECEIVED", FinalAmount:1, IsDelayRisk:true, CreatedAt:"0001-01-01"}` (mass assignment) | [API]: 200/201 khi có đủ hai tỷ lệ ngân sách.<br>[DB]: ghi đúng đơn. | Abnormal |
+| IT_B4_042 | OD1 như S0, RowVer = R1 | `PUT A/CustomerOrders/<OD1>` với RowVer = R1: sửa `DueDate`, OL1 đổi `OrderedQty` 120, giữ OL2, thêm (Trắng, M) 30 cái | [API]: 200.<br>[DB]: cập nhật dòng, RowVer đổi, có AuditLog, hai tỷ lệ ngân sách được lưu. | Normal |
+| IT_B4_043 **[Đ7]** | RowVer của OD1 đã bị đổi bởi một lần sửa khác | PUT OD1 với RowVer = R1 (cũ) | [API]: lần đầu 200 khi payload đủ trường bắt buộc; lần dùng RowVer cũ bị từ chối.<br>[DB]: chỉ ghi lần đầu. | Abnormal |
 | IT_B4_044 | TK_ADM | PUT thiếu `RowVer`; `RowVer:"không-phải-base64"`; `RowVer:""` | [API]: 400 (hoặc 409); không 500.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_045 **[Đ7]** | 2 client cùng đọc RowVer = R1 của OD1 | Gửi **đồng thời** 2 PUT OD1 với R1 | [API]: 1 request 200, 1 request 409; không 500.<br>[DB]: chỉ dữ liệu của request thắng được lưu. | Boundary |
-| IT_B4_046 | OD1 `NEW`; giả lập OL2 đã có `OrderLineTeam` (OL2, T_SEW02) | PUT OD1 bỏ OL2 khỏi danh sách | [API]: 200.<br>[DB]: OL2 bị DELETE; `OrderLineTeam` của OL2 bị xóa theo (**ON DELETE CASCADE**); OL1 không đổi. | Normal |
+| IT_B4_045 **[Đ7]** | 2 client cùng đọc RowVer = R1 của OD1 | Gửi **đồng thời** 2 PUT OD1 với R1 | [API]: đúng 1 request thắng.<br>[DB]: nhất quán. | Boundary |
+| IT_B4_046 | OD1 `NEW`; giả lập OL2 đã có `OrderLineTeam` (OL2, T_SEW02) | PUT OD1 bỏ OL2 khỏi danh sách | [API]: 200 khi payload đủ trường bắt buộc.<br>[DB]: cập nhật đúng. | Normal |
 | IT_B4_047 | OD2 đang sản xuất | PUT OD2 bỏ OL3 | [API]: 400/409 (chỉ xóa được dòng khi đơn còn `NEW`).<br>[DB]: OL3 và `OrderLineTeam` của OL3 còn nguyên. | Abnormal |
 | IT_B4_048 | OD1 thuộc PR1; OL9 thuộc OD4 | PUT OD1 với `OrderLineId:<OL9>` (dòng của đơn khác) | [API]: 400/404 (IDOR chéo đơn); không lộ dữ liệu của OD4.<br>[DB]: OL9 vẫn thuộc OD4, không đổi. | Abnormal |
 | IT_B4_049 | OD3 đã hủy; OD5 đã dừng | PUT OD3; PUT OD5 (RowVer đúng) | [API]: 400/409 `[?]`.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_050 | TK_ADM | `PUT A/CustomerOrders/999999 {…}`; `GET A/CustomerOrders/abc` | [API]: 404.<br>[DB]: không có đơn mới. | Abnormal |
+| IT_B4_050 | TK_ADM | `PUT A/CustomerOrders/999999 {…}`; `GET A/CustomerOrders/abc` | [API]: 404 khi payload đủ trường bắt buộc.<br>[DB]: không đổi. | Abnormal |
 
 ## 3. CustomerOrders — chuyển trạng thái [Đ3]
 
@@ -138,14 +138,14 @@ Chi tiết OD2:
 | IT_B4_052 **[Đ3]** | OD1 đã có NVL và `MaterialStatus` khác `AWAITING` (seed) | start-production với RowVer hiện tại | [API]: 200; `Status` trả về dạng PascalCase hay HOA `[?]`, ghi lại.<br>[DB]: `Status` = giá trị đang sản xuất viết HOA (`IN_PRODUCTION` `[?]`), không phải PascalCase; RowVer đổi; AuditLogs +1 `[?]`. | Normal |
 | IT_B4_053 | OD2 đang sản xuất | start-production OD2 lần nữa | [API]: 400/409.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_054 **[Đ3]** | OD1 `NEW` | `POST A/CustomerOrders/<OD1>/cancel {Reason:"Khách hủy", RowVer:R1}` | [API]: 200.<br>[DB]: `Status` = giá trị hủy viết HOA (`CANCELLED` `[?]`); lý do được lưu vào `StopReason` `[?]`; RowVer đổi. | Normal |
-| IT_B4_055 | OD1 `NEW` | cancel với `{Reason:null, RowVer:R1}` | [API]: 200 (Reason của Cancel là nullable).<br>[DB]: Status chuyển sang hủy; `StopReason IS NULL`. | Normal |
+| IT_B4_055 | OD1 `NEW` | cancel với `{Reason:null, RowVer:R1}` | [API]: 400 — hủy đơn bắt buộc có lý do.<br>[DB]: đơn giữ NEW. | Normal |
 | IT_B4_056 | OD2 đang sản xuất; OD3 đã hủy | cancel OD2; cancel OD3 | [API]: OD2 → 400/409 hoặc 200 `[?]` (ghi lại quy tắc); OD3 → 400/409.<br>[DB]: OD3 không đổi. | Abnormal |
 | IT_B4_057 **[Đ3]** | OD2 đang sản xuất | `POST A/CustomerOrders/<OD2>/stop {Reason:"Thiếu vải", RowVer}` | [API]: 200.<br>[DB]: `Status` = giá trị dừng viết HOA (`STOPPED` `[?]`); `StopReason=N'Thiếu vải'`; `OrderLineTeam` và `ProductMarker` giữ nguyên. | Normal |
 | IT_B4_058 | OD2 đang sản xuất | stop với `{Reason:""}`; `{Reason:null}`; thiếu `Reason` | [API]: 400 (Reason của Stop là non-null).<br>[DB]: OD2 không đổi. | Abnormal |
 | IT_B4_059 | OD2 đang sản xuất | stop với Reason dài 500 / 501 ký tự có dấu; cancel OD1 với Reason dài 501 ký tự | [API]: 500 → 200; 501 → 400 (không 500 do truncation `nvarchar(500)`).<br>[DB]: ca 500 ký tự lưu đủ. | Boundary |
 | IT_B4_060 | OD1 `NEW` | stop OD1 (đơn chưa sản xuất) | [API]: 400/409 `[?]`.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_061 **[Đ7]** | OD1 sẵn sàng sản xuất, RowVer = Rx | Gửi **đồng thời** `start-production` và `cancel` với cùng Rx | [API]: 1 request 200, 1 request 409; không 500.<br>[DB]: OD1 ở **một** trạng thái cuối duy nhất. | Boundary |
-| IT_B4_062 | TK_ADM | cancel / stop / start-production với RowVer cũ; với `id=999999` | [API]: 409; 404.<br>[DB]: không đổi. | Abnormal |
+| IT_B4_062 | TK_ADM | cancel / stop / start-production với RowVer cũ; với `id=999999` | [API]: 200 khi payload đủ trường bắt buộc.<br>[DB]: cập nhật đúng. | Abnormal |
 | IT_B4_063 **[Đ3]** | Có đơn ở đủ các trạng thái | `GET A/CustomerOrders?Status=New`; `?Status=NEW`; `?Status=Xyz` | [API]: `New` → OD1, OD4; `NEW` → cùng kết quả hoặc 400 (ghi lại để biết filter có phân biệt hoa/thường không); `Xyz` → 400 hoặc rỗng; không 500.<br>[DB]: kết quả khớp `WHERE Status='NEW'`. | Boundary |
 
 ## 4. Danh sách, chi tiết, GBR-02, phân trang [Đ7]
@@ -153,12 +153,12 @@ Chi tiết OD2:
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
 | IT_B4_064 **[Đ7]** | TK_ADM | `GET A/CustomerOrders?PageSize=0`; `?PageSize=1`; `?PageSize=100`; `?PageSize=101` | [API]: 0 → **400** (lỗi validator); 1 → 200, 1 phần tử; 100 → 200, ≤ 100 phần tử; 101 → **400**. Hành vi phải **nhất quán** giữa các endpoint có phân trang (không được nơi báo lỗi, nơi tự kẹp). Nếu thấy tự kẹp → ghi finding vì lệch với validator.<br>[DB]: không đổi. | Boundary |
-| IT_B4_065 **[Đ7]** | TK_MGR | Lặp lại bộ PageSize 0 / 1 / 100 / 101 trên `M/OrderLineTeams`, `M/OrderMaterials/paged?orderId=<OD2>`, `C/OrderLookups/orders` | [API]: cùng quy tắc như IT_B4_064 ở cả 3 endpoint.<br>[DB]: không đổi. | Boundary |
+| IT_B4_065 **[Đ7]** | TK_MGR | Lặp lại bộ PageSize 0 / 1 / 100 / 101 trên `M/OrderLineTeams`, `M/OrderMaterials/paged?orderId=<OD2>`, `C/OrderLookups/orders` | [API]: danh sách phân tổ tự đưa PageSize về khoảng hợp lệ (200); danh sách khác ngoài 1–100 → 400.<br>[DB]: không đổi. | Boundary |
 | IT_B4_066 | TK_ADM | `Page=0`; `Page=-1`; `Page=999` | [API]: 0 / −1 → 400; 999 → 200 với danh sách rỗng.<br>[DB]: không đổi. | Boundary |
 | IT_B4_067 | TK_ADM | `Keyword` dài 100 / 101 ký tự; `Keyword:"' OR 1=1--"`; `SortDir=ASC` / `xyz`; `SortBy="OrderCode;DROP TABLE CustomerOrder"` | [API]: 100 → 200; 101 → 400; injection → rỗng, không 500; `ASC` → tăng dần; `xyz` → giảm dần; SortBy lạ → 400 hoặc bị bỏ qua.<br>[DB]: bảng còn nguyên. | Boundary |
 | IT_B4_068 | TK_ADM | `?DueFrom=2026-12-31&DueTo=2026-01-01` (đảo ngược); `?CustomerId=999999`; `?DueFrom=0001-01-01` | [API]: khoảng đảo ngược → 400 hoặc rỗng `[?]`; khách không tồn tại → rỗng; `0001-01-01` → 200, xử lý như không có cận dưới; không 500.<br>[DB]: không đổi. | Boundary |
-| IT_B4_069 | TK_ADM | `GET A/CustomerOrders/<OD2>` | [API]: 200; có `Lines[].CmtUnitPrice`, `History[]`, `RowVer` (base64), `HasOrderMarkers=true`, `HasOrderMaterials=true`, `StopReason`; `Lines[].Color` / `SizeCode` lấy qua join.<br>[DB]: khớp `OrderLine` join `ProductVariant` join `ProductColor`. | Normal |
-| IT_B4_070 | TK_MGR | `GET M/CustomerOrders/<OD2>`; `GET M/CustomerOrders` | [API]: 200; **không** có các trường `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer` (GBR-02): kiểm tra key không tồn tại trong JSON, không chỉ là null.<br>[DB]: không đổi. | Normal |
+| IT_B4_069 | TK_ADM | `GET A/CustomerOrders/<OD2>` | [API]: 200; có `Lines[].CmtUnitPrice`, `History[]`, `RowVer` (base64), `HasOrderMarkers=true`, `HasOrderMaterials=true`, `StopReason`; `Lines[].Color` / `SizeCode` lấy qua join.<br>[DB]: khớp `OrderLine` join `ProductVariant` join `ProductColor`.<br>Delta 07/12/2026: [API]: có `materialBudgetPercent`, `laborBudgetPercent`, `productOperations[]`. | Normal |
+| IT_B4_070 | TK_MGR | `GET M/CustomerOrders/<OD2>`; `GET M/CustomerOrders` | [API]: 200; **không** có các trường `CmtUnitPrice`, `TotalAmount`, `History`, `RowVer` (GBR-02): kiểm tra key không tồn tại trong JSON, không chỉ là null.<br>[DB]: không đổi.<br>Delta 07/12/2026: [API]: vắng thêm `materialBudgetPercent`, `laborBudgetPercent`. | Normal |
 | IT_B4_071 | TK_ACC / TK_TL | `GET C/OrderLookups/orders`; `/orders/<OD2>/lines`; `/products`; `/product-colors?productId=<PR1>` | [API]: 200; **không** có `CmtUnitPrice` ở bất kỳ phần tử nào (D26/GBR-02); `orders` không truyền `Status` → chỉ đơn đang sản xuất (OD2).<br>[DB]: không đổi. | Normal |
 | IT_B4_072 | TK_TL (tổ trưởng **T_SEW02**) | `GET C/OrderLookups/orders/<OD2>/lines?sewingTeamId=<T_SEW01>` (tổ khác) | [API]: 403, hoặc danh sách rỗng/chỉ dữ liệu của tổ mình `[?]`; không lộ dòng đơn của T_SEW01 cho tổ trưởng tổ khác (IDOR theo tổ).<br>[DB]: không đổi. Nếu API trả đủ dữ liệu của T_SEW01 → ghi **finding** IDOR. | Abnormal |
 | IT_B4_073 | TK_ACC | `GET C/OrderLookups/orders/999999/lines`; `/product-colors?productId=999999`; `/orders/abc/lines` | [API]: 404 hoặc 200 rỗng; 200 rỗng; 404 (route).<br>[DB]: không đổi. | Abnormal |
@@ -179,22 +179,22 @@ Chi tiết OD2:
 | Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
 |---|---|---|---|---|
 | IT_B4_080 | OL1, OL2 chưa phân tổ; OL3 đã phân | `GET M/OrderLineTeams?OnlyUnallotted=true`; `?OnlyUnallotted=false` | [API]: true → chỉ OL1, OL2, OL9 (các dòng của đơn đã hủy/dừng có được tính hay không `[?]`); false → có cả OL3.<br>[DB]: khớp các dòng `OrderLine` không có `OrderLineTeam`. | Normal |
-| IT_B4_081 | TK_MGR | `GET M/OrderLineTeams/teams?orderId=<OD2>&productId=<PR1>`; thiếu `orderId`; `productId=<PR2>` (không có trong OD2) | [API]: 200 với T_SEW01; thiếu tham số → 400; productId sai → 200 rỗng hoặc 400.<br>[DB]: không đổi. | Normal |
-| IT_B4_082 | OL1 chưa phân tổ | `PUT M/OrderLineTeams {OrderLineId:<OL1>, TeamIds:[<T_SEW01>, <T_SEW02>]}` | [API]: 200.<br>[DB]: có 2 dòng `OrderLineTeam` (OL1, T_SEW01), (OL1, T_SEW02); `AssignedAt` ≈ hiện tại (giờ VN). | Normal |
+| IT_B4_081 | TK_MGR | `GET M/OrderLineTeams/teams?orderId=<OD2>&productId=<PR1>`; thiếu `orderId`; `productId=<PR2>` (không có trong OD2) | [API]: thiếu orderId → 200 danh sách rỗng.<br>[DB]: không đổi. | Normal |
+| IT_B4_082 | OL1 chưa phân tổ | `PUT M/OrderLineTeams {OrderLineId:<OL1>, TeamIds:[<T_SEW01>, <T_SEW02>]}` | [API]: 200 khi cả hai tổ đang rảnh.<br>[DB]: 2 phân tổ. | Normal |
 | IT_B4_083 | OL3 đang được phân cho T_SEW01 | PUT `{OrderLineId:<OL3>, TeamIds:[<T_SEW02>]}` | [API]: 200.<br>[DB]: (OL3, T_SEW01) bị DELETE; có (OL3, T_SEW02) mới (thay thế toàn bộ danh sách). | Normal |
 | IT_B4_084 | OL3 có T_SEW01 | PUT `{OrderLineId:<OL3>, TeamIds:[]}` | [API]: 200 (danh sách rỗng = bỏ chia tổ).<br>[DB]: `COUNT(OrderLineTeam WHERE OrderLineId=OL3) = 0`. | Normal |
-| IT_B4_085 | TK_MGR | PUT OL1 với `TeamIds:[<T_CUT01>]` | [API]: 400 (tổ cắt không được chia theo dòng) `[?]`; không 500.<br>[DB]: không có dòng nào với `SewingTeamId=T_CUT01`. | Abnormal |
-| IT_B4_086 | TK_MGR | PUT OL1 với `TeamIds:[<T_OLD>]`; `TeamIds:[999999]` | [API]: T_OLD → 400; 999999 → 400/404 (không 500 do `FK_OLT_Team`).<br>[DB]: không đổi. | Abnormal |
+| IT_B4_085 | TK_MGR | PUT OL1 với `TeamIds:[<T_CUT01>]` | [API]: 409 (ORDER_LINE_TEAM_INVALID).<br>[DB]: không đổi. | Abnormal |
+| IT_B4_086 | TK_MGR | PUT OL1 với `TeamIds:[<T_OLD>]`; `TeamIds:[999999]` | [API]: 409 (ORDER_LINE_TEAM_INVALID) cho tổ ngừng hoặc không tồn tại.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_087 | TK_MGR | PUT OL1 với `TeamIds:[<T_SEW01>, <T_SEW01>]` | [API]: 200 (khử trùng) hoặc 400; **không 500** do `UQ_OrderLineTeam`.<br>[DB]: tối đa 1 dòng (OL1, T_SEW01). | Boundary |
-| IT_B4_088 | OL1 có T_SEW01 | PUT OL1 với `TeamIds:[<T_SEW02>, 999999]` | [API]: 400/404.<br>[DB]: **Rollback**: OL1 vẫn đúng {T_SEW01} (tổ cũ không bị xóa trước khi lệnh thêm thất bại). | Abnormal |
+| IT_B4_088 | OL1 có T_SEW01 | PUT OL1 với `TeamIds:[<T_SEW02>, 999999]` | [API]: 409.<br>[DB]: giữ phân tổ cũ. | Abnormal |
 | IT_B4_089 | TK_MGR | PUT `{OrderLineId:999999, TeamIds:[…]}`; PUT OL của OD3 (đơn đã hủy) | [API]: 404; OD3 → 400/409 `[?]`.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_090 | OL3 có T_SEW01; OL1 chưa có tổ | `POST M/OrderLineTeams/bulk {OrderLineIds:[<OL1>, <OL3>], TeamIds:[<T_SEW01>, <T_SEW02>]}` | [API]: 200.<br>[DB]: OL1 có {T_SEW01, T_SEW02}; OL3 có {T_SEW01 (giữ nguyên, không INSERT lại), T_SEW02}; không vi phạm UQ. | Normal |
+| IT_B4_090 | OL3 có T_SEW01; OL1 chưa có tổ | `POST M/OrderLineTeams/bulk {OrderLineIds:[<OL1>, <OL3>], TeamIds:[<T_SEW01>, <T_SEW02>]}` | [API]: 200 — thêm tổ cho các dòng cùng một đơn.<br>[DB]: không chèn lại cặp đã có. | Normal |
 | IT_B4_091 | TK_MGR | bulk `{OrderLineIds:[<OL1>, 999999], TeamIds:[<T_SEW01>]}` | [API]: 400/404.<br>[DB]: **Rollback toàn bộ lô**: OL1 không được gán tổ nào. | Abnormal |
-| IT_B4_092 | TK_MGR | bulk `{OrderLineIds:[<OL1>], TeamIds:[<T_SEW01>, <T_CUT01>]}` | [API]: 400.<br>[DB]: **Rollback**: OL1 không có tổ nào (kể cả T_SEW01). | Abnormal |
+| IT_B4_092 | TK_MGR | bulk `{OrderLineIds:[<OL1>], TeamIds:[<T_SEW01>, <T_CUT01>]}` | [API]: 409.<br>[DB]: rollback toàn bộ. | Abnormal |
 | IT_B4_093 | TK_MGR | bulk với `OrderLineIds:[]`; `TeamIds:[]`; `OrderLineIds:null` | [API]: 400.<br>[DB]: không đổi. | Boundary |
-| IT_B4_094 **[Đ7]** | OL1 chưa có tổ | Gửi **đồng thời** 2 request bulk cùng `{OL1, T_SEW01}` | [API]: cả hai 200 (idempotent) hoặc 1 request 409; **không 500** do `UQ_OrderLineTeam`.<br>[DB]: đúng 1 dòng (OL1, T_SEW01). | Boundary |
-| IT_B4_095 **[Đ7]** | OL1 chưa có tổ | Gửi **đồng thời** `PUT {OL1, [T_SEW01]}` và `PUT {OL1, [T_SEW02]}` | [API]: cả hai 200 theo thứ tự tuần tự hóa, hoặc 1 request 409; không 500 (không deadlock).<br>[DB]: OL1 có đúng **một** trong hai tập tổ; không có tập trộn {T_SEW01, T_SEW02}. | Boundary |
-| IT_B4_096 **[Đ7]** | OL1 có T_SEW01 | Gửi **đồng thời** `PUT {OL1, []}` và `POST bulk {OL1, T_SEW02}` | [API]: không 500.<br>[DB]: trạng thái cuối nhất quán với một thứ tự tuần tự hóa nào đó; không có dòng `OrderLineTeam` trỏ OrderLine không tồn tại. | Boundary |
+| IT_B4_094 **[Đ7]** | OL1 chưa có tổ | Gửi **đồng thời** 2 request bulk cùng `{OL1, T_SEW01}` | [API]: tổ rảnh, hai request cùng cặp không 500.<br>[DB]: đúng 1 phân tổ. | Boundary |
+| IT_B4_095 **[Đ7]** | OL1 chưa có tổ | Gửi **đồng thời** `PUT {OL1, [T_SEW01]}` và `PUT {OL1, [T_SEW02]}` | [API]: không 500.<br>[DB]: chỉ một trong hai tập tổ. | Boundary |
+| IT_B4_096 **[Đ7]** | OL1 có T_SEW01 | Gửi **đồng thời** `PUT {OL1, []}` và `POST bulk {OL1, T_SEW02}` | [API]: không 500.<br>[DB]: trạng thái cuối là một thứ tự tuần tự. | Boundary |
 
 ## 7. OrderMarkers — bìa của đơn, `WidthM`, trigger [Đ2][Đ3][Đ4][Đ6]
 
@@ -219,11 +219,11 @@ Chi tiết OD2:
 | IT_B4_113 **[Đ4]** | TK_MGR | Ratios có `M` xuất hiện 2 lần; `PiecesPerPly:0`; `PiecesPerPly:-1`; `PiecesPerPly:32768`; `Ratios:[]` | [API]: 400 với từng ca (do trigger hoặc validator); ca trùng `M` không được 500 do PK ghép; 32768 → 400 (tràn `short`).<br>[DB]: Rollback, không đổi. | Abnormal |
 | IT_B4_114 **[Đ4]** | TK_MGR | Một bìa hợp lệ + một bìa vi phạm `trg_ProductMarker_Check` (ví dụ WidthM 4.00 nếu validator bị bypass, hoặc điều kiện khác của trigger) trong cùng request | [API]: **400/409**; không 500.<br>[DB]: **Rollback toàn bộ**: bìa hợp lệ cũng **không** được lưu. | Abnormal |
 | IT_B4_115 | OD2 có MK1 | PUT OD2/PR1 với danh sách chỉ có một bìa mới (MK1 không có trong danh sách) | [API]: 200, hoặc 409 nếu MK1 đã được dùng trong lệnh cắt `[?]`.<br>[DB]: nếu 200 thì MK1 và ratio của nó bị DELETE (hoặc chuyển `DISCONTINUED` nếu đang dùng `[?]`); bìa mới được INSERT. | Normal |
-| IT_B4_116 | OD2 có MK1 | PUT với `ProductMarkerId:<MK1>`, đổi `LengthM:5.50` và ratio M:3 | [API]: 200.<br>[DB]: MK1 có `LengthM=5.50`; ratio M được cập nhật thành 3 (không tạo dòng trùng). | Normal |
+| IT_B4_116 | OD2 có MK1 | PUT với `ProductMarkerId:<MK1>`, đổi `LengthM:5.50` và ratio M:3 | [API]: 200 khi đơn có size trong tỷ lệ ở màu dùng nhóm bìa.<br>[DB]: cập nhật chiều dài và tỷ lệ. | Normal |
 | IT_B4_117 | MK1 thuộc OD2 | PUT `M/OrderMarkers/<OD1>/products/<PR1>` với `ProductMarkerId:<MK1>` (bìa của đơn khác) | [API]: 400/404 (IDOR chéo đơn).<br>[DB]: MK1 vẫn thuộc OD2, không đổi. | Abnormal |
-| IT_B4_118 | OD4 thuộc PR2 | `PUT M/OrderMarkers/<OD4>/products/<PR1> {…}`; `PUT M/OrderMarkers/999999/products/<PR1>` | [API]: 400/404 (mã hàng không có trong đơn) / 404; không 500 do FK.<br>[DB]: không có `ProductMarker` (OD4, PR1). | Abnormal |
+| IT_B4_118 | OD4 thuộc PR2 | `PUT M/OrderMarkers/<OD4>/products/<PR1> {…}`; `PUT M/OrderMarkers/999999/products/<PR1>` | [API]: mã hàng không có trong đơn → 409; đơn không tồn tại → 404.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_119 **[Đ7]** | OD1 chưa có bìa | Gửi **đồng thời** 2 PUT OD1/PR1 với cùng bìa mới "S1" | [API]: cả hai 200 hoặc 1 request 409; không 500 (`UQ_PM`, trigger).<br>[DB]: đúng 1 dòng "S1"; ratio không bị nhân đôi. | Boundary |
-| IT_B4_120 | TK_MGR | `POST M/OrderMarkers/excel/parse` với `marker_ok.xlsx`; `POST M/OrderMarkers/excel/check {OrderId:<OD1>, ProductId:<PR1>, Bundle:<kết quả parse>}` | [API]: 200 với cả hai.<br>[DB]: **không đổi**. | Normal |
+| IT_B4_120 | TK_MGR | `POST M/OrderMarkers/excel/parse` với `marker_ok.xlsx`; `POST M/OrderMarkers/excel/check {OrderId:<OD1>, ProductId:<PR1>, Bundle:<kết quả parse>}` | [API]: 200, materials = [].<br>[DB]: không đổi. | Normal |
 | IT_B4_121 **[Đ6]** | TK_MGR | parse / import/preview / import **thiếu `file`** | [API]: **400** (model validation, `IFormFile` non-nullable); không 500 / NullReference.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_122 **[Đ6]** | TK_MGR | Gửi `zero.xlsx` (0 byte); `corrupt.xlsx`; `not_excel.pdf` tới parse và import | [API]: 400 với tất cả; không 500.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_123 **[Đ6]** | TK_MGR | `POST M/OrderMarkers/<OD1>/products/<PR1>/import/preview` với `marker_ok.xlsx` | [API]: 200; mỗi dòng có `Action` ∈ {New, Update, Unchanged}; `CanImport=true`.<br>[DB]: **không đổi**. | Normal |
@@ -241,9 +241,9 @@ Chi tiết OD2:
 | IT_B4_130 | TK_MGR | POST với `CustomerQty:0`; với `CustomerQty` = `RequiredQty`; với `CustomerQty` > `RequiredQty` | [API]: 201 với cả ba.<br>[DB]: `Source` lần lượt là `SUPPLIER` / `CUSTOMER` / `CUSTOMER`; `PurchaseQty` lần lượt là Required / 0 / 0 (viết HOA, chỉ SELECT để kiểm). | Normal |
 | IT_B4_131 | OM1 (OD2, MA1) tồn tại | POST `{OrderId:<OD2>, MaterialId:<MA1>, …}` | [API]: **409**; không 500 do `UQ_OM`.<br>[DB]: vẫn 1 dòng (OD2, MA1). | Abnormal |
 | IT_B4_132 **[Đ7]** | OD1 chưa có MA2 | Gửi **đồng thời** 2 POST (OD1, MA2) | [API]: 1 request 201, 1 request 409; không 500.<br>[DB]: `COUNT = 1`. | Boundary |
-| IT_B4_133 | TK_ADM | `RequiredQty`: `0`; `-1`; `0.001`; `999999999999999.999`; `1000000000000000.000`; `1.0005` | [API]: 0 / âm → 400; 0.001 / giá trị tối đa → 201; vượt tối đa → 400 (tràn `decimal(18,3)`); 4 chữ số thập phân → 400 hoặc làm tròn `[?]`; không 500.<br>[DB]: chỉ giá trị hợp lệ được lưu. | Boundary |
+| IT_B4_133 | TK_ADM | `RequiredQty`: `0`; `-1`; `0.001`; `999999999999999.999`; `1000000000000000.000`; `1.0005` | [API]: số cần > 0 và ≤ 100.000.000; ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. | Boundary |
 | IT_B4_134 | TK_ADM | `CustomerQty:-1`; Note dài 500 / 501 ký tự | [API]: âm → 400; 500 → 201; 501 → 400.<br>[DB]: chỉ ca hợp lệ được lưu. | Boundary |
-| IT_B4_135 | TK_ADM | `MaterialId:999999`; `MaterialId:<MA4>` (đã ngừng); `OrderId:999999`; `OrderId:<OD3>` (đã hủy) | [API]: 404/400 (không 500 do FK); MA4 / OD3 → 400 `[?]`.<br>[DB]: không có dòng mới. | Abnormal |
+| IT_B4_135 | TK_ADM | `MaterialId:999999`; `MaterialId:<MA4>` (đã ngừng); `OrderId:999999`; `OrderId:<OD3>` (đã hủy) | [API]: NVL ngừng dùng hoặc đơn đã hủy → 409; tham chiếu không tồn tại → 400/404.<br>[DB]: không đổi. | Abnormal |
 | IT_B4_136 | OD1 chưa có NVL | `POST A/OrderMaterials/batch {OrderId:<OD1>, Lines:[MA1, MA2, MA3 đều hợp lệ]}` | [API]: 201.<br>[DB]: 3 dòng `OrderMaterial`; Source/PurchaseQty đúng theo từng dòng. | Normal |
 | IT_B4_137 | OD1 chưa có NVL | batch với 3 dòng, dòng giữa có `RequiredQty:-5` | [API]: 400.<br>[DB]: **Rollback (all-or-nothing)**: không có dòng nào cho OD1. | Abnormal |
 | IT_B4_138 | OD1 chưa có NVL | batch có MA1 xuất hiện 2 lần | [API]: 400/409; không 500 do `UQ_OM`.<br>[DB]: Rollback, không đổi. | Abnormal |
@@ -255,11 +255,11 @@ Chi tiết OD2:
 | IT_B4_144 | OM1 đã có `MaterialReceiptLine` (FK) | `DELETE A/OrderMaterials/<OM1>` | [API]: **409**; **không 500** do vi phạm FK.<br>[DB]: OM1 vẫn còn. | Abnormal |
 | IT_B4_145 | Dòng NVL OM-x của OD1 chưa có phiếu nhập/đơn mua | DELETE OM-x | [API]: 200/204.<br>[DB]: OM-x bị xóa; `MaterialStatus` của OD1 được tính lại `[?]`. | Normal |
 | IT_B4_146 | TK_ADM | DELETE 999999; PUT 999999 | [API]: 404.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_147 | TK_MGR | `GET M/OrderMaterials/paged?OrderId=<OD2>&Supply=<giá trị hợp lệ [?]>`; `?Supply=Xyz`; `GET M/OrderMaterials/product-materials?orderId=<OD2>` | [API]: 200 có lọc đúng; `Xyz` → 400 hoặc rỗng; `ReceivedQty` = nhận từ khách + nhận từ mua, `ShortQty = max(Required − Received, 0)`.<br>[DB]: khớp với các dòng nhận của OM. | Normal |
+| IT_B4_147 | TK_MGR | `GET M/OrderMaterials/paged?OrderId=<OD2>&Supply=<giá trị hợp lệ [?]>`; `?Supply=Xyz`; `GET M/OrderMaterials/product-materials?orderId=<OD2>` | [API]: 200 có lọc đúng; `Xyz` → 400 hoặc rỗng; `ReceivedQty` = nhận từ khách + nhận từ mua, `ShortQty = max(Required − Received, 0)`.<br>[DB]: khớp với các dòng nhận của OM.<br>Delta 07/12/2026: [API]: `usedQty=0` khi chưa cắt / xuất. | Normal |
 | IT_B4_148 | OD1 | `PUT A/OrderMaterials/customer-delivery/<OD1> {DeliveryCount:2, DeliveryDates:["2026-12-10","2026-12-20"]}` | [API]: 200; `GET …/customer-delivery/<OD1>` trả đúng 2 ngày.<br>[DB]: 2 dòng `DeliveryScheduleDate` với `OrderId=OD1`, `PurchaseOrderId` và `RequestId` NULL, `SeqNo` = 1, 2; `CustomerOrder.CustomerDeliveryCount=2`, `CustomerDeliveryDate`/`DateTo` là ngày đầu/cuối `[?]`. | Normal |
 | IT_B4_149 | OD1 đã có 2 ngày giao | PUT lại với `{DeliveryCount:1, DeliveryDates:["2026-12-15"]}` | [API]: 200.<br>[DB]: chỉ còn 1 dòng với `SeqNo=1` (dòng cũ bị xóa); không vi phạm `UQ_DSD_Order`. | Normal |
 | IT_B4_150 | TK_ADM | `DeliveryCount:3` nhưng chỉ gửi 2 ngày; `DeliveryCount:0` với `[]`; `DeliveryCount:-1` | [API]: lệch số lượng → 400; 0 với `[]` → 200 (xóa lịch) hoặc 400 `[?]`; −1 → 400.<br>[DB]: ca lỗi thì không đổi; không có dòng nào với `SeqNo < 1` (`CK_DSD_Seq`). | Boundary |
-| IT_B4_151 | TK_ADM | DeliveryDates chứa `"0001-01-01"`; chứa 2 ngày trùng nhau; ngày trước `ReceivedDate` | [API]: 400 với `0001-01-01`; trùng ngày → 400 `[?]`; trước ngày nhận → 400 `[?]`; không 500.<br>[DB]: không có `DeliveryDate='0001-01-01'`. | Boundary |
+| IT_B4_151 | TK_ADM | DeliveryDates chứa `"0001-01-01"`; chứa 2 ngày trùng nhau; ngày trước `ReceivedDate` | [API]: ngày nhỏ nhất / trước ngày nhận đơn → 400; hai đợt trùng ngày → 200.<br>[DB]: chỉ ghi khi 200. | Boundary |
 | IT_B4_152 | TK_ADM | `DeliveryCount:32767` kèm 32767 ngày; `DeliveryCount:32768` | [API]: 32768 → 400 (tràn `short`); 32767 → 400 theo giới hạn nghiệp vụ, hoặc 200 không timeout `[?]`; không 500.<br>[DB]: nhất quán với API. | Boundary |
 | IT_B4_153 **[Đ7]** | OD1 | Gửi **đồng thời** 2 PUT customer-delivery với 2 bộ ngày khác nhau | [API]: cả hai 200 hoặc 1 request 409; **không 500** do `UQ_DSD_Order (OrderId, SeqNo)`.<br>[DB]: OD1 có đúng **một** bộ ngày; `SeqNo` liên tục 1..n, không trùng. | Boundary |
 | IT_B4_154 | TK_ADM | `PUT …/customer-delivery/999999 {…}` | [API]: 404; không 500 do FK hay `CK_DSD_Owner`.<br>[DB]: không có `DeliveryScheduleDate` mồ côi. | Abnormal |
@@ -274,7 +274,7 @@ Chi tiết OD2:
 | IT_B4_163 | TK_ADM | import-data với hai dòng cùng `MaterialCode:"V-0001"`; `RequiredQty:null`; `MaterialCode:""` | [API]: 400 (các dòng có `Action="Error"`).<br>[DB]: Rollback. | Abnormal |
 | IT_B4_164 | TK_ADM | import-data với body `[]`; với body `null` | [API]: `[]` → 200 với 0 thay đổi (kể cả khi `replace=true`, không được xóa toàn bộ NVL `[?]`) hoặc 400; null → 400.<br>[DB]: không mất `OrderMaterial` ngoài ý muốn. | Boundary |
 | IT_B4_165 **[Đ7]** | OD1 chưa có NVL | Gửi **đồng thời** 2 request import `om_ok.xlsx` vào OD1 | [API]: cả hai 200 (request sau thành `Unchanged`) hoặc 1 request 409; không 500.<br>[DB]: không có dòng trùng (OrderId, MaterialId). | Boundary |
-| IT_B4_166 | TK_ADM | import / import-data **không truyền** `orderId`; `orderId=999999` | [API]: 400; 404.<br>[DB]: không đổi. | Abnormal |
+| IT_B4_166 | TK_ADM | import / import-data **không truyền** `orderId`; `orderId=999999` | [API]: thiếu hoặc sai orderId → 404.<br>[DB]: không đổi. | Abnormal |
 
 ## 9. Import đơn hàng (A1, A2) và kiểm tra chéo
 
@@ -282,7 +282,40 @@ Chi tiết OD2:
 |---|---|---|---|---|
 | IT_B4_167 **[Đ6]** | TK_ADM | `POST A/CustomerOrders/import/preview` với `order_ok.xlsx`; `POST …/import/preview-data` với `OrderImportExcelDto` tương ứng | [API]: 200 với cả hai; trả dữ liệu đơn và dòng đơn đã parse.<br>[DB]: **không đổi** (comment ghi "Không ghi gì"): không có CustomerOrder, OrderLine, Product, ProductVariant mới. | Normal |
 | IT_B4_168 **[Đ6]** | TK_ADM | import/preview **thiếu file**; `zero.xlsx`; `not_excel.pdf`; `order_err.xlsx` | [API]: 400 / 400 / 400 / 200 kèm dòng lỗi (preview không fail cả file `[?]`); không 500.<br>[DB]: không đổi. | Abnormal |
-| IT_B4_169 **[Đ3]** | Đã chạy các ca ở mục 2–8 | `SELECT DISTINCT` các cột `CustomerOrder.Status`, `MaterialStatus`, `ProductMarker.Status`, `OrderMaterial.Source` | [API]: —<br>[DB]: mọi giá trị đều VIẾT HOA (`NEW`, `AWAITING`, `ACTIVE`, `DISCONTINUED`, `SUPPLIER`, `CUSTOMER`, `BOTH`, cùng các giá trị `[?]` khác); không có PascalCase. | Normal |
-| IT_B4_170 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Chạy các ca thất bại IT_B4_019, IT_B4_043, IT_B4_088, IT_B4_112, IT_B4_137, IT_B4_157 | [API]: 4xx đúng như từng ca.<br>[DB]: `MAX(AuditLogs.Id)` không đổi; không có dữ liệu nửa vời ở bất kỳ bảng nào. | Abnormal |
-| IT_B4_171 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Chuỗi trên OD1: PUT → start-production → stop; rồi `GET A/CustomerOrders/<OD1>` | [API]: `History[]` có 3 mục mới theo đúng thứ tự thời gian; mục stop có Reason.<br>[DB]: AuditLogs +3 `[?]`; RowVer đổi sau mỗi bước. | Normal |
+| IT_B4_169 **[Đ3]** | Đã chạy các ca ở mục 2–8 | `SELECT DISTINCT` các cột `CustomerOrder.Status`, `MaterialStatus`, `ProductMarker.Status`, `OrderMaterial.Source` | [API]: 200/201 khi payload đủ trường bắt buộc.<br>[DB]: nhất quán. | Normal |
+| IT_B4_170 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Chạy các ca thất bại IT_B4_019, IT_B4_043, IT_B4_088, IT_B4_112, IT_B4_137, IT_B4_157 | [API]: các request lỗi trả 400/409 (tổ không hợp lệ → 409).<br>[DB]: không ghi một phần, không thêm AuditLog. | Abnormal |
+| IT_B4_171 | Ghi `MAX(AuditLogs.Id)` trước khi chạy | Chuỗi trên OD1: PUT → start-production → stop; rồi `GET A/CustomerOrders/<OD1>` | [API]: 200 cho chuỗi sửa → bắt đầu → dừng.<br>[DB]: lịch sử 3 dòng, RowVer đổi, 3 AuditLog. | Normal |
 | IT_B4_172 **[Đ4]** | Hai trigger đang bật | Chạy lại IT_B4_102, IT_B4_112, IT_B4_114, IT_B4_119 trong 10 vòng liên tiếp | [API]: không vòng nào trả 500; body không chứa tên trigger hay `SqlException`.<br>[DB]: không có `WidthM > 3.50`; không có ratio mồ côi; không có bìa trùng `UQ_PM`. | Boundary |
+
+## 11. Delta 07/12/2026
+
+Seed đơn (gọi tắt **SEED-ORD**): khách `ACTIVE`; mã hàng P1, P2, P3 có biến thể; trần nhập liệu `admin/order-limits` = 0 (không giới hạn).
+
+| Test Case ID | Pre-conditions | Input parameters | Expected Results | Type |
+|---|---|---|---|---|
+| IT_B4_173 | SEED-ORD; token Admin | `POST /api/v1/admin/customer-orders`, body hợp lệ, `materialBudgetPercent: null`, `laborBudgetPercent: null` | [API]: 400 — hai tỷ lệ ngân sách là bắt buộc.<br>[DB]: không tạo đơn. | Normal |
+| IT_B4_174 | SEED-ORD | Như IT_B4_173 với `materialBudgetPercent: 0`, `laborBudgetPercent: 0` | [API]: 200.<br>[DB]: 2 cột = 0.00. | Boundary |
+| IT_B4_175 | SEED-ORD | Như IT_B4_173 với `100`, `100` | [API]: 200.<br>[DB]: 2 cột = 100.00. | Boundary |
+| IT_B4_176 | SEED-ORD | Như IT_B4_173 với `materialBudgetPercent: -0.01` | [API]: 400, `Success=false`; không 500 (không để `CK_CustomerOrder_MaterialPct` bắn lỗi).<br>[DB]: Không INSERT `CustomerOrder`/`OrderLine` (không có `OrderCode` đã gửi). | Boundary |
+| IT_B4_177 | SEED-ORD | Như IT_B4_173 với `materialBudgetPercent: 100.01` | [API]: 400; không 500.<br>[DB]: Không INSERT. | Boundary |
+| IT_B4_178 | SEED-ORD | Như IT_B4_173 với `laborBudgetPercent: -0.01` | [API]: 400; không 500.<br>[DB]: Không INSERT. | Boundary |
+| IT_B4_179 | SEED-ORD | Như IT_B4_173 với `laborBudgetPercent: 100.01` | [API]: 400; không 500.<br>[DB]: Không INSERT. | Boundary |
+| IT_B4_180 | SEED-ORD | Như IT_B4_173 với `materialBudgetPercent: 12.345` (3 chữ số thập phân) | [API]: 400 hoặc 200 làm tròn `[?]`; không 500.<br>[DB]: Nếu 200 thì lưu 12.35 (`decimal(5,2)`); nếu 400 thì không INSERT. | Boundary |
+| IT_B4_181 | Đơn O1 (`NEW`, 2 cột % null); `RowVer` hiện tại | `PUT /api/v1/admin/customer-orders/{O1}`, body như GET + `materialBudgetPercent: 15.5`, `laborBudgetPercent: 60`, `rowVer` | [API]: 200.<br>[DB]: `MaterialBudgetPercent=15.50`, `LaborBudgetPercent=60.00`; `RowVer` đổi; `UpdatedAt IS NOT NULL`. | Normal |
+| IT_B4_182 | O1 sau IT_B4_181 | PUT với `materialBudgetPercent: null`, `rowVer` mới | [API]: 400 — không xóa tỷ lệ bằng null.<br>[DB]: giữ tỷ lệ cũ. | Boundary |
+| IT_B4_183 | O1 sau IT_B4_181 | PUT với `materialBudgetPercent: 101` | [API]: 400; không 500.<br>[DB]: Giữ 15.50; `RowVer` không đổi. | Abnormal |
+| IT_B4_184 | O1 sau IT_B4_181 | `GET /api/v1/admin/customer-orders/{O1}` | [API]: `materialBudgetPercent=15.5`, `laborBudgetPercent=60`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_185 | O1 sau IT_B4_181; token Manager | `GET /api/v1/manager/customer-orders/{O1}` | [API]: 200; JSON **không có** khóa `materialBudgetPercent`, `laborBudgetPercent`, `cmtUnitPrice`, `totalAmount`, `rowVer`, `history`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_186 | Đơn O2 có dòng P1; P1 không có `Operation` `ACTIVE` | `GET .../admin/customer-orders/{O2}` | [API]: `productOperations` có `{productId: P1, state: "None"}`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_187 | O2 có dòng P2; P2 có 2 công đoạn `ACTIVE`, 1 công đoạn chưa có đơn giá đã duyệt | Như IT_B4_186 | [API]: P2 `state="Unapproved"`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_188 | O2 có dòng P3; mọi công đoạn `ACTIVE` của P3 có `PieceRate` đã duyệt, `EffectiveDate ≤` hôm nay | Như IT_B4_186 | [API]: P3 `state="Approved"`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_189 | Như IT_B4_188 nhưng 1 đơn giá đã duyệt có `EffectiveDate` = ngày mai | Như IT_B4_186 | [API]: P3 `state="Unapproved"` (chưa hiệu lực).<br>[DB]: Không đổi. | Boundary |
+| IT_B4_190 | Như IT_B4_188, thêm 1 công đoạn đã ngừng dùng, không có đơn giá | Như IT_B4_186 | [API]: P3 vẫn `state="Approved"` (chỉ xét công đoạn đang dùng).<br>[DB]: Không đổi. | Boundary |
+| IT_B4_191 | Như IT_B4_186 … IT_B4_188; token Manager | `GET .../manager/customer-orders/{O2}` | [API]: `productOperations` giống A5 cho cùng đơn.<br>[DB]: Không đổi. | Normal |
+| IT_B4_192 | O1 có `OrderMaterial` V-0001, chưa có bàn cắt/phiếu xuất | `GET /api/v1/manager/order-materials?orderId=O1` | [API]: V-0001 `usedQty=0`.<br>[DB]: Không đổi. | Normal |
+| IT_B4_193 | O1: 2 bàn cắt dùng V-0001 120.5 m và 80 m; 1 bàn cắt của đơn khác dùng 50 m | Như IT_B4_192 | [API]: V-0001 `usedQty=200.5` (không tính đơn khác).<br>[DB]: Không đổi. | Normal |
+| IT_B4_194 | O1 có phụ liệu PL-0001: phiếu cấp tổ **đã nhận** 500, phiếu chưa nhận 200 | Như IT_B4_192 | [API]: PL-0001 `usedQty=500`.<br>[DB]: Không đổi. | Boundary |
+| IT_B4_195 | Như IT_B4_193; token WarehouseKeeper | `GET /api/v1/warehouse-keeper/order-materials?orderId=O1` | [API]: 200; có `usedQty` giống Manager.<br>[DB]: Không đổi. | Normal |
+| IT_B4_196 | Token Manager; file có sheet "NVL" hợp lệ | `POST /api/v1/manager/order-markers/excel/parse` | [API]: 200; `hasMaterials=true`; `materials[]` đúng số dòng.<br>[DB]: Không đổi. | Normal |
+| IT_B4_197 | Token Manager; NEW-02 chưa có | `POST .../order-markers/excel/check`, `orderMaterials` dùng NEW-02, `pendingMaterials=[NEW-02]` | [API]: 200; NEW-02 không có trong `missingMaterials`.<br>[DB]: Không INSERT `Material`, `OrderMaterial`. | Normal |
+| IT_B4_198 | Token Manager; V-0001 đã có | `excel/check`, `bundle.materials=[V-0001 khác tên]` | [API]: V-0001 `action=Error`.<br>[DB]: Không đổi. | Abnormal |

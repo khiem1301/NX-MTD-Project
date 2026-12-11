@@ -49,10 +49,11 @@ public sealed class B2SupplierTests(ITestOutputHelper output) : B2TestBase(outpu
             SupplierBody("NCC trùng SĐT", "0902000001"),
             SupplierBody("NCC trùng mail", email: "su1@tc.vn"),
         };
-        foreach (var body in bodies)
+        // Chốt Spec: trùng tên → 409; trùng SĐT / email → 400.
+        foreach (var (body, expected) in bodies.Zip(new[] { 409, 400, 400 }))
         {
             var r = await PostAsync(Url, token, body);
-            r.Code.Should().Be(409, r.ToString());
+            r.Code.Should().Be(expected, r.ToString());
             AssertNoSqlLeak(r);
         }
 
@@ -64,11 +65,15 @@ public sealed class B2SupplierTests(ITestOutputHelper output) : B2TestBase(outpu
     {
         var token = await TkAdm();
         await using var db = NewDb();
-        var nullPhones = await db.Suppliers.AsNoTracking().CountAsync(s => s.Phone == null);
-        ShouldBeCreated(await PostAsync(Url, token, SupplierBody("NCC-N1", null, null)));
-        ShouldBeCreated(await PostAsync(Url, token, SupplierBody("NCC-N2", null, null)));
-        (await db.Suppliers.AsNoTracking().CountAsync(s => s.Phone == null)).Should().Be(nullPhones + 2);
-        (await db.Suppliers.AsNoTracking().CountAsync(s => s.Email == null)).Should().BeGreaterThanOrEqualTo(2);
+        var total = await db.Suppliers.AsNoTracking().CountAsync();
+        // Chốt Spec: số điện thoại và email là bắt buộc.
+        foreach (var name in new[] { "NCC-N1", "NCC-N2" })
+        {
+            var r = await PostAsync(Url, token, SupplierBody(name, null, null));
+            r.Code.Should().Be(400, r.ToString());
+        }
+
+        (await db.Suppliers.AsNoTracking().CountAsync()).Should().Be(total);
     }
 
     [Fact]
@@ -79,8 +84,8 @@ public sealed class B2SupplierTests(ITestOutputHelper output) : B2TestBase(outpu
         var second = await PostAsync(Url, token, SupplierBody("NCC-E2", "", ""));
         AssertNoSqlLeak(first);
         AssertNoSqlLeak(second);
-        first.Code.Should().BeOneOf(new[] { 200, 201 }, first.ToString());
-        second.Code.Should().BeOneOf(new[] { 200, 201, 409 }, second.ToString());
+        first.Code.Should().Be(400, first.ToString());
+        second.Code.Should().Be(400, second.ToString());
         await using var db = NewDb();
         (await db.Suppliers.AsNoTracking().AnyAsync(s => s.Phone == "" || s.Email == "")).Should().BeFalse("không tồn tại dòng nào có Phone / Email = ''");
     }
@@ -243,7 +248,7 @@ public sealed class B2SupplierTests(ITestOutputHelper output) : B2TestBase(outpu
 
         var before = await SnapshotB2Async();
         var active = await PostAsync(Url + $"/{B.Su2.SupplierId}/reactivate", token);
-        active.Code.Should().BeOneOf(new[] { 400, 409 }, active.ToString());
+        active.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + active);
         await AssertB2UnchangedAsync(before);
     }
 
@@ -253,7 +258,7 @@ public sealed class B2SupplierTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var r = await PostAsync(Url + $"/{B.Su3.SupplierId}/discontinue", token, new { Reason = "Lại ngừng" });
-        r.Code.Should().BeOneOf(new[] { 400, 409 }, r.ToString());
+        r.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + r);
         await AssertB2UnchangedAsync(before);
     }
 

@@ -36,6 +36,14 @@ public sealed class B5PurchaseOrderQueryTests(ITestOutputHelper output) : B5Test
         lines.Single(l => B1Json.Str(l, "materialCode") == B.Ma3.MaterialCode).Let(l => B1Json.Str(l, "materialColor").Should().Be(""));
         Arr(trk.Data, "expectedDeliveryDates").Should().HaveCount(2);
         B1Json.Prop(trk.Data, "expectedDeliveryDate").Should().NotBeNull();
+        // Delta: trường mới của PurchaseOrderDto / PurchaseOrderFlowDto.
+        B1Json.Bool(po.Data, "canEdit").Should().BeFalse(po.Body);
+        B1Json.Prop(po.Data, "orderDate").Should().NotBeNull(po.Body);
+        B1Json.Prop(po.Data, "expectedDeliveryDates").Should().NotBeNull(po.Body);
+        B1Json.Prop(trk.Data, "actualAmountSetAt").Should().NotBeNull(trk.Body);
+        var permissions = B1Json.Prop(trk.Data, "permissions")!.Value;
+        B1Json.Bool(permissions, "canSetActualAmount").Should().BeFalse(trk.Body);
+        B1Json.Bool(permissions, "canEditOrder").Should().BeFalse(trk.Body);
         var dbLines = await PolsAsync(id);
         foreach (var l in Arr(trk.Data, "lines"))
             B1Json.Dec(l, "amount").Should().Be(dbLines.Single(x => x.PurchaseOrderLineId == B1Json.Int(l, "purchaseOrderLineId")).Amount);

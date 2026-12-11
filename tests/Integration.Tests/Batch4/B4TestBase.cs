@@ -49,7 +49,23 @@ public abstract class B4TestBase : B2TestBase
     protected Task<Api> Adm(HttpMethod m, string url, object? body = null) => Call("admin", m, url, body);
     protected Task<Api> Mgr(HttpMethod m, string url, object? body = null) => Call("manager", m, url, body);
 
-    protected Task<string> TkElec() => CraftJwtAsync(S0.Lck, "access", DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddHours(1));
+    /// <summary>S0.Lck là thợ điện bị khóa: mở khóa (rollback theo ca test) để token vai trò Electrician dùng được.</summary>
+    protected async Task<string> TkElec()
+    {
+        await using (var db = NewDb())
+        {
+            var account = await db.Accounts.SingleAsync(a => a.AccountId == S0.Lck.AccountId);
+            if (account.Status != "ACTIVE")
+            {
+                account.Status = "ACTIVE";
+                account.LockedAt = null;
+                account.LockReason = null;
+                await db.SaveChangesAsync();
+            }
+        }
+
+        return await CraftJwtAsync(S0.Lck, "access", DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddHours(1));
+    }
 
     protected static void Created(Api r) => r.Code.Should().BeOneOf(new[] { 200, 201 }, r.ToString());
 
@@ -232,6 +248,7 @@ public abstract class B4TestBase : B2TestBase
         ["OrderCode"] = code, ["CustomerId"] = customerId ?? B.Cu1.CustomerId, ["ReceivedDate"] = Today, ["DueDate"] = Today.AddDays(30),
         ["DeliveryAddress"] = "KCN Tân Tạo", ["Note"] = null,
         ["Lines"] = lines ?? [Ln(B.Pr1.ProductId, "Đen", "M", 100)],
+        ["MaterialBudgetPercent"] = 30m, ["LaborBudgetPercent"] = 40m,   // bắt buộc nhập
     };
 
     /// <summary>Body PUT đơn: giữ nguyên thông tin đơn trong DB, ghi đè Lines (và RowVer nếu truyền).</summary>
@@ -242,6 +259,7 @@ public abstract class B4TestBase : B2TestBase
         {
             ["OrderCode"] = cur.OrderCode, ["CustomerId"] = customerId ?? cur.CustomerId, ["ReceivedDate"] = cur.ReceivedDate, ["DueDate"] = cur.DueDate,
             ["DeliveryAddress"] = cur.DeliveryAddress, ["Note"] = cur.Note, ["Lines"] = lines, ["RowVer"] = rowVer ?? cur.RowVer,
+            ["MaterialBudgetPercent"] = cur.MaterialBudgetPercent ?? 30m, ["LaborBudgetPercent"] = cur.LaborBudgetPercent ?? 40m,
         };
     }
 

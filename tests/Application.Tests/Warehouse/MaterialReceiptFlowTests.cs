@@ -64,7 +64,7 @@ public class MaterialReceiptFlowTests
 
     private MaterialReceiptService Receipts() =>
         new(_uow, _stock, _codes, _requests, Supply(), _clock, _notifier, new DeliveryCountGuard(_uow), Shortages(),
-            NullLogger<MaterialReceiptService>.Instance);
+            NullLogger<MaterialReceiptService>.Instance, Substitute.For<IAppLock>());
 
     private ShortDeliveryService ShortDeliveries() =>
         new(_uow, _requests, Supply(), _notifier, _audit, new DeliveryCountGuard(_uow), Shortages(), _clock);
@@ -760,7 +760,8 @@ public class MaterialReceiptFlowTests
     {
         var validator = new ResolveShortDeliveryDtoValidator();
 
-        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 1, [Today])).IsValid.Should().BeTrue();
+        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, [new ReplenishInputDto(1, 5m)], null, 1, [Today])).IsValid.Should().BeTrue();
+        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 1, [Today])).IsValid.Should().BeFalse();   // giao bù phải có số lượng
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.NoReplenish, null, null)).IsValid.Should().BeFalse();   // DEV-ALL-226
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.NoReplenish, null, "Hết hàng")).IsValid.Should().BeTrue();
         validator.Validate(new ResolveShortDeliveryDto("MAYBE", null, null)).IsValid.Should().BeFalse();
@@ -774,7 +775,7 @@ public class MaterialReceiptFlowTests
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null)).IsValid.Should().BeFalse();
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 1, null)).IsValid.Should().BeFalse();
         validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 2, [Today])).IsValid.Should().BeFalse();
-        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, null, null, 2, [Today, Today.AddDays(5)]))
+        validator.Validate(new ResolveShortDeliveryDto(ShortageResolutions.Replenish, [new ReplenishInputDto(1, 5m)], null, 2, [Today, Today.AddDays(5)]))
             .IsValid.Should().BeTrue();
     }
 

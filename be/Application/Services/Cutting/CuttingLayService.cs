@@ -54,6 +54,7 @@ public sealed class CuttingLayService : ICuttingLayService
     {
         var saved = await _uow.InTransactionAsync(async () =>
         {
+            await _locks.AcquireAsync(WorkOrderLock.Of(dto.WorkOrderId), ct);
             var (error, wo) = await LoadWorkOrderAsync(dto.WorkOrderId, cuttingTeamId, ct);
             if (error is not null) return WarehouseFailures.From<(int, string?)>(error);
 
@@ -75,6 +76,7 @@ public sealed class CuttingLayService : ICuttingLayService
     {
         var saved = await _uow.InTransactionAsync(async () =>
         {
+            await _locks.AcquireAsync(WorkOrderLock.Of(dto.WorkOrderId), ct);
             var lay = await Lays.Include(l => l.CuttingLayLines).Include(l => l.CuttingLayFabrics)
                 .FirstOrDefaultAsync(l => l.CuttingLayId == layId, ct);
             if (lay is null) return WarehouseFailures.NotFound<(int, string?)>();
@@ -138,6 +140,8 @@ public sealed class CuttingLayService : ICuttingLayService
         }).ToList();
         var cap = await CheckCapAsync(wo, lay.CuttingLayId, lines, planned, ct);
         if (!cap.IsSuccess) return cap;
+        var handed = await CheckHandedAsync(wo, lay.CuttingLayId, lines, ct);
+        if (handed is not null) return handed;
 
         lay.WorkOrderId = wo.WorkOrderId;
         lay.WorkDate = dto.WorkDate;
@@ -240,6 +244,28 @@ public sealed class CuttingLayService : ICuttingLayService
         if (over.Count > 0)
             return Result.Failure(ErrorCodes.CuttingQtyExceedsPlan, $"{WarehouseMessages.LayQtyExceedsPlan} ({surplus}%): {string.Join("; ", over)}.");
         return Result.Success(warn ? WarehouseMessages.LayQtyOverPlanWarning : null);
+    }
+
+    /// <summary>Sửa bàn không được làm số đã cắt của dòng xuống dưới số đã bàn giao (phiếu chờ theo số giao, phiếu đã nhận theo số nhận).</summary>
+    private async Task<Result?> CheckHandedAsync(WorkOrder wo, int layId, IReadOnlyList<CuttingLayLine> lines, CancellationToken ct)
+    {
+        if (layId == 0) return null;   // bàn mới chỉ làm tăng số đã cắt
+        var handed = await _uow.Repository<CutHandoverLine>().Query()
+            .Where(l => l.CutHandover.WorkOrderId == wo.WorkOrderId
+                        && (l.CutHandover.Status == HandoverStatuses.Pending || l.CutHandover.Status == HandoverStatuses.Confirmed))
+            .Select(l => new { l.OrderLineId, l.ProductComponentMaterialId,
+                Qty = l.CutHandover.Status == HandoverStatuses.Confirmed ? l.ConfirmedQty ?? l.HandedQty : l.HandedQty })
+            .ToListAsync(ct);
+        if (handed.Count == 0) return null;
+        var others = await _uow.Repository<CuttingLayLine>().Query()
+            .Where(l => l.CuttingLay.WorkOrderId == wo.WorkOrderId && l.CuttingLayId != layId)
+            .Select(l => new { l.OrderLineId, l.ProductComponentMaterialId, l.ActualQty })
+            .ToListAsync(ct);
+        var below = handed.GroupBy(h => (h.OrderLineId, h.ProductComponentMaterialId)).Any(g =>
+            others.Where(o => (o.OrderLineId, o.ProductComponentMaterialId) == g.Key).Sum(o => o.ActualQty)
+            + lines.Where(o => (o.OrderLineId, o.ProductComponentMaterialId) == g.Key).Sum(o => o.ActualQty)
+            < g.Sum(h => h.Qty));
+        return below ? Result.Failure(ErrorCodes.CuttingHandoverExceedsCut, WarehouseMessages.LayQtyBelowHandedOver) : null;
     }
 
     private async Task<decimal> SurplusPercentAsync(CancellationToken ct)

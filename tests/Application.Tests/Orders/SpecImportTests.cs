@@ -285,7 +285,7 @@ public class SpecImportTests : ProductionTestBase
     public async Task Preview_OrderMarkers_IgnoresUnknownSizeAndFlagsWidthAndUnknownGroup()
     {
         using var stream = Book(wb => Table(wb, "Bìa", MarkerHeaders,
-            ["AO01", 1, "1A", 2.2, 1.5, "ACTIVE", 1, 2, 5],       // giống bìa đang có, cột XL bị bỏ
+            ["AO01", 1, "1A", 2.2, 1.5, "ACTIVE", 1, 2, null],    // giống bìa đang có (có số ở cột XL ngoài đơn là dòng lỗi)
             [null, 1, "1C", 2.0, 4.0, null, 1, 1, null],         // khổ > 3,5
             [null, 9, "9A", 2.0, 1.5, null, 1, 1, null],         // nhóm 9 chưa khai
             ["QUAN02", 1, "1D", 2.0, 1.5, null, 1, 1, null]));   // mã hàng khác: bỏ qua

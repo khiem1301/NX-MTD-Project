@@ -29,11 +29,16 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
 
     public MaterialReceiptService(IUnitOfWork uow, IStockService stock, IDocumentCodeGenerator codes,
         IRequestService requests, MaterialSupplyUpdater supply, IClock clock, INotificationService notifier,
-        DeliveryCountGuard deliveries, ShortageTracker shortages, ILogger<MaterialReceiptService> logger)
+        DeliveryCountGuard deliveries, ShortageTracker shortages, ILogger<MaterialReceiptService> logger, IAppLock locks)
     {
         _uow = uow; _stock = stock; _codes = codes; _requests = requests; _supply = supply; _clock = clock; _notifier = notifier;
-        _deliveries = deliveries; _shortages = shortages; _logger = logger;
+        _deliveries = deliveries; _shortages = shortages; _logger = logger; _locks = locks;
     }
+
+    private readonly IAppLock _locks;
+
+    /// <summary>Sửa, xác nhận, trả lại cùng một phiếu phải xếp hàng: thẻ kho luôn khớp dòng phiếu lúc xác nhận.</summary>
+    private Task LockReceiptAsync(int receiptId, CancellationToken ct) => _locks.AcquireAsync($"material-receipt:{receiptId}", ct);
 
     private const string ReceiptLink = "/warehouse/material-receipts";
 
@@ -219,6 +224,14 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
     public async Task<Result<MaterialReceiptDto>> UpdateAsync(int receiptId, SaveMaterialReceiptDto dto,
         CancellationToken ct)
     {
+        var updated = await _uow.InTransactionAsync(() => UpdateLockedAsync(receiptId, dto, ct));
+        return updated.IsSuccess ? await GetByIdAsync(receiptId, ct) : updated;
+    }
+
+    private async Task<Result<MaterialReceiptDto>> UpdateLockedAsync(int receiptId, SaveMaterialReceiptDto dto,
+        CancellationToken ct)
+    {
+        await LockReceiptAsync(receiptId, ct);
         var receipt = await Receipts.Include(r => r.MaterialReceiptLines)
             .FirstOrDefaultAsync(r => r.MaterialReceiptId == receiptId, ct);
         if (receipt is null) return WarehouseFailures.NotFound<MaterialReceiptDto>();
@@ -239,7 +252,7 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
         receipt.SubmittedAt = _clock.Now;
         await NotifyPendingAsync(receipt, ct);
         await _uow.SaveChangesAsync();
-        return await GetByIdAsync(receiptId, ct);
+        return Result<MaterialReceiptDto>.Success(null!);   // UpdateAsync đọc lại phiếu sau khi commit
     }
 
     /// <summary>Phiếu bổ sung theo đơn thiếu NVL đã chọn "giao bù": nhận bù ≤ số còn phải bù của từng dòng.</summary>
@@ -349,6 +362,7 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
                 return Result.Failure(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.ReceiptConfirmedByRequired,
                     ResultKind.Validation);
 
+            await LockReceiptAsync(receiptId, ct);
             var receipt = await Receipts.Include(r => r.MaterialReceiptLines).ThenInclude(l => l.OrderMaterial)
                 .FirstOrDefaultAsync(r => r.MaterialReceiptId == receiptId, ct);
             if (receipt is null) return WarehouseFailures.NotFound();
@@ -424,8 +438,12 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
         return $"{message} {WarehouseMessages.ShortDeliveryCreated}";   // MSG31
     }
 
-    public async Task<Result> ReturnAsync(int receiptId, ReasonDto dto, CancellationToken ct)
+    public Task<Result> ReturnAsync(int receiptId, ReasonDto dto, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => ReturnLockedAsync(receiptId, dto, ct));
+
+    private async Task<Result> ReturnLockedAsync(int receiptId, ReasonDto dto, CancellationToken ct)
     {
+        await LockReceiptAsync(receiptId, ct);
         var receipt = await Receipts.FirstOrDefaultAsync(r => r.MaterialReceiptId == receiptId, ct);
         if (receipt is null) return WarehouseFailures.NotFound();
         if (receipt.Status != ReceiptStatuses.Pending) return WarehouseFailures.InvalidStatus();

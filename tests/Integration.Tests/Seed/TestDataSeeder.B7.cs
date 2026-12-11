@@ -74,7 +74,6 @@ public sealed partial class TestDataSeeder
             new ProductMarkerRatio { ProductMarkerId = marker.ProductMarkerId, SizeCode = "L", PiecesPerPly = 1 });
 
         // --- Vải tổ cắt đang giữ trên đơn (phiếu cấp đã nhận) để bàn cắt không vượt vải còn lại ---
-        await AddHeldFabricAsync(k.Od2.OrderId, s0.TCut01.TeamId, b2.Ma1.MaterialId, s0.Wh.EmployeeId, s0.Tl2.EmployeeId, ct);
         await AddHeldFabricAsync(k.Od2.OrderId, k.TCut02.TeamId, b2.Ma1.MaterialId, s0.Wh.EmployeeId, k.Tl2.EmployeeId, ct);
 
         // --- Đơn cắt bù: RQ1 chưa có lệnh, RQ2 đã có lệnh cắt bù (WO6) ---
@@ -96,6 +95,8 @@ public sealed partial class TestDataSeeder
         k.Wo6.SourceRequestId = k.Rq2.RequestId;
         _db.WorkOrders.AddRange(k.Wo1, k.Wo2, k.Wo3, k.Wo4, k.Wo5, k.Wo6);
         await _db.SaveChangesAsync(ct);
+        // App tính vải còn lại theo từng lệnh cắt: phiếu cấp phải gắn đúng lệnh.
+        await AddHeldFabricAsync(k.Od2.OrderId, s0.TCut01.TeamId, b2.Ma1.MaterialId, s0.Wh.EmployeeId, s0.Tl2.EmployeeId, ct, k.Wo2.WorkOrderId);
 
         k.Wol1 = new WorkOrderLine { WorkOrderId = k.Wo1.WorkOrderId, OrderLineId = k.Ol3.OrderLineId, PlannedQty = 120 };
         k.Wol2 = new WorkOrderLine { WorkOrderId = k.Wo1.WorkOrderId, OrderLineId = k.Ol4.OrderLineId, PlannedQty = 60 };
@@ -163,11 +164,11 @@ public sealed partial class TestDataSeeder
     };
 
     /// <summary>Phiếu cấp vải đã nhận (1000 m) của tổ cắt trên đơn: tổ đang giữ vải.</summary>
-    public async Task AddHeldFabricAsync(int orderId, int teamId, int materialId, int issuedBy, int receivedBy, CancellationToken ct = default)
+    public async Task AddHeldFabricAsync(int orderId, int teamId, int materialId, int issuedBy, int receivedBy, CancellationToken ct = default, int? workOrderId = null)
     {
         var issue = new MaterialIssue
         {
-            IssueCode = "PC-B7-" + Guid.NewGuid().ToString("N")[..10], WarehouseType = WarehouseTypes.Material, OrderId = orderId, ReceivingTeamId = teamId,
+            IssueCode = "PC-B7-" + Guid.NewGuid().ToString("N")[..10], WarehouseType = WarehouseTypes.Material, OrderId = orderId, WorkOrderId = workOrderId, ReceivingTeamId = teamId,
             IssueDate = _t, IssuedBy = issuedBy, Status = IssueStatuses.Received, ReceivedBy = receivedBy, ReceivedAt = _now, CreatedAt = _now,
         };
         _db.MaterialIssues.Add(issue);

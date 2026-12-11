@@ -441,7 +441,7 @@ public class AttendanceServiceTests
 
         var result = await _sut.CreateAdjustmentAsync(Adjustment(), 1, CancellationToken.None);
 
-        result.ErrorCode.Should().Be(ErrorCodes.AttendanceAdjustmentExists);
+        result.ErrorCode.Should().Be(ErrorCodes.CommonDuplicate);
         await _repo.DidNotReceiveWithAnyArgs().ApplyAdjustmentAsync(default!, default, default);
     }
 

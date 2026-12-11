@@ -412,7 +412,7 @@ public class WorkOrderFabricCheckTests : ProductionTestBase
     // ---------- lưu lệnh có cắt lẻ ----------
 
     private WorkOrderService Service() => new(Uow, _stock, new FabricPlanner(Uow), Substitute.For<IDocumentCodeGenerator>(), Notifier,
-        NullLogger<WorkOrderService>.Instance, Clock, Sut());
+        NullLogger<WorkOrderService>.Instance, Clock, Sut(), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
 
     private int SeedOrderLine()
     {

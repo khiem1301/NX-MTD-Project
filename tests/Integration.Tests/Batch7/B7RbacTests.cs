@@ -117,6 +117,7 @@ public sealed class B7RbacTests(ITestOutputHelper output) : B7TestBase(output)
     [Fact]
     public async Task IT_B7_010_Deputy_Has_Leader_Rights_In_Own_Team()
     {
+        await HoldFabricOnWo1Async();
         (await Req("td1", Get, WOT)).Code.Should().Be(200);
         var max = await MaxLayIdAsync();
         var r = await Req("td1", Post, CLT, LayBody(K.Wo1.WorkOrderId));

@@ -1,0 +1,1 @@
+không có phiếu mà không hiện 'Bạn chưa có phiếu nào.' (tài khoản Worker đã có phiếu từ dữ liệu khác)

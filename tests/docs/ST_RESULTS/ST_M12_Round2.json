@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M12_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_002",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: đã nhập lượt quẹt mã 5678 nhưng không có danh sách mã chưa khớp / nút 'Gán mã chấm công' để gán [Locator expected to be visible]"
+  },
+  {
+    "Id": "ST_M12_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có nút 'Gán mã chấm công' trên giao diện (danh sách mã chưa khớp không được hiển thị) [Timeout 4000ms exceeded.]"
+  },
+  {
+    "Id": "ST_M12_004",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: công nhân không tạo được đơn 'Chấm công bù' trên giao diện (/requests không có loại này cho vai trò nào) [Locator expected to be visible] | không lưu được chấm…"
+  },
+  {
+    "Id": "ST_M12_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_007",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: file .csv không bị chặn"
+  },
+  {
+    "Id": "ST_M12_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_009",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có tick ăn (Worker chưa quẹt vân tay hôm nay: không dựng được dữ liệu máy chấm công) [Locator expected to be visible]"
+  },
+  {
+    "Id": "ST_M12_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_011",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có ô 'Số suất khách' | bỏ trống không báo 'Vui lòng nhập số suất khách.' | −1 không bị chặn | 0 không lưu được | ghi chú 301 không bị chặn | Đơn giá nhập…"
+  },
+  {
+    "Id": "ST_M12_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_013",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không chọn được 'Người xử lý' WK | thiếu toast 'Đã gửi đơn, đang chờ xử lý.'"
+  },
+  {
+    "Id": "ST_M12_014",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Tiêu đề 201 không bị chặn"
+  },
+  {
+    "Id": "ST_M12_015",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: người tạo không thấy 'Bị từ chối'"
+  },
+  {
+    "Id": "ST_M12_016",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: id không tồn tại: không có thông báo rõ ràng"
+  },
+  {
+    "Id": "ST_M12_017",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu toast 'Đã hoàn thành đơn.'"
+  },
+  {
+    "Id": "ST_M12_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_023",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: tiêu đề/nút của modal không phải 'Tạo hồ sơ …'"
+  },
+  {
+    "Id": "ST_M12_024",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: tiêu đề/nút của modal không phải 'Tạo hồ sơ …'"
+  },
+  {
+    "Id": "ST_M12_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_026",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: số lượng vượt còn xin được không báo lỗi inline / nút gửi không disabled"
+  },
+  {
+    "Id": "ST_M12_027",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: màn người tạo không tự đổi trạng thái đơn không reload [Locator expected to be visible] | không dựng được 'TL xác nhận rà soát suất ăn' để kiểm cập nhật suất ă…"
+  },
+  {
+    "Id": "ST_M12_028",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

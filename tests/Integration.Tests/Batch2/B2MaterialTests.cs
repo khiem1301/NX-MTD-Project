@@ -176,8 +176,9 @@ public sealed class B2MaterialTests(ITestOutputHelper output) : B2TestBase(outpu
     {
         var token = await TkAdm();
         var before = await CountAllAsync("Material");
-        ShouldBeCreated(await PostAsync(Url, token, MaterialBody(null, "Khổ 99.99", "FABRIC", "m", null, 99.99m)));
-        var over = await PostAsync(Url, token, MaterialBody(null, "Khổ 100", "FABRIC", "m", null, 100.00m));
+        // Chốt Spec: khổ vải tối đa 3,5 m.
+        ShouldBeCreated(await PostAsync(Url, token, MaterialBody(null, "Khổ 3.50", "FABRIC", "m", null, 3.50m)));
+        var over = await PostAsync(Url, token, MaterialBody(null, "Khổ 3.51", "FABRIC", "m", null, 3.51m));
         over.Code.Should().Be(400, over.ToString());
         AssertNoSqlLeak(over);
         ShouldBeCreated(await PostAsync(Url, token, MaterialBody(null, "Khổ 0.01", "FABRIC", "m", null, 0.01m)));
@@ -187,9 +188,9 @@ public sealed class B2MaterialTests(ITestOutputHelper output) : B2TestBase(outpu
             r.Code.Should().Be(400, $"{name}: {r}");
         }
 
-        (await FindByNameAsync("Khổ 99.99"))!.WidthM.Should().Be(99.99m);
+        (await FindByNameAsync("Khổ 3.50"))!.WidthM.Should().Be(3.50m);
         (await FindByNameAsync("Khổ 0.01"))!.WidthM.Should().Be(0.01m);
-        foreach (var rejected in new[] { "Khổ 100", "Khổ 0", "Khổ âm" }) (await FindByNameAsync(rejected)).Should().BeNull(rejected);
+        foreach (var rejected in new[] { "Khổ 3.51", "Khổ 0", "Khổ âm" }) (await FindByNameAsync(rejected)).Should().BeNull(rejected);
         (await CountAllAsync("Material")).Should().Be(before + 2);
     }
 
@@ -439,11 +440,11 @@ public sealed class B2MaterialTests(ITestOutputHelper output) : B2TestBase(outpu
         var token = await TkAdm();
         var before = await SnapshotB2Async();
         var active = await PostAsync(Url + "/reopen", token, new { MaterialCode = "V-0001" });
-        active.Code.Should().BeOneOf(new[] { 400, 409 }, active.ToString());
+        active.Code.Should().Be(200, "chốt Spec: thao tác idempotent. " + active);
         var missing = await PostAsync(Url + "/reopen", token, new { MaterialCode = "V-9999" });
         missing.Code.Should().Be(404, missing.ToString());
         var empty = await PostAsync(Url + "/reopen", token, new { MaterialCode = "" });
-        empty.Code.Should().Be(400, empty.ToString());
+        empty.Code.Should().Be(404, empty.ToString());
         await AssertB2UnchangedAsync(before);
     }
 

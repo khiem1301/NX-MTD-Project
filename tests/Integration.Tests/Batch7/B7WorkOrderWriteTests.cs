@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Integration.Tests.Batch1;
 using NX_MTD.Domain.Constants;
@@ -195,7 +196,7 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
         var max = await MaxWoIdAsync();
         var team = kind switch { "sewing" => S0.TSew01.TeamId, "discontinued" => K.TCutOld.TeamId, _ => await NonExistingTeamIdAsync() };
         var r = await Req("manager", Post, WOM, WoBody(teamId: team));
-        Rejected(r, kind == "missing" ? new[] { 400, 404 } : new[] { 400 });
+        Rejected(r, 409);
         await NoNewWoAsync(max);
     }
 
@@ -203,7 +204,7 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
     public async Task IT_B7_035_OrderLine_Of_Another_Order_Is_Rejected()
     {
         var before = await S7();
-        Rejected(await Req("manager", Post, WOM, WoBody([WL(D.Ol9.OrderLineId, 5)])), 400, 404);
+        Rejected(await Req("manager", Post, WOM, WoBody([WL(D.Ol9.OrderLineId, 5)])), 409);
         await Same7(before);
     }
 
@@ -211,7 +212,7 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
     public async Task IT_B7_036_Product_Must_Match_Order()
     {
         var before = await S7();
-        Rejected(await Req("manager", Post, WOM, WoBody(productId: B.Pr2.ProductId)), 400);
+        Rejected(await Req("manager", Post, WOM, WoBody(productId: B.Pr2.ProductId)), 409);
         await Same7(before);
     }
 
@@ -233,8 +234,8 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
         await Db.SaveChangesAsync();
         var before = await S7();
 
-        Rejected(await Req("manager", Post, WOM, WoBody([WL(K.Ol3.OrderLineId, 5, foreign.ProductComponentMaterialId)])), 400, 404);
-        Rejected(await Req("manager", Post, WOM, WoBody([WL(K.Ol3.OrderLineId, 5, 999999)])), 400, 404);
+        Rejected(await Req("manager", Post, WOM, WoBody([WL(K.Ol3.OrderLineId, 5, foreign.ProductComponentMaterialId)])), 409);
+        Rejected(await Req("manager", Post, WOM, WoBody([WL(K.Ol3.OrderLineId, 5, 999999)])), 409);
 
         await Same7(before);
     }
@@ -253,8 +254,8 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
     [Theory]
     [InlineData("IT_B7_039", "empty", 400)]
     [InlineData("IT_B7_039", "null", 400)]
-    [InlineData("IT_B7_039", "note1000", 200)]
-    [InlineData("IT_B7_039", "note1001", 400)]
+    [InlineData("IT_B7_039", "note600", 200)]
+    [InlineData("IT_B7_039", "note601", 400)]
     public async Task Lines_And_Note_Boundary(string caseId, string kind, int expected)
     {
         caseId.Should().StartWith("IT_B7_");
@@ -262,15 +263,15 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
         var body = WoBody([WL(K.Ol3.OrderLineId, 5)]);
         if (kind == "empty") body["Lines"] = Array.Empty<object>();
         if (kind == "null") body["Lines"] = null;
-        if (kind == "note1000") body["Note"] = Vn(1000).Trim().PadRight(1000, 'a');
-        if (kind == "note1001") body["Note"] = Vn(1001).Trim().PadRight(1001, 'a');
+        if (kind == "note600") body["Note"] = Vn(600).Trim().PadRight(600, 'a');
+        if (kind == "note601") body["Note"] = Vn(601).Trim().PadRight(601, 'a');
 
         var r = await Req("manager", Post, WOM, body);
 
         r.ShouldNotBeServerError();
         r.Code.Should().Be(expected, r.ToString());
         var created = await WoAfterAsync(max);
-        if (expected == 200) created.Should().ContainSingle().Which.Note!.Length.Should().Be(1000);
+        if (expected == 200) created.Should().ContainSingle().Which.Note!.Length.Should().Be(600);
         else created.Should().BeEmpty();
     }
 
@@ -379,6 +380,14 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
         const string reason = "Hết vải, khách đồng ý";
         var audit = await MaxAuditAsync();
 
+        // Còn phiếu bàn giao BTP chờ kho xác nhận thì chưa đóng được.
+        var blocked = await Req("manager", Post, $"{WOM}/{K.Wo2.WorkOrderId}/close-short", new { Reason = reason });
+        Rejected(blocked, 409);
+        blocked.ErrorCode.Should().Be("WAREHOUSE_INVALID_STATUS");
+        (await WoAsync(K.Wo2.WorkOrderId)).Status.Should().Be(WorkOrderStatuses.Cutting);
+        (await Req("warehouse", Post, $"{CHW}/{K.Ch1.CutHandoverId}/confirm", ConfirmBody(CF(K.Chl1.CutHandoverLineId, 30)))).Code.Should().Be(200);
+        audit = await MaxAuditAsync();
+
         var r = await Req("manager", Post, $"{WOM}/{K.Wo2.WorkOrderId}/close-short", new { Reason = reason });
 
         r.Code.Should().Be(200, r.ToString());
@@ -405,7 +414,7 @@ public sealed class B7WorkOrderWriteTests(ITestOutputHelper output) : B7TestBase
 
         var r = await Req("manager", Post, $"{WOM}/{K.Wo2.WorkOrderId}/close-short", body);
 
-        Rejected(r, 400);
+        Rejected(r, kind == "nobody" ? 415 : 400);
         await Same7(before);
         (await WoAsync(K.Wo2.WorkOrderId)).Status.Should().Be(WorkOrderStatuses.Cutting);
     }

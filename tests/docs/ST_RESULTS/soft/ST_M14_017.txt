@@ -1,0 +1,3 @@
+thêm dòng không hiện Alert 'Đã thêm 1 dòng'
+xóa dòng 3 và 5 không hiện Alert 'Đã xóa 2 dòng (dòng 3, 5)' + nút 'Hoàn tác xóa'
+hoàn tác xóa không trả lại 2 dòng

@@ -200,6 +200,9 @@ public sealed class EmployeeService : IEmployeeService
         if (dto.ResignDate < employee.StartDate)
             return Result.Failure(ErrorCodes.CommonValidation, "Ngày nghỉ không được trước ngày vào làm.", ResultKind.Validation,
                 new Dictionary<string, string[]> { ["resignDate"] = new[] { "Ngày nghỉ không được trước ngày vào làm." } });
+        if (dto.ResignDate > _clock.Today)
+            return Result.Failure(ErrorCodes.CommonValidation, "Ngày nghỉ không được sau hôm nay.", ResultKind.Validation,
+                new Dictionary<string, string[]> { ["resignDate"] = new[] { "Ngày nghỉ không được sau hôm nay." } });
 
         _employees.SetOriginalRowVersion(employee, dto.RowVer);
 
@@ -277,7 +280,9 @@ public sealed class EmployeeService : IEmployeeService
             var candidate = $"{bas}{i:D2}";
             if (!await _accounts.UsernameExistsAsync(candidate, ct)) return candidate;
         }
-        return $"{bas}{Guid.NewGuid():N}"[..50];
+        // Hết 99 hậu tố: nối đuôi ngẫu nhiên, cắt phần gốc để tổng không quá 50 ký tự (tránh ArgumentOutOfRange → 500)
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        return $"{(bas.Length > 42 ? bas[..42] : bas)}{suffix}";
     }
 
     /// <summary>Ưu tiên mã NV trên RJ; nếu trùng / không hợp lệ thì dùng mã chấm công.</summary>

@@ -1,0 +1,6 @@
+không có ô 'Số suất khách'
+bỏ trống không báo 'Vui lòng nhập số suất khách.'
+−1 không bị chặn
+0 không lưu được
+ghi chú 301 không bị chặn
+Đơn giá nhập được trước giờ chốt

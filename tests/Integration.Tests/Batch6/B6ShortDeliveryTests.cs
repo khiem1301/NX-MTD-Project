@@ -30,6 +30,11 @@ public sealed class B6ShortDeliveryTests(ITestOutputHelper output) : B6TestBase(
         RequestIds(all).Should().Contain([R.Sd1.RequestId, R.Sd2.RequestId, R.Sd3.RequestId]);
         RequestIds(awaiting).Should().Contain(R.Sd2.RequestId).And.NotContain([R.Sd1.RequestId, R.Sd3.RequestId, R.Sd9.RequestId]);
         RequestIds(resolved).Should().Contain([R.Sd2.RequestId, R.Sd3.RequestId]).And.NotContain([R.Sd1.RequestId, R.Sd9.RequestId]);
+        foreach (var item in all.Items().Where(i => B1Json.Str(i, "resolution") != "NO_REPLENISH"))
+        {
+            B1Json.Prop(item, "noReplenishReason").Should().NotBeNull();
+            B1Json.Str(item, "noReplenishReason").Should().BeNull();
+        }
         await Unchanged6(before);
     }
 
@@ -42,6 +47,7 @@ public sealed class B6ShortDeliveryTests(ITestOutputHelper output) : B6TestBase(
 
         r.Code.Should().Be(200, r.ToString());
         RequestIds(r).Should().Contain([R.Sd2.RequestId, R.Sd3.RequestId]).And.NotContain([R.Sd1.RequestId, R.Sd9.RequestId]);
+        r.Items().Should().OnlyContain(i => B1Json.Prop(i, "noReplenishReason") != null);
         await Unchanged6(before);
     }
 
@@ -177,7 +183,8 @@ public sealed class B6ShortDeliveryTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Resolve(R.Sd1.RequestId, ResolveBody("REPLENISH", [Rep(R.Rl1.RequestLineId, qty)]));
 
-        Graceful(r, 400);
+        // Chốt Spec: số giao bù ngoài khoảng → 409 SHORTAGE_EXCEEDED; số âm → 400.
+        Graceful(r, raw == "-1" ? 400 : 409);
         await Unchanged6(before);
     }
 
@@ -208,16 +215,16 @@ public sealed class B6ShortDeliveryTests(ITestOutputHelper output) : B6TestBase(
     }
 
     [Theory]
-    [InlineData("IT_B6_081", 1000)]
-    [InlineData("IT_B6_081", 1001)]
+    [InlineData("IT_B6_081", 500)]
+    [InlineData("IT_B6_081", 501)]
     public async Task IT_B6_081_ResultNote_Length_Boundary(string caseId, int length)
     {
         var before = await Snap6();
-        var note = Vn(length);
+        var note = Vn(length - 1) + "x";
 
         var r = await Resolve(R.Sd1.RequestId, ResolveBody("NO_REPLENISH", null, note, null));
 
-        if (length == 1000)
+        if (length == 500)
         {
             r.Code.Should().Be(200, r.ToString());
             (await ReqAsync(R.Sd1.RequestId))!.ResultNote.Should().Be(note);

@@ -20,6 +20,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_013_Create_Customer_Receipt_Is_Pending_And_Does_Not_Touch_Stock()
     {
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var stockBefore = await OnHandAsync(B.Ma2.MaterialId);
         var stMax = await MaxStAsync();
@@ -46,6 +47,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_014_Create_Supplier_Receipt_For_Reserve_Po()
     {
+        await ReleasePendingAsync(R.Mr2);
         var maxId = await MaxMrIdAsync();
 
         var r = await Post6(SupBody([SL(R.Pol3.PurchaseOrderLineId, 200m)]));
@@ -63,6 +65,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_015_Customer_Source_With_PurchaseOrder_Is_Rejected()
     {
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var before = await Snap6();
         var body = CustBody();
@@ -70,8 +73,11 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(body);
 
-        Graceful(r, 400);
-        await NoNewReceipt(maxId, before);
+        // Chốt Spec: nguồn khách cấp bỏ qua PurchaseOrderId gửi thừa.
+        r.Code.Should().Be(200, r.ToString());
+        var mr = await NewestMrAsync(maxId);
+        mr.Source.Should().Be(MaterialSources.Customer);
+        mr.PurchaseOrderId.Should().BeNull();
     }
 
     [Fact]
@@ -122,7 +128,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(CustBody([CL(R.Om1.OrderMaterialId, 10m), CL(R.Om9.OrderMaterialId, 10m)]));
 
-        Graceful(r, 400, 404);
+        Graceful(r, 409);
         await NoNewReceipt(maxId, before);
     }
 
@@ -134,7 +140,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(SupBody([SL(R.Pol3.PurchaseOrderLineId, 10m), SL(R.Pol1.PurchaseOrderLineId, 10m)]));
 
-        Graceful(r, 400, 404);
+        Graceful(r, 409);
         await NoNewReceipt(maxId, before);
     }
 
@@ -144,6 +150,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [InlineData("IT_B6_020", "neither")]
     public async Task IT_B6_020_Line_Must_Reference_Exactly_The_Source_Key(string caseId, string kind)
     {
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var before = await Snap6();
         object line = kind switch
@@ -155,7 +162,16 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(CustBody([line]));
 
-        Graceful(r, 400);
+        // Chốt Spec: dòng khách cấp có thừa khóa đơn mua thì bỏ qua khóa thừa; thiếu khóa NVL của đơn → 409.
+        if (kind == "both")
+        {
+            r.Code.Should().Be(200, r.ToString());
+            var saved = await MrlAsync((await NewestMrAsync(maxId)).MaterialReceiptId);
+            saved.Should().OnlyContain(l => l.OrderMaterialId == R.Om1.OrderMaterialId && l.PurchaseOrderLineId == null);
+            return;
+        }
+
+        Graceful(r, kind == "neither" ? 400 : 409);
         await NoNewReceipt(maxId, before);
     }
 
@@ -193,6 +209,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     public async Task IT_B6_023_AcceptedQty_Boundaries(string caseId, string raw)
     {
         var qty = decimal.Parse(raw, System.Globalization.CultureInfo.InvariantCulture);
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var before = await Snap6();
 
@@ -200,7 +217,8 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var expected = raw switch
         {
-            "0" or "-0.001" or "1000000000000000" => new[] { 400 },
+            "0" or "-0.001" => new[] { 400 },
+            "999999999999999.999" or "1000000000000000" => new[] { 409 },   // vượt số còn phải nhận
             "0.001" => new[] { 200 },
             _ => new[] { 200, 400 },
         };
@@ -251,6 +269,7 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [InlineData("IT_B6_026", 1001)]
     public async Task IT_B6_026_Note_Length_Boundary(string caseId, int length)
     {
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var before = await Snap6();
         var note = Vn(length);
@@ -304,7 +323,8 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(body);
 
-        Graceful(r, 400, 404);
+        // Chốt Spec: đơn đã hủy / đơn mua bị từ chối → 409.
+        if (kind is "order-cancelled" or "po-rejected") Graceful(r, 409); else Graceful(r, 400, 404);
         await NoNewReceipt(maxId, before);
     }
 
@@ -321,13 +341,14 @@ public sealed class B6CreateReceiptTests(ITestOutputHelper output) : B6TestBase(
 
         var r = await Post6(body);
 
-        Graceful(r, 400, 404);
+        Graceful(r, 409);
         await NoNewReceipt(maxId, before);
     }
 
     [Fact]
     public async Task IT_B6_030_Mass_Assignment_Fields_Are_Ignored()
     {
+        await ReleasePendingAsync(R.Mr1);
         var maxId = await MaxMrIdAsync();
         var body = CustBody();
         body["ReceiptCode"] = "HACK";

@@ -51,6 +51,20 @@ public sealed class IngestPunchesDtoValidator : AbstractValidator<IngestPunchesD
     }
 }
 
+public sealed class SyncRjEmployeesDtoValidator : AbstractValidator<SyncRjEmployeesDto>
+{
+    public SyncRjEmployeesDtoValidator()
+    {
+        RuleFor(x => x.Employees).NotNull().WithMessage(Messages.AttendanceEmptyBatch);
+        // Khớp cột RjEmployeeSnapshot: FullName NVARCHAR(200), RjEmployeeCode NVARCHAR(50).
+        RuleForEach(x => x.Employees).ChildRules(e =>
+        {
+            e.RuleFor(x => x.FullName).MaximumLength(200).WithMessage("Họ tên tối đa 200 ký tự.");
+            e.RuleFor(x => x.RjEmployeeCode).MaximumLength(50).WithMessage("Mã nhân viên RJ tối đa 50 ký tự.");
+        });
+    }
+}
+
 public sealed class MapAttendanceCodeDtoValidator : AbstractValidator<MapAttendanceCodeDto>
 {
     public MapAttendanceCodeDtoValidator()
@@ -118,6 +132,11 @@ public sealed class CreateAttendanceAdjustmentDtoValidator : AbstractValidator<C
         RuleFor(x => x)
             .Must(x => x.CheckIn.HasValue || x.CheckOut.HasValue)
             .WithMessage(Messages.AttendanceAdjustmentNoTime);
+
+        RuleFor(x => x.CheckOut)
+            .Must((dto, checkOut) => checkOut > dto.CheckIn)
+            .When(x => x.CheckIn.HasValue && x.CheckOut.HasValue)
+            .WithMessage("Giờ ra phải sau giờ vào.");
     }
 }
 

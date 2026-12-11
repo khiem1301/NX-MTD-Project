@@ -7,14 +7,18 @@ using static System.Tests.UiKit;
 namespace System.Tests.Module4;
 
 [TestCaseOrderer("System.Tests.AlphabeticalOrderer", "System.Tests")]
+[Collection("SequentialState")]
 public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
 {
-    private const string Customer = "Công ty TNHH Xuất nhập khẩu Bình Minh";
-    private const string Product = "AK-0522";
-    private const string StartOrder = "DH-2511-008";   // đơn seed trạng thái Mới, đủ NVL
-    private const string RunningOrder = "DH-2511-005"; // đơn seed đang sản xuất
-    private const string StopOrder = "DH-2510-003";    // đơn seed đang sản xuất, gần giao xong
+    private const string Customer = SeedKit.Customer;
+    private const string Product = SeedKit.Product;
     private const string FixLines = "Vui lòng sửa các ô báo đỏ ở phần mã hàng.";
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SeedKit.EnsureBasicsAsync();
+    }
 
     private static readonly Regex DetailUrl = new(@"/admin/orders/(\d+)(\?[^/]*)?$");
 
@@ -42,7 +46,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     private static ILocator SaveButton(IPage page) => Main(page).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(loading )?Lưu$") }).Last;
     private static ILocator CodeInput(IPage page) => page.GetByLabel("Mã đơn hàng");
     private static ILocator Address(IPage page) => page.GetByLabel("Địa chỉ giao hàng");
-    private static ILocator Note(IPage page) => page.GetByLabel("Ghi chú", new() { Exact = true });
+    private static ILocator Note(IPage page) => page.GetByLabel("Ghi chú (không bắt buộc)", new() { Exact = true });
     private static ILocator Price(IPage page) => page.GetByRole(AriaRole.Spinbutton, new() { Name = "VD: 15.000" }).First;
     private static ILocator Lines(IPage page) => Main(page).Locator("tbody tr.ant-table-row");
     private static ILocator Qty(IPage page, int line, int size) => Lines(page).Nth(line).GetByRole(AriaRole.Spinbutton).Nth(size);
@@ -57,6 +61,32 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     private static async Task PickCustomerAsync(IPage page, string name) =>
         await SelectAsync(page, page.GetByRole(AriaRole.Combobox, new() { Name = "Khách hàng" }), name);
 
+    /// <summary>Tạo đơn mới bắt buộc chọn file NVL của đơn và nhập 2 tỷ lệ ngân sách.</summary>
+    private static async Task AttachOrderMaterialsAsync(IPage page)
+    {
+        var chooser = await page.RunAndWaitForFileChooserAsync(() =>
+            page.GetByRole(AriaRole.Button, new() { Name = "Chọn file" }).First.ClickAsync());
+        await chooser.SetFilesAsync(new FilePayload
+        {
+            Name = "st_auto_nvl_don.xlsx",
+            MimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            Buffer = SeedKit.OrderMaterialsWorkbook(),
+        });
+        var review = Dialog(page, "Kiểm tra dữ liệu từ Excel");
+        await Button(review, "Xác nhận").ClickAsync();
+        await Assertions.Expect(review).ToHaveCountAsync(0);
+        await page.GetByLabel("% tiền mua NVL").FillAsync("30");
+        await page.GetByLabel("% tiền trả công").FillAsync("30");
+    }
+
+    /// <summary>Lưu đơn mới xong hiện hộp kết quả nhập file NVL che màn chi tiết.</summary>
+    private static async Task CloseImportResultAsync(IPage page)
+    {
+        var result = page.GetByRole(AriaRole.Dialog).Filter(new() { HasText = "Kết quả nhập Excel" });
+        await Button(result, "Đóng").ClickAsync();
+        await Assertions.Expect(result).ToHaveCountAsync(0);
+    }
+
     private static async Task FillHeaderAsync(IPage page, string? code = null)
     {
         if (code is not null) await CodeInput(page).FillAsync(code);
@@ -64,6 +94,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await DateAsync(page.GetByLabel("Ngày giao"), Date(30));
         await Address(page).FillAsync("ST_AUTO_ 56 Le Van Viet, TP.HCM");
         await Note(page).FillAsync("ST_AUTO_ don kiem thu");
+        await AttachOrderMaterialsAsync(page);
     }
 
     private static async Task PickProductAsync(IPage page, string product = Product)
@@ -103,6 +134,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var resp = await SubmitAsync(page);
         resp.Status.Should().BeInRange(200, 299, "tạo đơn mồi: " + await resp.TextAsync());
         await page.WaitForURLAsync(DetailUrl);
+        await CloseImportResultAsync(page);
         return new Order(int.Parse(DetailUrl.Match(page.Url).Groups[1].Value), code);
     }
 
@@ -141,11 +173,11 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var resp = await SubmitAsync(admin);
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         var body = resp.Request.PostData!;
-        await SoftAsync("payload POST /admin/customer-orders không theo cấu trúc blocks[].lines[] (thực tế gửi lines[] ở cấp gốc)", () =>
-        {
-            body.Should().Contain("\"blocks\"").And.Contain("\"lines\"");
-            return Task.CompletedTask;
-        });
+        // Payload thực tế FE gửi: lines[] phẳng ở cấp gốc (mỗi dòng có productId, color, sizeCode, orderedQty), không có blocks[].
+        var root = JsonDocument.Parse(body).RootElement;
+        var lines = root.GetProperty("lines").EnumerateArray().ToArray();
+        lines.Should().HaveCount(6, "2 màu × 3 size");
+        lines.Should().OnlyContain(l => l.GetRawText().Contains("\"productId\"") && l.GetRawText().Contains("\"color\"") && l.GetRawText().Contains("\"sizeCode\"") && l.GetRawText().Contains("\"orderedQty\""));
         foreach (var text in new[] { "Đen", "Trắng" })
             (body.Contains(text) || body.Contains(JsonSerializer.Serialize(text).Trim('"'))).Should().BeTrue($"payload thiếu màu {text}");
         await admin.WaitForURLAsync(DetailUrl);
@@ -182,6 +214,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await DateAsync(admin.GetByLabel("Ngày giao"), Date(30));
         await Address(admin).FillAsync("ST_AUTO_ dia chi giao");
         await Note(admin).FillAsync("ST_AUTO_ don kiem thu");
+        await AttachOrderMaterialsAsync(admin);
         await FillBlockAsync(admin);
         var resp = await SubmitAsync(admin);
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
@@ -418,6 +451,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await DateAsync(admin.GetByLabel("Ngày giao"), Date(40));
         await Note(admin).FillAsync("ST_AUTO_ don sao chep");
         await Qty(admin, 0, 0).FillAsync("22");
+        await AttachOrderMaterialsAsync(admin);
         var resp = await SubmitAsync(admin);
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         resp.Request.Method.Should().Be("POST");
@@ -434,10 +468,18 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         CaseId = "ST_M4_010";
         var admin = await AsAsync("Admin");
         await CreateOrderAsync(admin);
+        // Lý do hủy bắt buộc: bỏ trống thì giao diện chặn, không gửi request
+        var cancels = 0;
+        admin.Request += (_, r) => { if (r.Url.EndsWith("/cancel") && r.Method == "POST") cancels++; };
         await Button(Main(admin), "Hủy đơn hàng").ClickAsync();
         var modal = admin.GetByRole(AriaRole.Dialog).Last;
-        var resp = await admin.RunAndWaitForResponseAsync(() => modal.GetByRole(AriaRole.Button).Last.ClickAsync(),
-            r => r.Url.EndsWith("/cancel"));
+        var confirm = modal.GetByRole(AriaRole.Button, new() { Name = "Xác nhận" });
+        await confirm.ClickAsync();
+        await Expect(modal.GetByText("Vui lòng nhập lý do.")).ToBeVisibleAsync();
+        await Expect(confirm).ToBeDisabledAsync();
+        cancels.Should().Be(0);
+        await modal.GetByRole(AriaRole.Textbox).FillAsync("ST_AUTO_ ly do huy " + Next());
+        var resp = await admin.RunAndWaitForResponseAsync(() => confirm.ClickAsync(), r => r.Url.EndsWith("/cancel"));
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         for (var i = 0; i < 2; i++)
         {
@@ -453,7 +495,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         CaseId = "ST_M4_011";
         var admin = await AsAsync("Admin");
-        await OpenOrderAsync(admin, StopOrder);
+        await OpenOrderAsync(admin, (await SeedKit.NewOrderAsync(start: true)).Code);
         var stops = 0;
         admin.Request += (_, r) => { if (r.Url.EndsWith("/stop") && r.Method == "POST") stops++; };
         await Button(Main(admin), "Dừng đơn hàng").ClickAsync();
@@ -466,7 +508,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await modal.GetByRole(AriaRole.Textbox).FillAsync(reason);
         var resp = await admin.RunAndWaitForResponseAsync(() => confirm.ClickAsync(), r => r.Url.EndsWith("/stop"));
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
-        await Expect(Main(admin)).ToContainTextAsync("Dừng");
+        await Expect(Main(admin)).ToContainTextAsync("Đã dừng");
         await admin.ReloadAsync();
         await Expect(Main(admin)).ToContainTextAsync(reason);
     }
@@ -485,7 +527,8 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await start.HoverAsync(new() { Force = true });
             await Expect(admin.GetByText(hint).First).ToBeVisibleAsync();
         });
-        await OpenOrderAsync(admin, StartOrder);
+        var ready = (await SeedKit.NewOrderAsync()).Code;
+        await OpenOrderAsync(admin, ready);
         await Expect(start).ToBeEnabledAsync();
         await start.ClickAsync();
         var resp = await admin.RunAndWaitForResponseAsync(async () =>
@@ -497,9 +540,9 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await admin.ReloadAsync();
         await Expect(Main(admin)).ToContainTextAsync("Đang sản xuất");
         await admin.GotoAsync("/order-line-teams");
-        await admin.GetByPlaceholder("Tìm đơn, mã hàng, màu, size").FillAsync(StartOrder);
+        await admin.GetByPlaceholder("Tìm đơn, mã hàng, màu, size").FillAsync(ready);
         await admin.GetByPlaceholder("Tìm đơn, mã hàng, màu, size").PressAsync("Enter");
-        await Expect(Row(admin, StartOrder).First).ToBeVisibleAsync();
+        await Expect(Row(admin, ready).First).ToBeVisibleAsync();
         SoftVerify();
     }
 
@@ -508,7 +551,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         CaseId = "ST_M4_013";
         var admin = await AsAsync("Admin");
-        var id = await OpenOrderAsync(admin, RunningOrder);
+        var id = await OpenOrderAsync(admin, await SeedKit.OrderWithProgressAsync());
         var before = (await GetDataAsync(admin, $"/api/v1/admin/customer-orders/{id}")).GetRawText();
         await admin.GotoAsync($"/admin/orders/{id}/edit");
         var cell = Qty(admin, 0, 0);
@@ -520,6 +563,9 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await admin.GotoAsync($"/admin/orders/{id}/edit");
         await Expect(cell).Not.ToHaveValueAsync("");
         await cell.FillAsync("1");
+        // đơn mồi cũ có thể chưa khai 2 tỷ lệ ngân sách (nay bắt buộc)
+        foreach (var label in new[] { "% tiền mua NVL", "% tiền trả công" })
+            if (await admin.GetByLabel(label).InputValueAsync() == "") await admin.GetByLabel(label).FillAsync("30");
         var resp = await SubmitAsync(admin);
         await SoftAsync($"giảm SL xuống dưới số đã làm: server trả {resp.Status} thay vì từ chối", async () =>
         {
@@ -537,8 +583,25 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         return Dialog(page, "Nhập dòng hàng từ Excel");
     }
 
-    private static async Task UploadTemplateAsync(IPage page, ILocator dlg) =>
-        await dlg.Locator("input[type=file]").SetInputFilesAsync(Path.Combine(AppContext.BaseDirectory, "TestData", "order_template.xlsx"));
+    private static async Task UploadTemplateAsync(IPage page, ILocator dlg)
+    {
+        await SeedKit.ProductAsync(SeedKit.Product + "2");
+        // Mã hàng trong file mẫu đổi sang mã hàng ST_AUTO_ có trên server
+        using var wb = new ClosedXML.Excel.XLWorkbook(Path.Combine(AppContext.BaseDirectory, "TestData", "order_template.xlsx"));
+        foreach (var cell in wb.Worksheets.SelectMany(w => w.CellsUsed()).ToList())
+        {
+            if (cell.GetString() == "AS-0412") cell.Value = SeedKit.Product;
+            if (cell.GetString() == "AP-0715") cell.Value = SeedKit.Product + "2";
+        }
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        await dlg.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+        {
+            Name = "order_template.xlsx",
+            MimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            Buffer = ms.ToArray(),
+        });
+    }
 
     [Fact]
     public async Task ST_M4_014()
@@ -593,7 +656,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         CaseId = "ST_M4_016";
         var manager = await AsAsync("Manager");
-        var id = await OpenOrderAsync(manager, RunningOrder, "/manager/orders");
+        var id = await OpenOrderAsync(manager, (await SeedKit.NewOrderAsync(start: true)).Code, "/manager/orders");
         foreach (var name in new[] { "Sửa", "Hủy đơn hàng", "Dừng đơn hàng", "Chuyển sang sản xuất" })
             await Expect(Button(Main(manager), name)).ToHaveCountAsync(0);
         var headers = await AuthAsync(manager);
@@ -612,7 +675,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     {
         CaseId = "ST_M4_017";
         var manager = await AsAsync("Manager");
-        await OpenOrderAsync(manager, "DH-2511-007", "/manager/orders");
+        await OpenOrderAsync(manager, (await SeedKit.NewOrderAsync(withMarkers: true)).Code, "/manager/orders");
         await manager.GetByRole(AriaRole.Tab, new() { Name = "Bìa cắt" }).ClickAsync();
         var panel = manager.GetByRole(AriaRole.Tabpanel);
         var rows = panel.Locator("tbody tr.ant-table-row");
@@ -621,6 +684,8 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await panel.GetByRole(AriaRole.Button, new() { Name = "Thêm bìa" }).First.ClickAsync();
         await Expect(rows).ToHaveCountAsync(before + 1);
         var row = rows.Last;
+        await row.GetByRole(AriaRole.Combobox).First.ClickAsync();   // cột "Nhóm bìa" bắt buộc
+        await Options(manager).First.ClickAsync();
         var code = "ST_AUTO_B" + Next();
         var inputs = row.Locator("input:not([type=checkbox])");
         var total = await inputs.CountAsync();
@@ -665,6 +730,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await page.GotoAsync("/operation-assignments");
         await page.Locator("main .ant-select").First.ClickAsync();
         await Assertions.Expect(Options(page).First).ToBeVisibleAsync();
+        await WaitForReadyAsync(page);
         return (await Options(page).AllInnerTextsAsync()).ToList();
     }
 
@@ -672,29 +738,35 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M4_018()
     {
         CaseId = "ST_M4_018";
+        await SeedKit.StopAutoOrdersAsync();   // tổ may chỉ nhận đơn mới khi không còn đơn dở
+        var order = (await SeedKit.NewOrderAsync(start: true)).Code;
         var manager = await AsAsync("Manager");
-        var rows = await LineTeamsAsync(manager, StartOrder);
+        var rows = await LineTeamsAsync(manager, order);
         var row = rows.First;
         var resp = await PickTeamAsync(manager, row, "MAY1");
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         await Expect(Toast(manager, "Đã lưu việc chia đơn.").First).ToBeVisibleAsync();
-        rows = await LineTeamsAsync(manager, StartOrder);
+        rows = await LineTeamsAsync(manager, order);
         await Expect(rows.First).ToContainTextAsync("MAY1");
         var may1 = await AsAsync("TeamDeputy");
-        (await AssignableOrdersAsync(may1)).Should().Contain(o => o.Contains(StartOrder), "tổ MAY1 phải thấy đơn vừa chia");
+        await may1.GotoAsync("/operation-assignments");
+        await may1.Locator("main .ant-select").First.ClickAsync();
+        await Expect(Options(may1).Filter(new() { HasText = order }).First).ToBeVisibleAsync();
+        (await AssignableOrdersAsync(may1)).Should().Contain(o => o.Contains(order), "tổ MAY1 phải thấy đơn vừa chia");
         var may2 = await AsAsync("TeamLeader");
-        (await AssignableOrdersAsync(may2)).Should().NotContain(o => o.Contains(StartOrder), "tổ khác không được thấy đơn");
+        (await AssignableOrdersAsync(may2)).Should().NotContain(o => o.Contains(order), "tổ khác không được thấy đơn");
     }
 
     [Fact]
     public async Task ST_M4_019()
     {
         CaseId = "ST_M4_019";
+        var order = (await SeedKit.NewOrderAsync(start: true)).Code;
         var team = await CreateTeamAsync(await AsAsync("Admin"));
         var manager = await AsAsync("Manager");
-        await LineTeamsAsync(manager, StartOrder);
+        await LineTeamsAsync(manager, order);
         await manager.GetByRole(AriaRole.Checkbox, new() { Name = "Chỉ dòng chưa chia" }).CheckAsync();
-        var rows = manager.GetByRole(AriaRole.Row).Filter(new() { HasText = StartOrder });
+        var rows = manager.GetByRole(AriaRole.Row).Filter(new() { HasText = order });
         await Expect(rows.Nth(1)).ToBeVisibleAsync();
         var codes = new List<string>();
         for (var i = 0; i < 2; i++)
@@ -713,7 +785,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         await Expect(manager.Locator(".ant-message-success").First).ToBeVisibleAsync();
         await Expect(manager.Locator("tbody .ant-checkbox-checked")).ToHaveCountAsync(0);
-        await LineTeamsAsync(manager, StartOrder);
+        await LineTeamsAsync(manager, order);
         foreach (var label in codes)
             await Expect(manager.GetByRole(AriaRole.Row).Filter(new() { Has = manager.GetByLabel(label, new() { Exact = true }) })).ToContainTextAsync(team);
     }
@@ -722,20 +794,18 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M4_020()
     {
         CaseId = "ST_M4_020";
+        var order = (await SeedKit.NewOrderAsync(start: true)).Code;
         var manager = await AsAsync("Manager");
-        var rows = await LineTeamsAsync(manager, StartOrder);
+        var rows = await LineTeamsAsync(manager, order);
         var box = rows.First.GetByRole(AriaRole.Combobox);
         await box.ClickAsync();
-        await Expect(Options(manager).First).ToBeVisibleAsync();
+        await Expect(Options(manager).Filter(new() { HasText = "MAY1" }).First).ToBeVisibleAsync();
         var options = (await Options(manager).AllInnerTextsAsync()).Select(o => o.Trim()).ToList();
         options.Should().NotContain(o => o.StartsWith("CAT") || o.StartsWith("MAY0"));
         options.Should().Contain(o => o.StartsWith("MAY1"));
         await manager.Keyboard.PressAsync("Escape");
-        var admin = await AsAsync("Admin");
-        await GotoAndWaitAsync(admin, "/teams");
-        var teams = await GetDataAsync(admin, "/api/v1/admin/teams?includeDiscontinued=true");
-        var stopped = teams.EnumerateArray().First(t => t.GetProperty("teamCode").GetString() == "MAY0").GetProperty("teamId").GetInt32();
-        var orders = await GetDataAsync(manager, $"/api/v1/manager/order-line-teams?page=1&pageSize=20&keyword={StartOrder}");
+        var stopped = await SeedKit.StoppedTeamAsync();
+        var orders = await GetDataAsync(manager, $"/api/v1/manager/order-line-teams?page=1&pageSize=20&keyword={order}");
         var items = orders.ValueKind == JsonValueKind.Array ? orders : orders.GetProperty("items");
         var lineId = items.EnumerateArray().First().GetProperty("orderLineId").GetInt32();
         var resp = await manager.Context.APIRequest.PutAsync($"{BaseUrl}/api/v1/manager/order-line-teams",
@@ -747,12 +817,11 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M4_021()
     {
         CaseId = "ST_M4_021";
+        var customerId = await SeedKit.StoppedCustomerAsync();
+        var productId = await SeedKit.StoppedProductAsync();
         var admin = await AsAsync("Admin");
         await GotoAndWaitAsync(admin, "/admin/orders/new");
-        var customers = await GetDataAsync(admin, "/api/v1/admin/customers?page=1&pageSize=100");
-        var stopped = customers.GetProperty("items").EnumerateArray()
-            .First(c => c.GetProperty("status").GetString()!.ToUpperInvariant() != "ACTIVE");
-        var name = stopped.GetProperty("customerName").GetString()!;
+        const string name = SeedKit.StoppedCustomer;
         var box = admin.GetByRole(AriaRole.Combobox, new() { Name = "Khách hàng" });
         await box.ClickAsync();
         await box.FillAsync(name);
@@ -761,11 +830,9 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await admin.Keyboard.PressAsync("Escape");
         var picker = admin.Locator(".ant-select").Filter(new() { HasText = "Chọn mã hàng" }).First;
         await picker.ClickAsync();
-        await picker.GetByRole(AriaRole.Combobox).FillAsync("VD-0101");
+        await picker.GetByRole(AriaRole.Combobox).FillAsync(SeedKit.StoppedProduct);
         await Expect(admin.Locator(".ant-select-dropdown:visible").Last).ToBeVisibleAsync();
-        await Expect(Options(admin).Filter(new() { HasText = "VD-0101" })).ToHaveCountAsync(0);
-        var products = await GetDataAsync(admin, "/api/v1/admin/products?page=1&pageSize=100&keyword=VD-0101");
-        var productId = products.GetProperty("items").EnumerateArray().First().GetProperty("productId").GetInt32();
+        await Expect(Options(admin).Filter(new() { HasText = SeedKit.StoppedProduct })).ToHaveCountAsync(0);
         // Lấy payload hợp lệ do form gửi (chặn lại, không tạo đơn) rồi thay id đã ngừng
         string? payload = null;
         await admin.RouteAsync(new Regex(@"/admin/customer-orders$"), async r =>
@@ -780,7 +847,6 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await SubmitAsync(admin);
         await admin.UnrouteAllAsync();
         payload.Should().NotBeNull();
-        var customerId = stopped.GetProperty("customerId").GetInt32();
         foreach (var body in new[]
                  {
                      Regex.Replace(payload!, "\"customerId\":\\d+", $"\"customerId\":{customerId}"),
@@ -816,12 +882,13 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var admin = await NewAnonymousPageAsync();
         await LoginUiAsync(admin, u1, p1);
         InvalidateRole("Admin");
-        await OpenOrderAsync(admin, RunningOrder);
+        var running = (await SeedKit.NewOrderAsync(start: true)).Code;
+        await OpenOrderAsync(admin, running);
         await admin.Locator("button.app-user").ClickAsync();
         await admin.GetByRole(AriaRole.Menuitem, new() { Name = "Đăng xuất" }).ClickAsync();
         await admin.WaitForURLAsync(u => u.Contains("/login"));
         await admin.GoBackAsync();
         await admin.WaitForURLAsync(u => u.Contains("/login"));
-        await Expect(admin.GetByText(RunningOrder)).ToHaveCountAsync(0);
+        await Expect(admin.GetByText(running)).ToHaveCountAsync(0);
     }
 }

@@ -125,7 +125,7 @@ public sealed class B6AttachmentTests(ITestOutputHelper output) : B6TestBase(out
 
         var r = await Up("warehouse", Mrt, ownerId, "PHOTO", Bytes(2048));
 
-        if (kind == "missing") Graceful(r, 400, 404); else Graceful(r, 400);
+        if (kind == "abc") Graceful(r, 400); else Graceful(r, 404);
         await Unchanged6(before);
     }
 
@@ -250,7 +250,7 @@ public sealed class B6AttachmentTests(ITestOutputHelper output) : B6TestBase(out
 
         var r = await Up("worker", Mrt, R.Mr3.MaterialReceiptId, "PHOTO", Bytes(2048));
 
-        Graceful(r, 400, 403);
+        Graceful(r, 404);
         await Unchanged6(before);
     }
 

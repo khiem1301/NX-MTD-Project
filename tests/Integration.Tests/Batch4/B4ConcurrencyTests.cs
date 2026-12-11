@@ -92,6 +92,7 @@ public sealed class B4ConcurrencyTests(ITestOutputHelper output) : B4ConcurrentT
         var token = await TkMgr();
         for (var i = 0; i < Rounds; i++)
         {
+            await FreeSewingTeamsAsync();
             var (_, lines) = await NewOrderAsync();
             var body = new { OrderLineIds = new[] { lines[0].OrderLineId }, TeamIds = new[] { S0.TSew01.TeamId } };
 
@@ -108,6 +109,7 @@ public sealed class B4ConcurrencyTests(ITestOutputHelper output) : B4ConcurrentT
         var token = await TkMgr();
         for (var i = 0; i < Rounds; i++)
         {
+            await FreeSewingTeamsAsync();
             var (_, lines) = await NewOrderAsync();
             var id = lines[0].OrderLineId;
 
@@ -127,6 +129,7 @@ public sealed class B4ConcurrencyTests(ITestOutputHelper output) : B4ConcurrentT
         var token = await TkMgr();
         for (var i = 0; i < Rounds; i++)
         {
+            await FreeSewingTeamsAsync();
             var (_, lines) = await NewOrderAsync();
             var id = lines[0].OrderLineId;
             (await PutAsync(M + "order-line-teams", token, new { OrderLineId = id, TeamIds = new[] { S0.TSew01.TeamId } })).Code.Should().Be(200);

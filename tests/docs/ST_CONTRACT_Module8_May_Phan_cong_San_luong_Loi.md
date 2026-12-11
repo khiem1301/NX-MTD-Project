@@ -1,3 +1,4 @@
+<!-- SYNCED_V2 -->
 # ST_CONTRACT — Module 8: May — Phân công, Sản lượng & Lỗi
 
 > Nguồn: `fe/src/features/production/{routes,pages,components,api,constants}` (assignment/output/defect), `constants/apiEndpoints.ts`. Không đọc Backend.
@@ -34,11 +35,11 @@
 | Phiếu: Ngày | DatePicker required | `GetByLabel("Ngày")` |
 | Phiếu: Ca | Select (không bắt buộc) | `GetByLabel("Ca")` |
 | Phiếu: Chọn đơn hàng / Dòng đơn / Công đoạn / Công nhân | Select required | `GetByLabel("Dòng đơn")`, `GetByLabel("Công đoạn")`, `GetByLabel("Công nhân")` |
-| Phiếu: Loại phiếu | Select required: Sửa lại / Hàng hủy / Nhập sai sản lượng | `GetByLabel("Loại phiếu")` |
-| Phiếu: Số lượng | required, ≥ 1 ("…phải lớn hơn 0") và ≤ `DEFECT_MAX_QTY` (1.000.000) | `GetByLabel("Số lượng")` |
+| Phiếu: Loại phiếu | Select required: Sửa lại / Hàng hủy / Nhập sai sản lượng / QA/QC làm mất (V2). Chọn "QA/QC làm mất": Công đoạn thành mục cố định "Kiểm hoàn thiện (QA/QC)" (disabled), "Công nhân" đổi nhãn "QA/QC làm mất" và chỉ liệt kê role QaQc, ẩn "Lý do", "Ghi chú" đổi thành "Lý do làm mất" (bắt buộc: "Vui lòng ghi rõ làm mất thế nào.") | `GetByLabel("Loại phiếu")`, `GetByDisplayValue("Kiểm hoàn thiện (QA/QC)")` |
+| Phiếu: Số lượng | required, ≥ 1 và ≤ `DEFECT_MAX_QTY` (1.000.000); (V2) có trần theo API: dưới ô hiện "Tối đa {n} · {căn cứ}", vượt báo ngay "Vượt trần {n} ({căn cứ})." (validate onChange/onBlur) | `GetByLabel("Số lượng")`, `GetByText("Tối đa")` |
 | Phiếu: Lý do | Select required: Bỏ mũi, Đường may lệch, Sai size, Rách, Dơ bẩn, Khác | `GetByLabel("Lý do")` |
-| Phiếu: Ghi chú lý do | bắt buộc khi loại "Nhập sai sản lượng" hoặc lý do "Khác" | `GetByLabel("Ghi chú lý do")` |
-| Sửa / Hủy phiếu | Quản đốc: "Lý do sửa" required ("Quản đốc sửa phiếu phải nhập lý do."); không đổi được ngày và dòng đơn | `GetByRole(Button, "Sửa phiếu")`, `GetByRole(Button, "Hủy phiếu")` |
+| Phiếu: Ghi chú lý do | bắt buộc khi loại "Nhập sai sản lượng", "QA/QC làm mất" hoặc lý do "Khác"; các trường hợp còn lại nhãn "Ghi chú … (không bắt buộc)"; có HintTip giải thích | `GetByLabel(new Regex("^Ghi chú"))` |
+| Sửa / Hủy phiếu | Quản đốc: "Lý do sửa" required ("Quản đốc sửa phiếu phải nhập lý do."), TL: "Lý do sửa (không bắt buộc)"; không đổi được ngày và dòng đơn; nút Lưu disable khi form lỗi | `GetByRole(Button, "Sửa phiếu")`, `GetByRole(Button, "Hủy phiếu")` |
 | Lọc phiếu | "Từ ngày"/"Đến ngày" (tối đa 366 ngày: "Khoảng ngày lọc tối đa 366 ngày."), Tổ, Loại phiếu, Phiếu; tìm "Tìm theo công nhân, mã hàng, tổ, mã phiếu" | `GetByPlaceholder("Tìm theo công nhân, mã hàng, tổ, mã phiếu")` |
 | Đơn cắt bù | Button "Đơn cắt bù" → modal: Chi tiết cần cắt bù required ("Chọn chi tiết cần cắt bù."), Số lượng 1..số hàng hủy, Ngày cần, Ghi chú max 500; nút "Gửi đơn" | `GetByRole(Button, "Đơn cắt bù")`, `GetByRole(Button, "Thêm chi tiết")`, `GetByRole(Button, "Gửi đơn")` |
 | Trạng thái phiếu | Còn hiệu lực / Đã hủy; Đã ghi / Đã chốt (phiếu cũ) / Phiếu đã hủy | `GetByText("Còn hiệu lực")` |
@@ -55,6 +56,7 @@
 | Lưu sản lượng | `PUT/POST /api/v1/{team-leader\|manager}/output-records` | `SaveOutputPayload` (+ lý do khi Manager) | Toast "Đã lưu: thêm…, sửa…, xóa…." |
 | Danh sách phiếu lỗi | `GET /api/v1/{team-leader\|manager}/defect-records` | `DefectQuery` | Bảng phiếu |
 | Ghi / sửa / hủy phiếu | `POST /api/v1/team-leader/defect-records`; `PUT .../defect-records/{id}`; `POST .../{id}/cancel` | `CreateDefectPayload` / `UpdateDefectPayload` / `CancelDefectPayload` | Toast lưu; phiếu "Phiếu đã hủy" |
+| Trần số lượng phiếu (V2) | `GET /api/v1/{team-leader|manager}/defect-records/limit` | `{orderLineId, defectType, operationId?, responsibleWorkerId?, workDate?, exceptDefectId?}` | Dòng "Tối đa {n} · {căn cứ}" dưới ô Số lượng |
 | Đơn cắt bù từ phiếu | (qua `ReplacementCuttingModal`) | `{defectId, panels[{name, qty}], targetDate?, content?}` | Toast "Đã gửi đơn cắt bù cho Quản đốc duyệt." |
 | Phiếu của tôi | `GET /api/v1/common/my-defects` | `DefectQuery` | Bảng phiếu cá nhân |
 
@@ -70,3 +72,6 @@
 - `OutputEntryPage`/`DefectRecordsPage` không import `Can`; chặn truy cập hoàn toàn dựa vào `ProtectedRoute` + loại tổ.
 - Phiếu "Đã chốt (phiếu cũ)" là trạng thái legacy, FE vẫn hiển thị.
 - Đơn cắt bù chỉ cho mỗi phiếu một lần (hint) nhưng FE không chặn gửi lại ngoài cột "Đơn cắt bù".
+- (V2) Phiếu mới "QA/QC làm mất": trừ sản phẩm hoàn thiện của tổ, không trừ tiền; trần số lượng lấy từ API `/defect-records/limit` (`maxQuantity` có thể `null` = không trần) → lệch pha nếu số tải trước khác số lúc lưu.
+- (V2) Modal có `useFormErrors`: nút Lưu disable khi còn lỗi; ghi chú/lý do không bắt buộc có hậu tố "(không bắt buộc)" nên dùng Regex cho `GetByLabel`.
+- (V2) Sản lượng/phiếu của TL thay đổi do Quản đốc hoặc người khác → màn hình cần SSE (`/api/v1/common/realtime/stream`); test case kiểm "dữ liệu tự cập nhật" phải override `BlockRealtime => false`, mọi test khác giữ `true`.

@@ -16,6 +16,7 @@ internal static class PurchaseDeliveryDate
         DateOnly orderDate, int? orderId, CancellationToken ct)
     {
         if (dates is null || dates.Count == 0) return null;
+        if (dates.Distinct().Count() != dates.Count) return Messages.DeliveryDateDuplicated;
         DateOnly? due = orderId is { } id
             ? await uow.Repository<CustomerOrder>().Query().AsNoTracking()
                 .Where(o => o.OrderId == id).Select(o => (DateOnly?)o.DueDate).FirstOrDefaultAsync(ct)

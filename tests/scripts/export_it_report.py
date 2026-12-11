@@ -43,7 +43,7 @@ NFR_METRICS_DIR = ST_RESULTS_DIR / "nfr_metrics"
 
 BATCHES = {
     1: dict(
-        key="B1", spec_name="IT_B1_TestCases_Auth_HR.md", sheet="Batch1_Auth_HR", expected=212,
+        key="B1", spec_name="IT_B1_TestCases_Auth_HR.md", sheet="Batch1_Auth_HR", expected=220,
         title="Batch 1 — Auth & HR nền",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): đăng nhập/hồ sơ, tra cứu, RBAC, nhân viên, tài khoản, "
@@ -54,7 +54,7 @@ BATCHES = {
         stats_row=11, tc_first_row=9,
     ),
     2: dict(
-        key="B2", spec_name="IT_B2_TestCases_Master_Catalog.md", sheet="Batch2_Master_Catalog", expected=200,
+        key="B2", spec_name="IT_B2_TestCases_Master_Catalog.md", sheet="Batch2_Master_Catalog", expected=222,
         title="Batch 2 — Master Catalog",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): Customer, Supplier, Material, Product (ảnh, định mức, "
@@ -65,11 +65,11 @@ BATCHES = {
         stats_row=12, tc_first_row=None,  # None = nối tiếp sau dòng cuối đang có
     ),
     3: dict(
-        key="B3", spec_name="IT_B3_TestCases_DinhMuc_CongDoan.md", sheet="Batch3_DinhMuc_CongDoan", expected=171,
+        key="B3", spec_name="IT_B3_TestCases_DinhMuc_CongDoan.md", sheet="Batch3_DinhMuc_CongDoan", expected=156,
         title="Batch 3 — Định mức mã hàng & Công đoạn",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền chéo Admin/Accountant, định mức mã hàng (FK ghép theo "
-            "ProductId), nhập Excel định mức / công đoạn, trigger ProductMarker / PieceRate, UX_Operation_FinalStep, UQ_PieceRate, luồng duyệt đơn giá, "
+            "ProductId), nhập Excel định mức / công đoạn, trigger ProductMarker / PieceRate, UX_Operation_FinalStep, UQ_PieceRate, đơn giá chia theo giá tổng và hệ số bậc, "
             "các ca đồng thời (chạy lặp 6 lần). Dữ liệu nền S0 của Batch 3."
         ),
         precondition="Dữ liệu nền S0 (Batch 3); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
@@ -77,7 +77,7 @@ BATCHES = {
         stats_row=13, tc_first_row=None,
     ),
     4: dict(
-        key="B4", spec_name="IT_B4_TestCases_DonHang_PhanTo_NVL.md", sheet="Batch4_DonHang_PhanTo_NVL", expected=172,
+        key="B4", spec_name="IT_B4_TestCases_DonHang_PhanTo_NVL.md", sheet="Batch4_DonHang_PhanTo_NVL", expected=198,
         title="Batch 4 — Đơn hàng khách, Phân tổ & NVL đơn",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền chéo Admin/Manager/WarehouseKeeper, tạo/sửa/chuyển trạng thái đơn "
@@ -89,7 +89,7 @@ BATCHES = {
         stats_row=14, tc_first_row=None,
     ),
     5: dict(
-        key="B5", spec_name="IT_B5_TestCases_MuaHang.md", sheet="Batch5_Mua_hang", expected=122,
+        key="B5", spec_name="IT_B5_TestCases_MuaHang.md", sheet="Batch5_Mua_hang", expected=173,
         title="Batch 5 — Mua hàng",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền chéo Admin/Manager/Accountant/WarehouseKeeper, nhà cung cấp, "
@@ -101,7 +101,7 @@ BATCHES = {
         stats_row=15, tc_first_row=None,
     ),
     6: dict(
-        key="B6", spec_name="IT_B6_TestCases_NhapKho_ThieuGiao.md", sheet="Batch6_Nhap_kho_Thieu_giao", expected=125,
+        key="B6", spec_name="IT_B6_TestCases_NhapKho_ThieuGiao.md", sheet="Batch6_Nhap_kho_Thieu_giao", expected=134,
         title="Batch 6 — Nhập kho NVL & thiếu giao",
         requirement=(
             "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền chéo Admin/Manager/WarehouseKeeper, lập / sửa phiếu nhập NVL "
@@ -123,7 +123,62 @@ BATCHES = {
         ),
         precondition="Dữ liệu nền S0 (Batch 7); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
         race_forced=set(),  # ca đồng thời 042/057/062/109/125/133 Failed ổn định, không có ca chập chờn
-        stats_row=16, tc_first_row=None,
+        stats_row=17, tc_first_row=None,
+    ),
+    8: dict(
+        key="B8", spec_name="IT_B8_TestCases_Cap_Tra_NVL-BTP_Ton_Kiem_ke.md", sheet="Batch8_Cap_Tra_Ton_Kiem_ke", expected=136,
+        title="Batch 8 — Cấp / trả NVL-BTP, tồn kho & kiểm kê",
+        requirement=(
+            "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền, phiếu cấp / trả NVL và BTP, tồn kho (usp_Stock_Post), kiểm kê, ràng buộc DB, rollback và các ca đồng thời "
+            "(chạy lặp 6 lần). Dữ liệu nền S0 của Batch 8."
+        ),
+        precondition="Dữ liệu nền S0 (Batch 8); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
+        race_forced=set(),
+        stats_row=18, tc_first_row=None,
+    ),
+    9: dict(
+        key="B9", spec_name="IT_B9_TestCases_May_Phan_cong_Giao_viec_San_luong_Loi_QC.md", sheet="Batch9_May_San_luong_Loi_QC", expected=173,
+        title="Batch 9 — May: phân công, giao việc, sản lượng, lỗi QC",
+        requirement=(
+            "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền và cách ly theo tổ, phân công công đoạn, giao / thu việc, sản lượng, lỗi QC, ràng buộc DB, rollback và các ca đồng thời "
+            "(chạy lặp 6 lần). Dữ liệu nền S0 của Batch 9."
+        ),
+        precondition="Dữ liệu nền S0 (Batch 9); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
+        race_forced=set(),
+        stats_row=19, tc_first_row=None,
+    ),
+    10: dict(
+        key="B10", spec_name="IT_B10_TestCases_Thanh_pham_Xuat_giao_khach_Chuyen_xe.md", sheet="Batch10_ThanhPham_Giao_ChuyenXe", expected=152,
+        title="Batch 10 — Thành phẩm, xuất giao khách & chuyến xe",
+        requirement=(
+            "Integration Test API → Service → Test DB (SQL Server localhost): phân quyền, bàn giao / nhập kho thành phẩm, phiếu xuất giao khách, xe và chuyến xe, ràng buộc DB, rollback và các ca đồng thời "
+            "(chạy lặp 6 lần). Dữ liệu nền S0 của Batch 10."
+        ),
+        precondition="Dữ liệu nền S0 (Batch 10); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
+        race_forced=set(),
+        stats_row=20, tc_first_row=None,
+    ),
+    11: dict(
+        key="B11", spec_name="IT_B11_TestCases_Cham_cong_Suat_an_Don_xin.md", sheet="Batch11_ChamCong_SuatAn_DonXin", expected=170,
+        title="Batch 11 — Chấm công, suất ăn & đơn xin",
+        requirement=(
+            "Integration Test API → Service → Test DB (SQL Server localhost): agent chấm công (API key), bảng công, suất ăn, tạo và xử lý đơn xin, ràng buộc DB, rollback và các ca đồng thời "
+            "(chạy lặp 6 lần). Dữ liệu nền S0 của Batch 11."
+        ),
+        precondition="Dữ liệu nền S0 (Batch 11); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
+        race_forced={"IT_B11_050"},
+        stats_row=21, tc_first_row=None,
+    ),
+    12: dict(
+        key="B12", spec_name="IT_B12_TestCases_Thanh_toan_don_Luong_Chi_phi_thang.md", sheet="Batch12_ThanhToan_Luong_ChiPhi", expected=134,
+        title="Batch 12 — Thanh toán đơn, lương & chi phí tháng",
+        requirement=(
+            "Integration Test API → Service → Test DB (SQL Server localhost): thanh toán đơn hàng, nhập / duyệt bảng lương, phiếu lương, lương tạm tính, chi phí tháng, ràng buộc DB, rollback và các ca đồng thời "
+            "(chạy lặp 6 lần). Dữ liệu nền S0 của Batch 12."
+        ),
+        precondition="Dữ liệu nền S0 (Batch 12); Test DB thật; mỗi ca tự Rollback / dọn dữ liệu",
+        race_forced={"IT_B12_031"},
+        stats_row=22, tc_first_row=None,
     ),
 }
 CFG: dict = {}
@@ -390,7 +445,10 @@ def color_results(ws) -> None:
 
 
 def build_sheet(wb, cases: list[dict], results: dict[str, str], notes: dict[str, str]):
+    sheet_prefix = {"it": "Batch", "st": "Module", "nfr": "Group"}[SUITE]
+    old_index = None
     if SHEET_NAME in wb.sheetnames:
+        old_index = wb.sheetnames.index(SHEET_NAME)
         existing = wb[SHEET_NAME]
         has_round2 = any(existing.cell(r, COLS["r2"]).value not in (None, "", "Pending")
                          for r in range(FIRST_DATA_ROW, existing.max_row + 1))
@@ -398,13 +456,16 @@ def build_sheet(wb, cases: list[dict], results: dict[str, str], notes: dict[str,
             sys.exit(f"Sheet {SHEET_NAME} đã có dữ liệu Round 2; dừng để không ghi đè. Xóa tay sheet nếu thật sự muốn tạo lại.")
         del wb[SHEET_NAME]
 
-    template = wb[TEMPLATE_SHEET]
+    if TEMPLATE_SHEET in wb.sheetnames:
+        template = wb[TEMPLATE_SHEET]
+    else:
+        template = wb[[n for n in wb.sheetnames if n.startswith(sheet_prefix)][-1]]
     ws = wb.copy_worksheet(template)
     ws.title = SHEET_NAME
-    sheet_prefix = {"it": "Batch", "st": "Module", "nfr": "Group"}[SUITE]
     others = [n for n in wb.sheetnames if n.startswith(sheet_prefix) and n != SHEET_NAME]
     anchor = wb.sheetnames.index(others[-1]) if others else wb.sheetnames.index("Test Statistics")
-    wb.move_sheet(ws, offset=(anchor + 1) - wb.sheetnames.index(SHEET_NAME))
+    target = old_index if old_index is not None else anchor + 1
+    wb.move_sheet(ws, offset=target - wb.sheetnames.index(SHEET_NAME))
 
     # Style mẫu: lấy trước khi xóa dữ liệu mẫu.
     group_style = {c: ws.cell(GROUP_ROW_TEMPLATE, c) for c in range(1, 17)}
@@ -481,6 +542,20 @@ def update_summary_sheets(wb, ws, cases: list[dict]) -> None:
             pass
         if stats[f"C{sr}"].value in (None,):
             stats[f"B{sr}"] = sr - 10
+    if stats[f"C{sr}"].value == "Sub total":  # hết chỗ cho batch mới: dời khối tổng (Sub total → coverage) xuống 1 dòng, giữ style
+        for r in range(sr + 4, sr - 1, -1):
+            for col in range(1, 10):
+                copy_style(stats.cell(r, col), stats.cell(r + 1, col))
+                stats.cell(r + 1, col).value = stats.cell(r, col).value
+        for col in range(1, 10):
+            copy_style(stats.cell(sr - 1, col), stats.cell(sr, col))
+            stats.cell(sr, col).value = None
+        stats[f"B{sr}"] = sr - 10
+        t = sr + 1
+        for c in "DEFGH":
+            stats[f"{c}{t}"] = f"=SUM({c}11:{c}{sr})"
+        stats[f"E{sr + 4}"] = f"=(D{t}+E{t})*100/(H{t}-G{t})"
+        stats[f"E{sr + 5}"] = f"=D{t}*100/(H{t}-G{t})"
     if stats[f"C{sr}"].value == "Test coverage":  # hết chỗ cho batch mới: dời 2 dòng tổng kết xuống 1 dòng, giữ style
         for r in (sr + 1, sr):
             for col in range(1, 10):
@@ -502,22 +577,19 @@ def update_summary_sheets(wb, ws, cases: list[dict]) -> None:
             groups.append((c["group"], []))
         groups[-1][1].append(c["id"])
     style_row = 13
-    first = CFG["tc_first_row"]
-    if first is None:  # nối tiếp danh sách các batch trước, đánh số tiếp
-        first = max((r for r in range(9, tc.max_row + 1) if tc.cell(r, 2).value not in (None, "")), default=8) + 1
-        first = max(first, 9)
-    base_no = int(tc.cell(first - 1, 2).value) if first > 9 else 0
-    for i, (name, ids) in enumerate(groups):
-        r = first + i
+    last = max((r for r in range(9, tc.max_row + 1) if tc.cell(r, 2).value not in (None, "")), default=8)
+    rows = [[tc.cell(r, c).value for c in range(3, 7)] for r in range(9, last + 1)]
+    at = next((i for i, row in enumerate(rows) if row[1] == SHEET_NAME), len(rows))
+    rows = [row for row in rows if row[1] != SHEET_NAME]
+    rows[at:at] = [[name, SHEET_NAME, f"{len(ids)} ca: {ids[0]} → {ids[-1]}", CFG["precondition"]] for name, ids in groups]
+    for i in range(max(len(rows), last - 8)):
+        r = 9 + i
         for col in range(2, 7):
             if r > 13:
                 copy_style(tc.cell(style_row, col), tc.cell(r, col))
-        tc.cell(r, 2).value = str(base_no + i + 1)
-        tc.cell(r, 3).value = name
-        tc.cell(r, 4).value = SHEET_NAME
-        tc.cell(r, 5).value = f"{len(ids)} ca: {ids[0]} → {ids[-1]}"
-        tc.cell(r, 6).value = CFG["precondition"]
-        for col in range(2, 7):
+        values = [str(i + 1), *rows[i]] if i < len(rows) else [None] * 5
+        for col, value in zip(range(2, 7), values):
+            tc.cell(r, col).value = value
             wrap_style(tc.cell(r, col))
 
 

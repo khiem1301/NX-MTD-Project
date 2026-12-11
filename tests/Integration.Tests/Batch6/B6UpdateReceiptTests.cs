@@ -60,6 +60,7 @@ public sealed class B6UpdateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_037_Update_Returned_Receipt_Resubmits_As_Pending()
     {
+        await ReleasePendingAsync(R.Mr1);
         var id = R.Mr4.MaterialReceiptId;
 
         var r = await Put6(id, CustBody([CL(R.Om1.OrderMaterialId, 10m)]));
@@ -73,6 +74,7 @@ public sealed class B6UpdateReceiptTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_038_Switching_Source_Is_Consistent_With_Computed_Column()
     {
+        await ReleasePendingAsync(R.Mr2);
         var id = R.Mr1.MaterialReceiptId;
         var body = SupBody([SL(R.Pol3.PurchaseOrderLineId, 10m)]);
 

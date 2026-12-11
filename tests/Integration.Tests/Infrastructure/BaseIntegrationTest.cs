@@ -85,8 +85,12 @@ public abstract class BaseIntegrationTest : IAsyncLifetime
 
     private readonly Dictionary<string, string> _roleTokens = new();
 
+    /// <summary>Lớp con đăng ký thêm tài khoản/alias ngoài S0 (vd. tl_s2) cho <see cref="SendAsAsync"/>.</summary>
+    protected virtual Account? ResolveExtraAccount(string key) => null;
+
     private Account ResolveAccount(string key)
     {
+        if (ResolveExtraAccount(key) is { } extra) return extra;
         var s0 = S0Source ?? throw new InvalidOperationException("Lớp test này chưa seed S0: không có token để gửi.");
         return key.ToLowerInvariant() switch
         {

@@ -179,6 +179,12 @@ public sealed class B6ConcurrencyTests(ITestOutputHelper output) : B6ConcurrentT
         for (var i = 0; i < Rounds; i++)
         {
             var (mr, _) = await NewPendingAsync(10m, supplier: true);
+            await using (var seed = NewDb())   // mỗi vòng thêm một lần giao dự kiến, vòng nào cũng là lần giao cuối
+            {
+                var done = await seed.MaterialReceipts.CountAsync(x => x.PurchaseOrderId == R.Po2.PurchaseOrderId && x.Status == ReceiptStatuses.Confirmed);
+                await seed.PurchaseOrders.Where(p => p.PurchaseOrderId == R.Po2.PurchaseOrderId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.ExpectedDeliveryCount, p => (byte)(done + 1)));
+            }
             var onHand = await OnHandAsync(Mat);
             var results = await RaceAsync(() => ConfirmAsync(mr.MaterialReceiptId, mgr), () => ConfirmAsync(mr.MaterialReceiptId, adm));
 

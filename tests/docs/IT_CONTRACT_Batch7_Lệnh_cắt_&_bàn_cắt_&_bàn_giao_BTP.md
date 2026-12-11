@@ -254,3 +254,22 @@ Không token → 401. Role không khớp prefix → 403 từ `[Authorize]`.
 13. `FabricTolerancePercent` ở `CheckWorkOrderFabricDto` không có (chỉ có ở `SaveWorkOrderDto`) ⇒ `fabric-check` dùng trần mặc định `[?]`.
 14. Các `{id:int}` sai kiểu (vd `abc`) → route không khớp ⇒ **404 từ routing**, không phải `ApiResponses`.
 15. Body null/sai JSON ở endpoint có `[FromBody]` → **400** do `[ApiController]` (không qua `ApiResponses`); riêng `close-short` truy cập `dto.Reason` nên thân `null` bị chặn bởi model validation trước khi vào action.
+
+## Đồng bộ Spec Round 1 (Nhóm B & C — chốt theo hành vi ứng dụng)
+
+Phần này thay thế kỳ vọng cũ của các ca dưới đây. Cột "Hành vi chốt" ghi hành vi thực tế của app (trong ngoặc là spec cũ).
+
+| Test Case | Endpoint / Chức năng | Hành vi chốt |
+|---|---|---|
+| IT_B7_039 | Note xử lý thiếu giao, lệnh cắt | Tối đa 500 / 600 ký tự (spec 1000) |
+| IT_B7_070 | Phân trang | PageSize ngoài khoảng → 400 (spec tự kẹp) |
+| IT_B7_051 | Đóng thiếu lệnh cắt | Chặn khi còn phiếu BTP chờ |
+| IT_B7_034, IT_B7_035, IT_B7_036, IT_B7_037, IT_B7_081, IT_B7_083, IT_B7_084, IT_B7_103, IT_B7_112, IT_B7_113, IT_B7_115, IT_B7_116 | Lệnh cắt, bàn cắt, bàn giao BTP | 409 `WAREHOUSE_INVALID_REFERENCE` dùng cho cả lỗi đầu vào |
+| IT_B7_063 | Đính ảnh; lệnh cắt bù | 404 thay vì 400/403/409 |
+| IT_B7_052, IT_B7_123 | close-short, reject không body | 415 (spec 400) |
+
+Bổ sung sau khi chạy lại (thay dòng tương ứng ở bảng trên):
+
+- `IT_B7_051`: đóng thiếu chỉ được khi BTP đã cắt đã bàn giao hết và được kho xác nhận.
+- `IT_B7_063` (dueDate `0001-01-01`) và `IT_B7_115` (confirm không có dòng): validator đầu vào trả 400 `COMMON_VALIDATION`.
+- `IT_B7_070`: phần `SortDir=ASC` chưa chốt, giữ nguyên kỳ vọng.

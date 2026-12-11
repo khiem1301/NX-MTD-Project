@@ -1,0 +1,112 @@
+[
+  {
+    "Id": "ST_M13_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_010",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu thẻ 'Thành tiền' | thiếu thẻ 'Phế phẩm'"
+  },
+  {
+    "Id": "ST_M13_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_017",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: tab 2 không nhận lỗi BE rõ ràng"
+  },
+  {
+    "Id": "ST_M13_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M13_022",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

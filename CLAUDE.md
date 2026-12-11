@@ -27,4 +27,5 @@
 - **Chờ:** **CẤM** `Task.Delay` / `Thread.Sleep`; dùng auto-wait và `Assertions.Expect(...)`, `WaitForURLAsync`, `WaitForResponseAsync`.
 - **Dữ liệu:** mọi bản ghi do test tạo phải có tiền tố `ST_AUTO_` (mã, tên, ghi chú) và được test tự dọn qua giao diện/API công khai sau khi chạy; không hardcode ID.
 - **Hạ tầng:** kế thừa `tests/System.Tests/BaseSystemTest.cs` (`NewPageAsRoleAsync`, `GotoAndWaitAsync`, `AssertToastAsync`); URL qua `ST_BASE_URL`, tài khoản trong `appsettings.SystemTest.json`; ảnh lỗi tự lưu `tests/docs/ST_RESULTS/screenshots/<CaseID>.png`.
-- **Báo cáo:** `.trx` đặt tên `ST_M<N>_Round<1|2>.trx` → `parse_trx.py` → `export_it_report.py --suite st --batch <N> --round <R>` → `tests/docs/Report-5.3_System Test.xlsx`.
+- **Báo cáo:** `.trx` đặt tên `ST_M<N>_Round<1|2|3>.trx` → `dotnet run --project tests/TrxExporter -- --trx <file.trx> --round <R> [--module <N>] [--tester <Tên>]` (thay `parse_trx.py` + `export_it_report.py --suite st`, máy không cần Python) → xuất `tests/docs/ST_RESULTS/ST_M<N>_Round<R>.json`, `_Failed.md` và điền `tests/docs/Report-5.3_System Test_FRs.xlsx`.
+- **Dữ liệu mồi:** dùng `tests/System.Tests/SeedKit.cs` (tạo qua API công khai); không phụ thuộc mã đơn / mã hàng có sẵn trên server.

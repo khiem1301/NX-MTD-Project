@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M7_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_002",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: 101: nút Lưu không bị disabled-khóa như đặc tả"
+  },
+  {
+    "Id": "ST_M7_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không khai được 2 chi tiết cắt lẻ trùng nhau (ô Chi tiết không có lựa chọn) | thiếu toast duplicateExtra"
+  },
+  {
+    "Id": "ST_M7_004",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu Alert 'Không đủ vải cho lệnh cắt' / 'Vải không đủ rộng để cắt'"
+  },
+  {
+    "Id": "ST_M7_005",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: lệnh thứ 2 không hiện lỗi BE rõ ràng"
+  },
+  {
+    "Id": "ST_M7_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_008",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu SL không báo 'Nhập số lượng sau cắt cho ít nhất một màu - size.' | bỏ trống Ca không báo required"
+  },
+  {
+    "Id": "ST_M7_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_010",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: 50 hợp lệ nhưng Xác nhận disabled"
+  },
+  {
+    "Id": "ST_M7_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_015",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: trống: không báo required / OK không disabled | thiếu toast 'Đã đóng lệnh cắt thiếu, lệnh cắt hoàn thành.' | trạng thái không là 'Hoàn thành' sau F5"
+  },
+  {
+    "Id": "ST_M7_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_020",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không hiện hộp 'Xác nhận số được giao?' | từ chối thiếu lý do: OK không disabled"
+  },
+  {
+    "Id": "ST_M7_021",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: chưa tick: nút 'Xác nhận (0)' phải disabled"
+  },
+  {
+    "Id": "ST_M7_022",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu lý do: OK không disabled"
+  },
+  {
+    "Id": "ST_M7_023",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_024",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_027",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Cần lùi thời điểm tạo phiếu quá 1 giờ nhưng hệ thống không có API công khai để chỉnh timestamp: bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M7_028",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

@@ -81,7 +81,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
     {
         var rv = await RvAsync(P.Po1.PurchaseOrderId);
 
-        await RejectPlace(PlaceBody(rv, [PLine(P.Pol3.PurchaseOrderLineId, 10m, 1_000m)]), 400, 404);
+        await RejectPlace(PlaceBody(rv, [PLine(P.Pol3.PurchaseOrderLineId, 10m, 1_000m)]), 409);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
 
         r.ShouldNotBeServerError();
         if (r.Code == 200) (await PolsAsync(id)).Should().HaveCount(2);
-        else { r.Code.Should().Be(400); await Unchanged(before); }
+        else { r.Code.Should().Be(409, r.ToString()); await Unchanged(before); }
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
             ? [PLine(P.Pol1.PurchaseOrderLineId, 1m, 1m), PLine(P.Pol2.PurchaseOrderLineId, 1m, 1m), PLine(P.Pol2.PurchaseOrderLineId + 1_000_000, 1m, 1m)]
             : [PLine(P.Pol1.PurchaseOrderLineId, 1m, 1m), PLine(P.Pol1.PurchaseOrderLineId, 2m, 2m), PLine(P.Pol2.PurchaseOrderLineId, 1m, 1m)];
 
-        await RejectPlace(PlaceBody(rv, lines), 400, 404);
+        await RejectPlace(PlaceBody(rv, lines), 409);   // PURCHASE_ORDER_LINES_MISMATCH
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
         var rv = await RvAsync(P.Po1.PurchaseOrderId);
         var sid = kind == "discontinued" ? B.Su3.SupplierId : await MissingSupplierIdAsync();
 
-        await RejectPlace(PlaceBody(rv, Po1Lines(), sid), 400, 404);
+        await RejectPlace(PlaceBody(rv, Po1Lines(), sid), kind == "discontinued" ? 409 : 404);   // SUPPLIER_NOT_ACTIVE / không tồn tại
         (await PoAsync(P.Po1.PurchaseOrderId)).SupplierId.Should().Be(B.Su1.SupplierId);
     }
 
@@ -185,7 +185,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
         var before = await Snap5();
         var id = kind == "abc" ? "abc" : (await MissingPoIdAsync()).ToString();
 
-        var r = await Call("manager", Post, $"{TRK}/{id}/place", PlaceBody(null, Po1Lines()));
+        var r = await Call("manager", Post, $"{TRK}/{id}/place", PlaceBody(new byte[8], Po1Lines()));
 
         r.Code.Should().Be(404, r.ToString());
         await Unchanged(before);
@@ -302,6 +302,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
     public async Task IT_B5_081_Reprice_Changes_Only_UnitPrice()
     {
         var id = P.Po2.PurchaseOrderId;
+        await MarkReturnedAsync(id);
         var rv = await RvAsync(id);
         var audit = await AuditCountAsync5();
 
@@ -339,11 +340,12 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
     [Fact]
     public async Task IT_B5_083_Reprice_With_Line_Of_Another_Po_Is_Rejected()
     {
+        await MarkReturnedAsync(P.Po2.PurchaseOrderId);
         var before = await Snap5();
 
         var r = await Call("manager", Post, RepriceUrl(P.Po2.PurchaseOrderId), Rep(await RvAsync(P.Po2.PurchaseOrderId), [RLine(P.Pol1.PurchaseOrderLineId, 1m)]));
 
-        Rejected(r, 400, 404);
+        Rejected(r, 409);
         await Unchanged(before);
     }
 
@@ -354,6 +356,7 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
     [InlineData("IT_B5_084", "noLines")]
     public async Task IT_B5_084_Reprice_Invalid_Values(string caseId, string kind)
     {
+        await MarkReturnedAsync(P.Po2.PurchaseOrderId);
         var rv = await RvAsync(P.Po2.PurchaseOrderId);
         object[] lines = kind switch
         {
@@ -376,13 +379,14 @@ public sealed class B5TrackingTests(ITestOutputHelper output) : B5TestBase(outpu
     [Fact]
     public async Task IT_B5_085_Reprice_Duplicate_Line_Is_Rejected()
     {
+        await MarkReturnedAsync(P.Po2.PurchaseOrderId);
         var before = await Snap5();
         var rv = await RvAsync(P.Po2.PurchaseOrderId);
 
         var r = await Call("manager", Post, RepriceUrl(P.Po2.PurchaseOrderId),
             Rep(rv, [RLine(P.Pol3.PurchaseOrderLineId, 40_000m), RLine(P.Pol3.PurchaseOrderLineId, 41_000m)]));
 
-        Rejected(r, 400);
+        Rejected(r, 409);
         await Unchanged(before);
     }
 

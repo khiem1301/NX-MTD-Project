@@ -31,7 +31,7 @@ public sealed class FgHandoversController : QaQcBaseController
 
     [HttpGet("handoverable")]
     public async Task<IActionResult> GetHandoverable([FromQuery] int orderId, CancellationToken ct) =>
-        this.ToResponse(await _handovers.GetHandoverableAsync(orderId, ct));
+        this.ToResponse(await _handovers.GetHandoverableAsync(orderId, ct, SewingTeamId));
 
     /// <summary>DEV-ALL-183: thành phẩm của tổ may mà QA/QC thuộc về, còn chờ bàn giao (mọi đơn).</summary>
     [HttpGet("team-handoverable")]

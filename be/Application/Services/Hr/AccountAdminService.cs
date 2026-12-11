@@ -74,6 +74,8 @@ public sealed class AccountAdminService : IAccountAdminService
         var employee = await _employees.GetFullAsync(employeeId, ct);
         var account = employee?.Account;
         if (employee is null || account is null || !_scope.CanSee(employee.Role.RoleCode)) return Fail.NotFound<TemporaryPasswordDto>();
+        if (employee.Status != RecordStatus.Active)
+            return Result<TemporaryPasswordDto>.Failure(ErrorCodes.EmployeeNotActive, Messages.EmployeeNotActive, ResultKind.Validation);
 
         var temp = _passwords.Generate();
         account.PasswordHash = _hasher.Hash(temp);

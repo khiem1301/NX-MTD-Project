@@ -45,7 +45,7 @@
 | :--- | :--- | :--- | :--- |
 | Danh sách đơn (Admin) | `GET /api/v1/admin/customer-orders` | `page,pageSize,keyword,status,customerId` | Bảng + phân trang |
 | Mã đơn gợi ý | `GET /api/v1/admin/customer-orders/next-code` | — | Điền sẵn Mã đơn hàng |
-| Tạo / sửa đơn | `POST /api/v1/admin/customer-orders`; `PUT .../customer-orders/{id}` | header đơn + `blocks[{productId, unitPrice, lines[{color,size,qty}]}]` + `rowVer` | Điều hướng chi tiết; lỗi theo trường hiện dưới ô; "Vui lòng sửa các ô báo đỏ ở phần mã hàng." nếu FE chặn |
+| Tạo / sửa đơn | `POST /api/v1/admin/customer-orders`; `PUT .../customer-orders/{id}` | header đơn + `lines[{productId, color, sizeCode, orderedQty, cmtUnitPrice}]` phẳng ở cấp gốc (không có blocks[]; đồng bộ theo payload thực tế) + `rowVer` | Điều hướng chi tiết; lỗi theo trường hiện dưới ô; "Vui lòng sửa các ô báo đỏ ở phần mã hàng." nếu FE chặn |
 | Chi tiết đơn | `GET /api/v1/admin/customer-orders/{id}` | — | Trang chi tiết |
 | Hủy / Dừng | `POST .../customer-orders/{id}/cancel`, `.../stop` | `{reason}` | Trạng thái đơn đổi |
 | Chuyển sang sản xuất | `POST .../customer-orders/{id}/start-production` | — | Toast `productionStarted` "Đã chuyển đơn hàng sang sản xuất." |
@@ -68,3 +68,9 @@
 - `copyFrom` lấy từ query string: FE không xử lý rõ ràng khi id không tồn tại.
 - Manager không có quyền sửa đơn nhưng vẫn vào được `/order-line-teams`; Admin cũng vào được — FE không phân biệt phạm vi ghi.
 - Nhiều nút chỉ có icon + `aria-label` (xem/tạo mã hàng trong đơn): Semantic Locator phải dựa vào aria-label.
+
+## Thay đổi sau bảo vệ lần 1 (đã đối chiếu Frontend)
+
+- Nút Lưu/Xác nhận của form modal bị `disabled` khi form đang có lỗi (`useFormErrors`): assert nút disabled + thông báo lỗi dưới ô, không chờ bấm được (`UiKit.SaveOrBlockedAsync`).
+- Nhãn ô ghi chú: "Ghi chú (không bắt buộc)".
+- Tạo đơn mới bắt buộc chọn file "NVL của đơn" và nhập "% tiền mua NVL", "% tiền trả công"; lưu xong hiện hộp "Kết quả nhập Excel" (nút "Đóng").

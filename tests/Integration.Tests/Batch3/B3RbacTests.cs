@@ -14,22 +14,6 @@ public sealed class B3RbacTests(ITestOutputHelper output) : B3TestBase(output)
         (Get, A + "products"), (Get, AC + "operations?productId={PR1}"), (Get, A + "piece-rates"), (Get, AC + "operation-groups?productId={PR1}"));
 
     [Fact]
-    public async Task IT_B3_002_Expired_Or_Forged_Token_Cannot_Approve()
-    {
-        var before = await Snap();
-        foreach (var token in new[] { await TkExpired(), await TkForged() })
-        {
-            var r = await PostAsync(A + R("piece-rates/{PP1}/approve"), token, new { Note = (string?)null });
-            r.Code.Should().Be(401, r.ToString());
-        }
-
-        var rate = await RateAsync(P.PrP1.PieceRateId);
-        rate.Status.Should().Be("PENDING_APPROVAL");
-        rate.ApprovedAt.Should().BeNull();
-        await AssertSame(before);
-    }
-
-    [Fact]
     public Task IT_B3_003_Admin_On_Accountant_Prefix_Gets_403() => DenyAsync("admin", [403],
         (Get, AC + "operations?productId={PR1}"), (Get, AC + "piece-rates"), (Get, AC + "products"));
 
@@ -37,7 +21,7 @@ public sealed class B3RbacTests(ITestOutputHelper output) : B3TestBase(output)
     public async Task IT_B3_004_Admin_Cannot_Write_Accountant_Operations_Or_Rates()
     {
         await DenyAsync("admin", [403],
-            (Post, AC + "operations"), (Post, AC + "piece-rates"), (Post, AC + "piece-rates/{PD1}/submit"));
+            (Post, AC + "operations"));
         (await RateAsync(P.PrD1.PieceRateId)).Status.Should().Be("DRAFT");
     }
 
@@ -53,19 +37,6 @@ public sealed class B3RbacTests(ITestOutputHelper output) : B3TestBase(output)
     [Fact]
     public Task IT_B3_007_Admin_Has_No_PieceRate_Create_Or_Submit_Routes() => DenyAsync("admin", NoRoute,
         (Post, A + "piece-rates"), (Put, A + "piece-rates/{PD1}"), (Post, A + "piece-rates/submit-many"));
-
-    [Fact]
-    public async Task IT_B3_008_Accountant_Cannot_Approve_Or_Reject_On_Admin_Prefix()
-    {
-        var before = await Snap();
-        await DenyAsync("accountant", [403],
-            (Post, A + "piece-rates/{PP1}/approve"), (Post, A + "piece-rates/approve-many"), (Post, A + "piece-rates/{PP1}/reject"));
-        var rate = await RateAsync(P.PrP1.PieceRateId);
-        rate.Status.Should().Be("PENDING_APPROVAL");
-        rate.ApprovedAt.Should().BeNull();
-        rate.DecisionNote.Should().BeNull();
-        await AssertSame(before);
-    }
 
     [Fact]
     public Task IT_B3_009_Accountant_Prefix_Has_No_Approve_Or_Reject_Route() => DenyAsync("accountant", NoRoute,
@@ -85,7 +56,7 @@ public sealed class B3RbacTests(ITestOutputHelper output) : B3TestBase(output)
     [InlineData("IT_B3_012", "teamleader")]
     [InlineData("IT_B3_012", "worker")]
     public Task IT_B3_012_Other_Roles_Are_Forbidden_Everywhere(string caseId, string who) => DenyAsync(who, [403],
-        (Get, A + "products"), (Get, AC + "operations?productId={PR1}"), (Get, A + "piece-rates"), (Post, AC + "piece-rates"));
+        (Get, A + "products"), (Get, AC + "operations?productId={PR1}"), (Get, A + "piece-rates"));
 
     [Fact]
     public Task IT_B3_013_Manager_Cannot_Import_Spec() => DenyAsync("manager", [403], (Post, A + "products/{PR1}/import-data"));

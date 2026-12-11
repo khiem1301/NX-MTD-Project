@@ -53,12 +53,19 @@ public sealed class B3ProductSpecTests(ITestOutputHelper output) : B3TestBase(ou
     [Fact]
     public async Task IT_B3_026_Save_Spec_Adds_Component_Replaces_Norms_And_Keeps_Variants()
     {
+        await using (var seed = NewDb())   // nhóm bìa đang có bìa của đơn chưa xong thì không đổi được chi tiết: gỡ bìa của đơn trước
+        {
+            await seed.ProductMarkerRatios.Where(x => x.ProductMarker.ProductId == B.Pr1.ProductId).ExecuteDeleteAsync();
+            await seed.ProductMarkers.Where(x => x.ProductId == B.Pr1.ProductId).ExecuteDeleteAsync();
+        }
+
         var variantsBefore = (await VariantsAsync(B.Pr1.ProductId)).Select(v => (v.ProductVariantId, v.ProductColorId, v.SizeCode, v.Status)).ToList();
         var colorsBefore = await ColorCountAsync();
 
         var r = await PutSpec(SpecBody(
             comps: [.. BaseComps(), Comp("Cổ", "PANEL", 1)],
-            norms: [Norm("Thân trước", "Đen", B.Ma1.MaterialId), Norm("Cổ", "Đen", B.Ma2.MaterialId), Norm("Thân trước", "Trắng", B.Ma2.MaterialId)],
+            // Chốt Spec: một bìa chỉ trải trên một vải, nên hai chi tiết cùng nhóm bìa dùng chung vải trong một màu.
+            norms: [Norm("Thân trước", "Đen", B.Ma1.MaterialId), Norm("Cổ", "Đen", B.Ma1.MaterialId), Norm("Thân trước", "Trắng", B.Ma2.MaterialId)],
             mcomps: [MComp(1, "Thân trước"), MComp(1, "Cổ")], mcolors: [MColor(1, "Đen"), MColor(1, "Trắng")]));
 
         r.Code.Should().Be(200, r.ToString());
@@ -99,6 +106,12 @@ public sealed class B3ProductSpecTests(ITestOutputHelper output) : B3TestBase(ou
     [Fact]
     public async Task IT_B3_028_Removing_Used_And_Unused_Components_Deletes_Or_Retires()
     {
+        await using (var seed = NewDb())   // nhóm bìa đang có bìa của đơn chưa xong thì không đổi được chi tiết: gỡ bìa của đơn trước
+        {
+            await seed.ProductMarkerRatios.Where(x => x.ProductMarker.ProductId == B.Pr1.ProductId).ExecuteDeleteAsync();
+            await seed.ProductMarkers.Where(x => x.ProductId == B.Pr1.ProductId).ExecuteDeleteAsync();
+        }
+
         var before = await Snap();
         var r = await PutSpec(SpecBody(comps: [BaseComps()[2]], norms: [], mcomps: [], mcolors: []));
 
@@ -184,12 +197,14 @@ public sealed class B3ProductSpecTests(ITestOutputHelper output) : B3TestBase(ou
     [Fact]
     public async Task IT_B3_035_One_Component_Can_Use_Two_Materials()
     {
+        var before = await Snap();
         var r = await PutSpec(SpecBody(norms: [Norm("Thân trước", "Đen", B.Ma1.MaterialId), Norm("Thân trước", "Đen", B.Ma2.MaterialId)],
             mcomps: [], mcolors: []));
 
-        r.Code.Should().Be(200, r.ToString());
-        (await NormsOfAsync(B.Pr1.ProductId)).Count(n => n.ProductColorId == B.Pr1Black.ProductColorId
-            && n.ProductComponentId == B.Pr1Front.ProductComponentId).Should().Be(2);
+        // Chốt Spec: mỗi chi tiết cắt chỉ một vải trong một màu.
+        r.Code.Should().Be(400, r.ToString());
+        r.ToString().Should().Contain("PRODUCT_SPEC_INVALID");
+        await AssertSame(before);
     }
 
     [Fact]

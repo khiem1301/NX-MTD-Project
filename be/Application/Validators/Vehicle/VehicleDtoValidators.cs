@@ -36,6 +36,7 @@ public sealed class StartVehicleTripDtoValidator : AbstractValidator<StartVehicl
         RuleFor(x => x.VehicleId).GreaterThan(0);
         RuleFor(x => x.TripDate).NotEmpty();
         RuleFor(x => x.DriverName).NotEmpty().When(x => x.DriverEmployeeId is null).WithMessage(WarehouseMessages.DriverRequired);
+        RuleFor(x => x.DriverName).Empty().When(x => x.DriverEmployeeId is not null).WithMessage(WarehouseMessages.DriverOnlyOne);
         RuleFor(x => x.DriverName).MaximumLength(100);
         RuleFor(x => x.Purpose).MaximumLength(300);
         RuleFor(x => x.OdometerStart).Cascade(CascadeMode.Stop)

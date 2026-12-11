@@ -244,7 +244,7 @@ public sealed class B1EmployeeUpdateResignTests(ITestOutputHelper output) : B1Te
         var r = await PostAsync(A + $"Employees/{S0.Adm.EmployeeId}/resign", token, await ResignBodyAsync(S0.Adm.EmployeeId, Clock.Today));
 
         r.ShouldNotBeServerError();
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         var after = await EmployeeAsync(S0.Adm.EmployeeId);
         Note($"IT_B1_105 trạng thái thực tế: Employee.Status={after.Status}, Account.Status={(await AccountAsync(S0.Adm.AccountId)).Status}");
         await AssertDbUnchangedAsync(before);

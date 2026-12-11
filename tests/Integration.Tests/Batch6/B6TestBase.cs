@@ -20,6 +20,7 @@ public sealed record Snap6(Snap4 Base, string Detail);
 public abstract class B6TestBase : B5TestBase
 {
     protected B6Context R { get; private set; } = null!;
+    protected override bool SeedPaymentProof => false;
     protected static string MRM => M + "material-receipts";
     protected static string MRW => WK + "material-receipts";
     protected static string SDM => M + "short-deliveries";
@@ -245,6 +246,16 @@ public abstract class B6TestBase : B5TestBase
     protected static string Vn(int length) => string.Concat(Enumerable.Repeat("Ghi chú nhập kho ", length / 17 + 1))[..length];
 
     protected static int ReceiptIdOf(Api r) => B1Json.Int(r.Data, "materialReceiptId") ?? -1;
+
+    /// <summary>Seed: NVL đang có phiếu chờ xác nhận thì không lập thêm được, nên gỡ phiếu chờ có sẵn khỏi trạng thái PENDING.</summary>
+    protected async Task ReleasePendingAsync(NX_MTD.Domain.Entities.MaterialReceipt receipt)
+    {
+        await using var db = NewDb();
+        var row = await db.MaterialReceipts.SingleAsync(x => x.MaterialReceiptId == receipt.MaterialReceiptId);
+        row.Status = "RETURNED";
+        row.ReturnReason = "Gỡ phiếu chờ cho ca test";
+        await db.SaveChangesAsync();
+    }
 
     protected static void NoLeak(Api r) => r.Body.Should().NotContainAny("trg_", "UQ_", "UX_", "FK_", "usp_Stock_Post", "SqlException", "StackTrace", "   at ");
 

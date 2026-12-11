@@ -1,0 +1,177 @@
+[
+  {
+    "Id": "ST_M2_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_005",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for GetByRole(AriaRole.Dialog, new() { Name…"
+  },
+  {
+    "Id": "ST_M2_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_023",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for GetByRole(AriaRole.Dialog, new() { NameRegex = new Regex(\"^Chuyển\\\\ sang\\\\ tổ\\\\ khác\") }).GetByRole(AriaRole.Button, new(…"
+  },
+  {
+    "Id": "ST_M2_024",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_025",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for Locator(\".ant-message-notice\").Filter(n…"
+  },
+  {
+    "Id": "ST_M2_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_027",
+    "Outcome": "Failed",
+    "Message": "Microsoft.Playwright.PlaywrightException : Locator expected to be visible Call log: - - LocatorAssertions.ToBeVisibleAsync with timeout 10000ms - - waiting for GetByRole(AriaRole.Dialog, new() { Name…"
+  },
+  {
+    "Id": "ST_M2_028",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_029",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_030",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_031",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_032",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_033",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. =========================== logs =========================== waiting for navigation until \"Load\" ==================================================…"
+  },
+  {
+    "Id": "ST_M2_034",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_035",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Server test chưa cấu hình khóa Gemini (AI gợi ý bậc): bỏ qua, không dùng dịch vụ ngoài."
+  }
+]

@@ -77,6 +77,12 @@ public sealed class B6ConfirmReturnTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_051_Confirm_Adds_To_Existing_StockBalance_Without_Second_Row()
     {
+        await using (var seed = NewDb())   // đơn mua dự kiến giao 2 lần để nhận được phiếu thứ hai
+        {
+            (await seed.PurchaseOrders.SingleAsync(p => p.PurchaseOrderId == R.Po2.PurchaseOrderId)).ExpectedDeliveryCount = 2;
+            await seed.SaveChangesAsync();
+        }
+
         var onHand = await OnHandAsync(B.Ma1.MaterialId);
         (await Confirm(R.Mr2.MaterialReceiptId)).Code.Should().Be(200);
         var second = await Call("warehouse", Post, MRW, SupBody([SL(R.Pol3.PurchaseOrderLineId, 50m)]));
@@ -168,7 +174,7 @@ public sealed class B6ConfirmReturnTests(ITestOutputHelper output) : B6TestBase(
     public async Task IT_B6_057_Return_Reason_Length_Boundary(string caseId, int length)
     {
         var before = await Snap6();
-        var reason = Vn(length);
+        var reason = Vn(length - 1) + "x";   // không để chuỗi kết thúc bằng dấu cách (bị cắt khi lưu)
 
         var r = await ReturnMr(R.Mr1.MaterialReceiptId, new { Reason = reason });
 

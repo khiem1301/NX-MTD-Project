@@ -1,0 +1,2 @@
+0 không báo 'Số hàng đạt phải lớn hơn 0.'
+0: nút Lưu không disabled

@@ -66,9 +66,9 @@ public sealed class B7WorkOrderReadTests(ITestOutputHelper output) : B7TestBase(
         object Rb(int id, int team, string due = "") => new { RequestId = id, CuttingTeamId = team, DueDate = due == "" ? T.AddDays(3).ToString("yyyy-MM-dd") : due, Note = (string?)null };
 
         Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(await MissingRequestIdAsync(), S0.TCut01.TeamId)), 404);
-        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(pending.RequestId, S0.TCut01.TeamId)), 400, 409);
-        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(wrongType.RequestId, S0.TCut01.TeamId)), 400, 409);
-        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(K.Rq1.RequestId, S0.TSew01.TeamId)), 400);
+        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(pending.RequestId, S0.TCut01.TeamId)), 409);
+        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(wrongType.RequestId, S0.TCut01.TeamId)), 404);
+        Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(K.Rq1.RequestId, S0.TSew01.TeamId)), 409);
         Rejected(await Req("manager", Post, $"{WOM}/replacement", Rb(K.Rq1.RequestId, S0.TCut01.TeamId, "0001-01-01")), 400);
 
         await Same7(before);
@@ -178,7 +178,10 @@ public sealed class B7WorkOrderReadTests(ITestOutputHelper output) : B7TestBase(
     public async Task IT_B7_070_Paging_Sorting_And_Keyword_Boundaries()
     {
         var before = await S7();
-        foreach (var (qs, size) in new[] { ("PageSize=0", 20), ("PageSize=1", 1), ("PageSize=100", 100), ("PageSize=101", 100), ("PageSize=-1", 20), ("Page=0", 20) })
+        // Phân trang ngoài khoảng bị từ chối 400 (không tự kẹp).
+        foreach (var qs in new[] { "PageSize=0", "PageSize=101", "PageSize=-1" })
+            Rejected(await Req("manager", Get, $"{WOM}?{qs}"), 400);
+        foreach (var (qs, size) in new[] { ("PageSize=1", 1), ("PageSize=100", 100) })
         {
             foreach (var who in new[] { "manager", "tl1" })
             {

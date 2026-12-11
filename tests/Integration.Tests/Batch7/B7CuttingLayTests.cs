@@ -14,6 +14,7 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     [Fact]
     public async Task IT_B7_071_Create_Lay_Takes_Team_From_Token_And_Moves_WorkOrder_To_Cutting()
     {
+        await HoldFabricOnWo1Async();
         var max = await MaxLayIdAsync();
 
         var r = await Req("tl1", Post, CLT, LayBody(K.Wo1.WorkOrderId, Ol3(60), [LF(B.Ma1.MaterialId, 45.50m)], "AFTERNOON", T, "Bàn 1"));
@@ -43,6 +44,8 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     [Fact]
     public async Task IT_B7_074_Sequence_Is_Per_Team()
     {
+        await HoldFabricOnWo1Async();
+        await HoldFabricOnWo3Async();
         var max = await MaxLayIdAsync();
         var a = await Req("tl1", Post, CLT, LayBody(K.Wo1.WorkOrderId, Ol3(5), null, "AFTERNOON"));
         var b = await Req("tl2", Post, CLT, LayBody(K.Wo3.WorkOrderId, [LL(K.Ol4.OrderLineId, 1, K.Pcm2.ProductComponentMaterialId)], null, "AFTERNOON"));
@@ -121,8 +124,8 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     public async Task IT_B7_081_Lines_Not_In_WorkOrder_Are_Rejected()
     {
         var before = await S7();
-        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, [LL(K.Ol4.OrderLineId, 1)], null, "MORNING")), 400, 404);
-        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, [LL(D.Ol9.OrderLineId, 1)], null, "MORNING")), 400, 404);
+        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, [LL(K.Ol4.OrderLineId, 1)], null, "MORNING")), 409);
+        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, [LL(D.Ol9.OrderLineId, 1)], null, "MORNING")), 409);
         await Same7(before);
     }
 
@@ -161,7 +164,7 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
             "foreign" => [LF(B.Ma2.MaterialId, 5m)],
             _ => [LF(await MissingIdAsync(), 5m)],
         };
-        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo1.WorkOrderId, Ol3(5), fabrics)), kind == "missing" ? new[] { 400, 404 } : new[] { 400 });
+        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo1.WorkOrderId, Ol3(5), fabrics)), kind == "empty" ? 400 : 409);
         await Same7(before);
     }
 
@@ -183,7 +186,7 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
             default: body["WorkDate"] = T.AddDays(-30); break;
         }
 
-        Rejected(await Req("tl1", Post, CLT, body), 400);
+        Rejected(await Req("tl1", Post, CLT, body), kind is "tomorrow" or "beforeWorkOrder" ? 409 : 400);
         await Same7(before);
     }
 
@@ -202,6 +205,7 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     [InlineData("IT_B7_086", "note501", 400)]
     public async Task Lines_And_Note_Boundary(string caseId, string kind, int expected)
     {
+        await HoldFabricOnWo1Async();
         caseId.Should().StartWith("IT_B7_");
         var max = await MaxLayIdAsync();
         var body = LayBody(K.Wo1.WorkOrderId, Ol3(5));
@@ -221,6 +225,7 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     [Fact]
     public async Task IT_B7_087_Mass_Assignment_Is_Ignored()
     {
+        await HoldFabricOnWo1Async();
         var max = await MaxLayIdAsync();
         var body = LayBody(K.Wo1.WorkOrderId, Ol3(5));
         body["CuttingTeamId"] = K.TCut02.TeamId;

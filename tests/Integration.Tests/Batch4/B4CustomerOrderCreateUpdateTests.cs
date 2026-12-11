@@ -41,6 +41,7 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
         var od = (await OrderByCodeAsync(code))!;
         OrderIdOf(r).Should().Be(od.OrderId);
         r.Data.GetProperty("products").GetArrayLength().Should().Be(0);
+        (od.MaterialBudgetPercent, od.LaborBudgetPercent).Should().Be(((decimal?)30m, (decimal?)40m));
         od.Status.Should().Be("NEW");
         od.MaterialStatus.Should().Be("AWAITING");
         od.IsDelayRisk.Should().NotBe(true);
@@ -149,7 +150,7 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
         Created(r);
         var map = r.Data.GetProperty("products").EnumerateArray().Single();
         B1Json.Int(map, "tempId").Should().Be(-1);
-        B1Json.Str(map, "productCode").Should().Be(pcode);
+        B1Json.Str(map, "productCode").Should().Be(pcode.ToUpperInvariant());
         var pid = B1Json.Int(map, "productId")!.Value;
         pid.Should().BeGreaterThan(0);
         await using var db = NewDb();
@@ -315,7 +316,8 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
     [InlineData("IT_B4_037", "0", false)]
     [InlineData("IT_B4_037", "-1", false)]
     [InlineData("IT_B4_037", "1", true)]
-    [InlineData("IT_B4_037", "2147483647", true)]
+    [InlineData("IT_B4_037", "1000000", true)]
+    [InlineData("IT_B4_037", "2147483647", false)]
     [InlineData("IT_B4_037", "2147483648", false)]
     public async Task IT_B4_037_OrderedQty_Boundaries(string caseId, string qty, bool ok)
     {
@@ -338,7 +340,8 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
     [InlineData("IT_B4_038", "-1", "400")]
     [InlineData("IT_B4_038", "0", "400|201")]
     [InlineData("IT_B4_038", "0.01", "201")]
-    [InlineData("IT_B4_038", "9999999999999999.99", "201")]
+    [InlineData("IT_B4_038", "100000000", "201")]
+    [InlineData("IT_B4_038", "9999999999999999.99", "400")]
     [InlineData("IT_B4_038", "10000000000000000", "400")]
     [InlineData("IT_B4_038", "100.555", "400|201")]
     public async Task IT_B4_038_CmtUnitPrice_Boundaries(string caseId, string price, string expected)
@@ -417,6 +420,7 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
 
         r.Code.Should().Be(200, r.ToString());
         var od = (await OrderAsync(D.Od1.OrderId))!;
+        (od.MaterialBudgetPercent, od.LaborBudgetPercent).Should().Be(((decimal?)30m, (decimal?)40m));
         od.RowVer.Should().NotEqual(r1);
         od.UpdatedAt.Should().NotBeNull();
         od.DueDate.Should().Be(Today.AddDays(40));

@@ -4,11 +4,13 @@ import { lookupApi } from '@/services/lookupApi';
 
 const LOOKUP_STALE_MS = 60_000;
 
-export const useOrderOptions = (sewingTeamId?: number) =>
+/** keyword: tìm theo mã đơn ở máy chủ, vì danh sách mặc định chỉ trả các đơn mới nhất (giới hạn số dòng). */
+export const useOrderOptions = (sewingTeamId?: number, keyword?: string) =>
   useQuery({
-    queryKey: ['lookups', 'orders', sewingTeamId],
-    queryFn: () => lookupApi.orders(undefined, sewingTeamId),
+    queryKey: ['lookups', 'orders', sewingTeamId, keyword ?? ''],
+    queryFn: () => lookupApi.orders(keyword || undefined, sewingTeamId),
     staleTime: LOOKUP_STALE_MS,
+    placeholderData: (previous) => previous,
   });
 
 export const useOrderLineOptions = (orderId: number | undefined) =>

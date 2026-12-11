@@ -17,6 +17,19 @@ Nguồn: 21 file Controller / DTO / Entity của Batch 1, cộng `AdminBaseContr
 
 ---
 
+## 0. DELTA THAY ĐỔI NGHIỆP VỤ MỚI
+
+So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Controller/DTO/Entity/Config/DDL bảng; quy tắc lấy từ comment, chưa kiểm bằng cách chạy.
+
+| Loại | Đối tượng | Chi tiết |
+|---|---|---|
+| Thêm trường | `ImportEmployeeFromRjDto.GradeCode` (`string?`, mặc định null) | DEV-ALL-222: đặt bậc thợ ngay khi tạo từ RJ. Không bắt buộc; nếu gửi thì phải có trong danh mục `GradeLevelCode` **và đang dùng**. Lưu vào `Employee.CurrentGradeCode` `[?]` |
+
+- Ảnh hưởng: `POST admin|manager Employees/from-rj`. Case cần có: bỏ trống / bậc hợp lệ / mã không tồn tại / bậc ngừng dùng (mã HTTP `[?]`, theo bảng QA); case lỗi phải assert không INSERT `Employee`, `Account`.
+- Không đổi endpoint, không đổi cột DB. `Admin/GradeCriteria` (mới) thuộc **Batch 14**.
+
+---
+
 ## 1. Bảng Endpoints
 
 ### 1.1 Auth — `/api/v1/common/Auth`
@@ -209,7 +222,7 @@ Hệ quả test: thêm hai dòng cùng `GradeCode` + `EffectiveDate` vi phạm u
 | ChangePasswordDto | CurrentPassword string?, NewPassword string, ConfirmPassword string |
 | EmployeeQuery | TeamId int?, Role string? (PascalCase), Status string? (Active/Resigned/All; null = Active), + PageQuery |
 | CreateEmployeeDto | EmployeeCode string, FullName string, Gender string?, DateOfBirth DateOnly?, Phone string?, Role string, TeamId int?, PayType string, StartDate DateOnly, AttendanceCode int?, Email string? (=null) |
-| ImportEmployeeFromRjDto | AttendanceCode int, TeamId int?, PayType string?, StartDate DateOnly? |
+| ImportEmployeeFromRjDto | AttendanceCode int, TeamId int?, PayType string?, StartDate DateOnly?, GradeCode string? (=null; phải có trong danh mục và đang dùng) |
 | AdminUpdateEmployeeDto / ManagerUpdateEmployeeDto | FullName string, Gender string?, DateOfBirth DateOnly?, Phone string?, Role string, TeamId int?, PayType string, StartDate DateOnly, AttendanceCode int?, RowVer byte[] |
 | ResignEmployeeDto | ResignDate DateOnly, Reason string, RowVer byte[] |
 | LockAccountDto | Reason string |
@@ -252,7 +265,7 @@ Mọi dòng `AuditLog` trong bảng dưới là `[?]`.
 | PUT Profile | — | Employee (DateOfBirth, Phone, UpdatedAt) `[X]`; AuditLog `[?]` | — |
 | POST Profile/change-password | — | Account (PasswordHash, IsTemporaryPassword, SecurityStamp `[?]`) | — |
 | POST Employees | Employee, Account `[X]`; AuditLog `[?]` | — | — |
-| POST Employees/from-rj | Employee (Role = Worker), Account `[X]`; AuditLog `[?]` (đọc từ `RjEmployeeSnapshots`) | RjEmployeeSnapshots `[?]` | — |
+| POST Employees/from-rj | Employee (Role = Worker; `CurrentGradeCode` khi gửi `GradeCode` `[?]`), Account `[X]`; AuditLog `[?]` (đọc từ `RjEmployeeSnapshots`) | RjEmployeeSnapshots `[?]` | — |
 | PUT Employees/{id} | — | Employee (gồm RowVer) `[X]`; AuditLog `[?]` | — |
 | POST Employees/{id}/resign | — | Employee (ResignDate, Status) `[X]`; Account `[?]` (khả năng khóa/vô hiệu); AuditLog `[?]` | — |
 | POST …/account/lock | AuditLog `[?]` | Account (Status, LockedAt, LockReason) `[X]` | — |
@@ -293,6 +306,7 @@ Mọi dòng `AuditLog` trong bảng dưới là `[?]`.
 **Trạng thái & dữ liệu**
 9. Mật khẩu tạm (create, from-rj, reset-password) trả **một lần**, `ResponseCache(NoStore)`, không log, không lưu bản rõ (D29).
 10. `CreateEmployeeDto.Role` chỉ nhận role văn phòng (Admin, Manager, Accountant, WarehouseKeeper, QaQc, Electrician); công nhân tạo qua `from-rj` với vai trò mặc định Worker, tổ trưởng/phó bổ nhiệm sau.
+10a. `from-rj` nhận thêm `GradeCode` (tùy chọn): chỉ chấp nhận bậc có trong danh mục và đang dùng (FK `FK_Employee_Grade`).
 11. `Update` và `Resign` bắt buộc `RowVer` ⇒ khóa lạc quan; sai phiên bản là điều kiện lỗi `[?]` (mã lỗi chưa đọc).
 12. `EmployeeQuery.Status`: `Active` / `Resigned` / `All`; null = Active. `Role` và `PayType` dùng PascalCase.
 13. `lock/unlock/reset-password` dùng `{id}` = **EmployeeId** (không phải AccountId); lock bắt buộc `Reason`; resign bắt buộc `Reason` và `ResignDate`.
@@ -310,3 +324,35 @@ Mọi dòng `AuditLog` trong bảng dưới là `[?]`.
 - Độ dài tối đa, UNIQUE index, precision `MonthlyAmount`, giá trị hợp lệ của `Account.Status` / `Team.Status` / `GradeLevelCode.Status`.
 - `login` có cập nhật `Account` hay không; mã lỗi/HTTP status của các vi phạm (RowVer, bậc đang dùng, mức đã hiệu lực).
 - Manager có bị chặn truy cập nhân viên Admin/Accountant bằng 403 hay 404 (logic ở Service).
+
+## Chốt Spec sau Round 1 (Giỏ 2 - Update Spec)
+
+Giữ hành vi hiện tại của ứng dụng. Mục này **thay thế** mô tả khác ở trên nếu mâu thuẫn.
+
+| Test Case ID | Hành vi chốt |
+|---|---|
+| IT_B1_017 | [API]: refresh token quá hạn 90 giây → 401; quá hạn 1 giây (trong ClockSkew 1 phút) → 200; còn hạn → 200.<br>[DB]: không đổi. |
+| IT_B1_027 | [API]: 400 — số điện thoại chỉ nhận 10 số bắt đầu bằng 0 hoặc +84 và 9 số.<br>[DB]: không đổi. |
+| IT_B1_034 | [API]: 409 (AUTH_WRONG_CURRENT_PASSWORD).<br>[DB]: không đổi. |
+| IT_B1_035 | [API]: 409 (AUTH_WRONG_CURRENT_PASSWORD).<br>[DB]: không đổi. |
+| IT_B1_037 | [API]: 200 — mật khẩu mới không có độ dài tối thiểu.<br>[DB]: PasswordHash đổi. |
+| IT_B1_038 | [API]: 200 — cho phép mật khẩu mới trùng mật khẩu cũ.<br>[DB]: PasswordHash được băm lại. |
+| IT_B1_049 | [API]: 200, data = [] khi thiếu teamId.<br>[DB]: không đổi. |
+| IT_B1_071 | [API]: tổ không tồn tại / đã ngừng → 409.<br>[DB]: không tạo nhân viên. |
+| IT_B1_080 | [API]: 409 (TEAM_NOT_ACTIVE).<br>[DB]: snapshot RJ vẫn chưa nhập. |
+| IT_B1_105 | [API]: 409 (không tự thao tác trên chính mình).<br>[DB]: không đổi. |
+| IT_B1_113 | [API]: 409 (ACCOUNT_CANNOT_LOCK_SELF).<br>[DB]: không đổi. |
+| IT_B1_130 | [API]: 200 (idempotent) khi mở lại tổ đang hoạt động.<br>[DB]: không đổi. |
+| IT_B1_135 | [API]: thêm người đã nghỉ → 404; thêm vào tổ ngừng → 409.<br>[DB]: không đổi. |
+| IT_B1_137 | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. |
+| IT_B1_140 | [API]: chuyển vào tổ ngừng → 409; chuyển vào chính tổ đang ở → 200 (không đổi gì).<br>[DB]: không đổi. |
+| IT_B1_142 | [API]: 200 — bổ nhiệm tổ trưởng mới tự thay người đang giữ chức.<br>[DB]: người mới TeamLeader, người cũ về Worker; mỗi tổ tối đa 1 tổ trưởng. |
+| IT_B1_143 | [API]: 200 — bổ nhiệm tổ phó mới tự thay người đang giữ chức.<br>[DB]: đúng 1 tổ phó là người mới. |
+| IT_B1_146 | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. |
+| IT_B1_147 | [API]: 200 — tổ trưởng chuyển sang tổ phó, thay tổ phó cũ.<br>[DB]: 0 tổ trưởng, 1 tổ phó. |
+| IT_B1_150 | [API]: người đã nghỉ / tổ ngừng / nhân viên không tồn tại → 409.<br>[DB]: không đổi. |
+| IT_B1_154 | [API]: 409 (TEAM_MEMBER_NOT_IN_TEAM).<br>[DB]: không đổi. |
+| IT_B1_171 | [API]: mã chấm công ngoài 1–99.999.999 (gồm int.MaxValue) → 400; không 500.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B1_196 | [API]: mã bậc không tồn tại → 400/404; bậc ngừng dùng → 200.<br>[DB]: có mức lương mới cho bậc ngừng dùng. |
+| IT_B1_200 | [API]: 200 — cho phép ngày hiệu lực trong quá khứ.<br>[DB]: có mức lương mới. |
+| IT_B1_210 | [API]: các thao tác lỗi (RowVer cũ, bổ nhiệm người ngoài tổ, thêm thành viên một phần không hợp lệ) trả 409/400.<br>[DB]: AuditLogs không thêm dòng. |

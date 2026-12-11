@@ -24,9 +24,18 @@ public sealed class OrderLineTeamService : IOrderLineTeamService
     private readonly ISystemSettingReader _settings;
 
     public OrderLineTeamService(IUnitOfWork uow, IAuditLogService audit, INotificationService notifier,
-        ISystemSettingReader settings)
+        ISystemSettingReader settings, IAppLock locks)
     {
-        _uow = uow; _audit = audit; _notifier = notifier; _settings = settings;
+        _uow = uow; _audit = audit; _notifier = notifier; _settings = settings; _locks = locks;
+    }
+
+    private readonly IAppLock _locks;
+
+    /// <summary>Hai lần phân tổ cùng một dòng phải xếp hàng, nếu không tập tổ của hai request bị trộn.</summary>
+    private async Task LockLinesAsync(IEnumerable<int> orderLineIds, CancellationToken ct)
+    {
+        foreach (var id in orderLineIds.Distinct().Order())
+            await _locks.AcquireAsync($"order-line-team:{id}", ct);
     }
 
     private IQueryable<OrderLineTeam> Allotments => _uow.Repository<OrderLineTeam>().Query();
@@ -75,8 +84,12 @@ public sealed class OrderLineTeamService : IOrderLineTeamService
         return Result<IReadOnlyList<AllottedTeamDto>>.Success(teams.Select(t => new AllottedTeamDto(t.SewingTeamId, t.TeamCode)).ToList());
     }
 
-    public async Task<Result> SetTeamsAsync(SetOrderLineTeamsDto dto, CancellationToken ct)
+    public Task<Result> SetTeamsAsync(SetOrderLineTeamsDto dto, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => SetTeamsLockedAsync(dto, ct));
+
+    private async Task<Result> SetTeamsLockedAsync(SetOrderLineTeamsDto dto, CancellationToken ct)
     {
+        await LockLinesAsync([dto.OrderLineId], ct);
         var lines = await LoadLinesAsync([dto.OrderLineId], ct);
         if (CheckLines(lines, 1) is { } badLine) return badLine;
         var line = lines[0];
@@ -101,8 +114,12 @@ public sealed class OrderLineTeamService : IOrderLineTeamService
     }
 
     /// <summary>Chia các dòng đã chọn cho thêm tổ; tổ đang được chia giữ nguyên. Trả về số lượt chia mới.</summary>
-    public async Task<Result<int>> AddTeamsAsync(AddOrderLineTeamsDto dto, CancellationToken ct)
+    public Task<Result<int>> AddTeamsAsync(AddOrderLineTeamsDto dto, CancellationToken ct) =>
+        _uow.InTransactionAsync(() => AddTeamsLockedAsync(dto, ct));
+
+    private async Task<Result<int>> AddTeamsLockedAsync(AddOrderLineTeamsDto dto, CancellationToken ct)
     {
+        await LockLinesAsync(dto.OrderLineIds, ct);
         var lines = await LoadLinesAsync(dto.OrderLineIds, ct);
         if (CheckLines(lines, dto.OrderLineIds.Count) is { } badLine) return Fail.As<int>(badLine);
         if (await CheckNewTeamsAsync(dto.TeamIds, ct) is { } badTeam) return Fail.As<int>(badTeam);

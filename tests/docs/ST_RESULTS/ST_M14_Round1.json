@@ -1,0 +1,112 @@
+[
+  {
+    "Id": "ST_M14_001",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có nút 'Xem trước' (giao diện xem trước tự động khi chọn file) | file mẫu trống: xem trước không có Hợp lệ (cần điền dữ liệu chi phí vào file mẫu) | khôn…"
+  },
+  {
+    "Id": "ST_M14_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_003",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có tháng nào hiện thẻ 'Tháng đã khóa' (không dựng được tháng đã khóa)"
+  },
+  {
+    "Id": "ST_M14_004",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_DH31358\" }).First"
+  },
+  {
+    "Id": "ST_M14_005",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_DH31359\" }).First"
+  },
+  {
+    "Id": "ST_M14_006",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_DH31360\" }).First"
+  },
+  {
+    "Id": "ST_M14_007",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_DH31361\" }).First"
+  },
+  {
+    "Id": "ST_M14_008",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có nút 'Lưu KPI theo ngày' / lịch KPI"
+  },
+  {
+    "Id": "ST_M14_009",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có 'Kết thúc đơn của tổ'"
+  },
+  {
+    "Id": "ST_M14_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_011",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Accountant: không thấy đơn đã giao trong bảng doanh thu | Admin: không thấy đơn đã giao trong bảng doanh thu | số liệu Accountant và Admin không khớp"
+  },
+  {
+    "Id": "ST_M14_012",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: tháng hiện tại không đủ 3 mục đầu vào để 'Tính ngay' (không dựng được chi phí tháng + lương duyệt)"
+  },
+  {
+    "Id": "ST_M14_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_014",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không tải được Excel tổng hợp chi phí | không có thẻ 'Tháng đã khóa'"
+  },
+  {
+    "Id": "ST_M14_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M14_017",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có nút 'Xem trước' (giao diện xem trước tự động khi chọn file) | popup xem trước không có dòng Hợp lệ để thêm/xóa/hoàn tác (file mẫu trống) | không có nú…"
+  },
+  {
+    "Id": "ST_M14_018",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có nút 'Xem trước' (giao diện xem trước tự động khi chọn file) | không dựng được dòng lỗi để thử 'Nhập chi phí tháng'"
+  },
+  {
+    "Id": "ST_M14_019",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có kết quả hòa vốn có mã thặng dư âm/dương/0 (không dựng được dữ liệu đầu vào)"
+  },
+  {
+    "Id": "ST_M14_020",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có lịch sử các lần tính để mở lần tính cũ"
+  },
+  {
+    "Id": "ST_M14_021",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có dòng công nhân để mở bảng con (Công đoạn / Sản lượng / Đơn giá / Thành tiền)"
+  },
+  {
+    "Id": "ST_M14_022",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: doanh thu không tự cập nhật đơn vừa giao không reload"
+  }
+]

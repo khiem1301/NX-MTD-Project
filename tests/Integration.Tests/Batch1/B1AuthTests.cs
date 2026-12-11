@@ -273,13 +273,17 @@ public sealed class B1AuthTests(ITestOutputHelper output) : B1TestBase(output)
     {
         var before = await SnapshotAsync();
         var now = DateTime.UtcNow;
-        var expired = await CraftJwtAsync(S0.Adm, "refresh", now.AddHours(-1), now.AddSeconds(-1));
+        // Chốt Spec: API cho lệch giờ (ClockSkew) 1 phút, nên chỉ token quá hạn hơn 1 phút mới bị từ chối.
+        var expired = await CraftJwtAsync(S0.Adm, "refresh", now.AddHours(-1), now.AddSeconds(-90));
+        var withinSkew = await CraftJwtAsync(S0.Adm, "refresh", now.AddHours(-1), now.AddSeconds(-1));
         var alive = await CraftJwtAsync(S0.Adm, "refresh", now.AddHours(-1), now.AddSeconds(1));
 
         var rExpired = await PostAsync(C + "Auth/refresh", null, new { RefreshToken = expired });
         var rAlive = await PostAsync(C + "Auth/refresh", null, new { RefreshToken = alive });
 
-        rExpired.Code.Should().Be(401, "quá hạn 1 giây phải bị từ chối. " + rExpired);
+        var rSkew = await PostAsync(C + "Auth/refresh", null, new { RefreshToken = withinSkew });
+        rExpired.Code.Should().Be(401, "quá hạn 90 giây phải bị từ chối. " + rExpired);
+        rSkew.Code.Should().Be(200, "quá hạn 1 giây vẫn trong ClockSkew. " + rSkew);
         rAlive.Code.Should().Be(200, "còn 1 giây trước hạn phải được chấp nhận. " + rAlive);
         await AssertDbUnchangedAsync(before);
     }

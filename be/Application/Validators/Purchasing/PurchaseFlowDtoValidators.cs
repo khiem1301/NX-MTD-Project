@@ -47,6 +47,7 @@ public sealed class PlacePurchaseLineDtoValidator : AbstractValidator<PlacePurch
         RuleFor(x => x.PurchaseOrderLineId).GreaterThan(0);
         RuleFor(x => x.OrderedQty).GreaterThan(0).WithMessage(WarehouseMessages.QtyMustBePositive);
         RuleFor(x => x.UnitPrice).GreaterThan(0).WithMessage(Messages.PurchaseOrderPriceRequired);
+        RuleFor(x => x).Must(x => PurchaseNumberRules.Fits(x.OrderedQty, x.UnitPrice)).WithMessage(Messages.NumberTooLarge);
     }
 }
 
@@ -55,6 +56,7 @@ public sealed class PlacePurchaseOrderDtoValidator : AbstractValidator<PlacePurc
     public PlacePurchaseOrderDtoValidator()
     {
         RuleFor(x => x.SupplierId).GreaterThan(0).WithMessage(Messages.Required("nhà cung cấp"));
+        RuleFor(x => x.OrderDate).NotEqual(default(DateOnly)).WithMessage(Messages.Required("ngày đặt hàng"));
         RuleFor(x => x.ExpectedDeliveryCount).GreaterThanOrEqualTo((short)1).WithMessage(Messages.PurchaseOrderDeliveryCountInvalid);
         RuleFor(x => x.ExpectedDeliveryDates).NotNull().WithMessage(WarehouseMessages.ExpectedDeliveryRequired)
             .Must((x, dates) => DocumentDateRules.CheckDeliveryDates(x.ExpectedDeliveryCount, dates) is null)
@@ -86,7 +88,8 @@ public sealed class RepricePurchaseLineDtoValidator : AbstractValidator<RepriceP
     public RepricePurchaseLineDtoValidator()
     {
         RuleFor(x => x.PurchaseOrderLineId).GreaterThan(0);
-        RuleFor(x => x.UnitPrice).GreaterThan(0).WithMessage(Messages.PurchaseOrderPriceRequired);
+        RuleFor(x => x.UnitPrice).GreaterThan(0).WithMessage(Messages.PurchaseOrderPriceRequired)
+            .LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage(Messages.NumberTooLarge);
     }
 }
 
@@ -107,7 +110,9 @@ public sealed class ConfirmPaymentDtoValidator : AbstractValidator<ConfirmPaymen
     {
         RuleFor(x => x.PaymentMethod).NotEmpty().WithMessage(Messages.PaymentMethodInvalid)
             .Must(m => m is "BankTransfer" or "Cash").WithMessage(Messages.PaymentMethodInvalid);
-        RuleFor(x => x.PaidAmount).GreaterThan(0).WithMessage(Messages.PaymentAmountInvalid);
+        RuleFor(x => x.PaymentDate).NotEqual(default(DateOnly)).WithMessage(Messages.Required("ngày thanh toán"));
+        RuleFor(x => x.PaidAmount).GreaterThan(0).WithMessage(Messages.PaymentAmountInvalid)
+            .LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage(Messages.NumberTooLarge);
         RuleFor(x => x.PaymentNote).MaximumLength(500);
         RuleFor(x => x.RowVer).NotEmpty();
     }
@@ -119,10 +124,21 @@ public sealed class UpdatePurchasePaymentDtoValidator : AbstractValidator<Update
     {
         RuleFor(x => x.PaymentMethod).NotEmpty().WithMessage(Messages.PaymentMethodInvalid)
             .Must(m => m is "BankTransfer" or "Cash").WithMessage(Messages.PaymentMethodInvalid);
-        RuleFor(x => x.Amount).GreaterThan(0).WithMessage(Messages.PaymentAmountInvalid);
+        RuleFor(x => x.PaymentDate).NotEqual(default(DateOnly)).WithMessage(Messages.Required("ngày thanh toán"));
+        RuleFor(x => x.Amount).GreaterThan(0).WithMessage(Messages.PaymentAmountInvalid)
+            .LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage(Messages.NumberTooLarge);
         RuleFor(x => x.PaymentNote).MaximumLength(500);
         RuleFor(x => x.Reason).NotEmpty().WithMessage(Messages.PaymentEditReasonRequired).MaximumLength(TextLimits.Reason);
         RuleFor(x => x.RowVer).NotEmpty();
+    }
+}
+
+public sealed class SetActualAmountDtoValidator : AbstractValidator<SetActualAmountDto>
+{
+    public SetActualAmountDtoValidator()
+    {
+        RuleFor(x => x.Amount).LessThanOrEqualTo(NumericLimits.MaxMoney).WithMessage(Messages.NumberTooLarge);
+        RuleFor(x => x.Reason).MaxTrimmedLength(TextLimits.Reason, "Lý do");
     }
 }
 

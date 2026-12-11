@@ -1,0 +1,867 @@
+[
+    {
+        "Id": "IT_B9_001",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_002",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_003",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_004",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_005",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_006",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_007",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_008",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_009",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_010",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_011",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_012",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_013",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_014",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_015",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_016",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_017",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_018",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_019",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_020",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_021",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_022",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_023",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_024",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_025",
+        "Outcome": "Failed",
+        "Message": "Expected results.Count(IsSuccess) to be 1 because đúng 1 request thắng. 200 {\"success\":true,\"data\":1306,\"message\":\"Đã lưu phân công.\"} | 200 {\"success\":true,\"data\":1306,\"message\":\"Đã lưu phân công.\"}…"
+    },
+    {
+        "Id": "IT_B9_026",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_027",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_028",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_029",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_030",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_031",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_032",
+        "Outcome": "Failed",
+        "Message": "Expected (a.MovementType, a.Status, a.Quantity, a.SewingTeamId, a.WorkDate, a.ConfirmedQty) to be equal to { Item1 = \"HANDOVER\", Item2 = \"PENDING\", Item3 = 30, Item4 = 17393, Item5 = <2026-11-24>, It…"
+    },
+    {
+        "Id": "IT_B9_033",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_034",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_035",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_036",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_037",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_038",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_039",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_040",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_041",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_042",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_043",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_044",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_045",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_046",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_047",
+        "Outcome": "Failed",
+        "Message": "Expected res.Where(r => !IsSuccess(r)) to contain only items matching ((r.Code == 409) AndAlso (r.ErrorCode == \"COMMON_DB_RULE\")) because 200 {\"success\":true,\"data\":{\"workAllocationId\":1338,\"workDate…"
+    },
+    {
+        "Id": "IT_B9_048",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_049",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {400} because 200 {\"success\":true,\"data\":{\"workDate\":\"0001-01-01\",\"rows\":[{\"workerId\":66347,\"workerCode\":\"S0-WK01\",\"workerName\":\"Công Nhân Một\",\"orderLineId\":16834,\"order…"
+    },
+    {
+        "Id": "IT_B9_050",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_051",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_052",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_053",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_054",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_055",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_056",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_057",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_058",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_059",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_060",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_061",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_062",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_063",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_064",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_065",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_066",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_067",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_068",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_069",
+        "Outcome": "Failed",
+        "Message": "Expected IdSet(r, \"workAllocationId\") {empty} to contain 1288."
+    },
+    {
+        "Id": "IT_B9_070",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_071",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_072",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_073",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_074",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_075",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_076",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_077",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_078",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_079",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_080",
+        "Outcome": "Failed",
+        "Message": "Expected results.Count(IsSuccess) to be 1 because đúng 1 request thắng. 200 {\"success\":true,\"data\":null,\"message\":\"Đã xác nhận phiếu giao việc.\"} | 200 {\"success\":true,\"data\":null,\"message\":\"Đã xác n…"
+    },
+    {
+        "Id": "IT_B9_081",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_082",
+        "Outcome": "Failed",
+        "Message": "Expected JStr(item, \"status\") to be equivalent to the same string because {\"success\":true,\"data\":{\"items\":[{\"workAllocationId\":1295,\"workDate\":\"2026-11-24\",\"movementType\":\"HANDOVER\",\"sewingTeamId\":17…"
+    },
+    {
+        "Id": "IT_B9_083",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_084",
+        "Outcome": "Failed",
+        "Message": "Expected r.Body \"{\"success\":true,\"data\":[{\"sewingTeamId\":17598,\"teamCode\":\"T_SEW01\",\"orderLineId\":17029,\"orderCode\":\"DH-B9-1-4bce3576b9\",\"productCode\":\"SP001\",\"color\":\"Đen\",\"sizeCode\":\"M\",\"receivedQt…"
+    },
+    {
+        "Id": "IT_B9_085",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_086",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_087",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_088",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_089",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_090",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_091",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_092",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_093",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_094",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_095",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_096",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_097",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_098",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_099",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_100",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_101",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_102",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_103",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_104",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_105",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_106",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_107",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_108",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_109",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_110",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_111",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_112",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_113",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_114",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_115",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_116",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_117",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_118",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_119",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_120",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_121",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_122",
+        "Outcome": "Failed",
+        "Message": "Expected (LimitAsync()) to be less than or equal to 30, but found 100 (difference of 70)."
+    },
+    {
+        "Id": "IT_B9_123",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_124",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_125",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_126",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_127",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_128",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_129",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {409, 400} because 200 {\"success\":true,\"data\":null,\"message\":\"Đã cập nhật phiếu lỗi.\"}, but found 200."
+    },
+    {
+        "Id": "IT_B9_130",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_131",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_132",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_133",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_134",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_135",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_136",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_137",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_138",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_139",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_140",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_141",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_142",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_143",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_144",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_145",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_146",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_147",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_148",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_149",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_150",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_151",
+        "Outcome": "Failed",
+        "Message": "Expected r.Code to be one of {400, 409} because 200 {\"success\":true,\"data\":52,\"message\":\"Đã lưu đợt QC.\"}, but found 200."
+    },
+    {
+        "Id": "IT_B9_152",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_153",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_154",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_155",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_156",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_157",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_158",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_159",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_160",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_161",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_162",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_163",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_164",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_165",
+        "Outcome": "Failed",
+        "Message": "Ca trước Passed nhầm (\":17\" trùng với id): API trả số liệu chuyền onLine=100, không có số 17 đã may."
+    },
+    {
+        "Id": "IT_B9_166",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_167",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_168",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_169",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_170",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_171",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_172",
+        "Outcome": "Passed",
+        "Message": ""
+    },
+    {
+        "Id": "IT_B9_173",
+        "Outcome": "Passed",
+        "Message": ""
+    }
+]

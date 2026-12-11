@@ -55,7 +55,9 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
 
         ok.Code.Should().Be(200, ok.ToString());
         ok.Body.Should().Contain(S0.TSew01.TeamCode);
-        Rejected(noOrder, 400);
+        // Chốt Spec: thiếu orderId trả danh sách rỗng.
+        noOrder.Code.Should().Be(200, noOrder.ToString());
+        noOrder.Data.GetArrayLength().Should().Be(0);
         wrongProduct.ShouldNotBeServerError();
         wrongProduct.Code.Should().BeOneOf(200, 400);
         if (wrongProduct.Code == 200) wrongProduct.Items().Should().BeEmpty();
@@ -65,6 +67,9 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
     [Fact]
     public async Task IT_B4_082_Set_Two_Teams_On_Unallotted_Line()
     {
+        await using (var seed = NewDb())   // giải phóng T_SEW01 khỏi DH-0002
+            await seed.OrderLineTeams.Where(t => t.OrderLineTeamId == D.Olt3.OrderLineTeamId).ExecuteDeleteAsync();
+
         var r = await SetTeams(D.Ol1.OrderLineId, S0.TSew01.TeamId, S0.TSew02.TeamId);
 
         r.Code.Should().Be(200, r.ToString());
@@ -98,7 +103,7 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
 
         var r = await SetTeams(D.Ol1.OrderLineId, S0.TCut01.TeamId);
 
-        Rejected(r, 400);
+        Rejected(r, 409);
         (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().BeEmpty();
         await Same(before);
     }
@@ -109,8 +114,8 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
         var before = await Snap();
         var missing = await NonExistingTeamIdAsync();
 
-        Rejected(await SetTeams(D.Ol1.OrderLineId, S0.TOld.TeamId), 400);
-        Rejected(await SetTeams(D.Ol1.OrderLineId, missing), 400, 404);
+        Rejected(await SetTeams(D.Ol1.OrderLineId, S0.TOld.TeamId), 409);
+        Rejected(await SetTeams(D.Ol1.OrderLineId, missing), 409);
 
         await Same(before);
     }
@@ -135,7 +140,7 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
 
         var r = await SetTeams(D.Ol1.OrderLineId, S0.TSew02.TeamId, missing);
 
-        Rejected(r, 400, 404);
+        Rejected(r, 409);
         (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().Equal(S0.TSew01.TeamId);
         await Same(before);
     }
@@ -155,10 +160,18 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
     [Fact]
     public async Task IT_B4_090_Bulk_Adds_Without_Reinserting_Existing_Pairs()
     {
-        var r = await AddTeams([D.Ol1.OrderLineId, D.Ol3.OrderLineId], [S0.TSew01.TeamId, S0.TSew02.TeamId]);
+        // Chốt Spec: tổ đang làm một đơn không nhận thêm đơn khác, nên hai dòng phải cùng đơn DH-0002.
+        var extra = new OrderLine { OrderId = D.Od2.OrderId, ProductVariantId = B.Pr1VarM.ProductVariantId, ProductId = B.Pr1.ProductId, OrderedQty = 10, CmtUnitPrice = 25_000m };
+        await using (var seed = NewDb())
+        {
+            seed.OrderLines.Add(extra);
+            await seed.SaveChangesAsync();
+        }
+
+        var r = await AddTeams([extra.OrderLineId, D.Ol3.OrderLineId], [S0.TSew01.TeamId, S0.TSew02.TeamId]);
 
         r.Code.Should().Be(200, r.ToString());
-        (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().BeEquivalentTo([S0.TSew01.TeamId, S0.TSew02.TeamId]);
+        (await TeamIdsAsync(extra.OrderLineId)).Should().BeEquivalentTo([S0.TSew01.TeamId, S0.TSew02.TeamId]);
         (await TeamIdsAsync(D.Ol3.OrderLineId)).Should().BeEquivalentTo([S0.TSew01.TeamId, S0.TSew02.TeamId]);
         await using var db = NewDb();
         (await db.OrderLineTeams.AsNoTracking().CountAsync(t => t.OrderLineTeamId == D.Olt3.OrderLineTeamId && t.SewingTeamId == S0.TSew01.TeamId)).Should().Be(1, "cặp cũ giữ nguyên");
@@ -183,7 +196,7 @@ public sealed class B4OrderLineTeamTests(ITestOutputHelper output) : B4TestBase(
 
         var r = await AddTeams([D.Ol1.OrderLineId], [S0.TSew01.TeamId, S0.TCut01.TeamId]);
 
-        Rejected(r, 400);
+        Rejected(r, 409);
         (await TeamIdsAsync(D.Ol1.OrderLineId)).Should().BeEmpty();
         await Same(before);
     }

@@ -1,3 +1,4 @@
+<!-- SYNCED_V2 -->
 # ST_CONTRACT — Module 11: Xe & Nhật ký vận chuyển
 
 > Nguồn: `fe/src/features/vehicle-log/*`, `features/vehicle-status/*`, `constants/apiEndpoints.ts`. Không đọc Backend.
@@ -28,7 +29,7 @@
 | Ngày | DatePicker required | `GetByLabel("Ngày")` |
 | Tài xế | required+whitespace, max 100 | `GetByLabel("Tài xế")` |
 | Mục đích | max 300 | `GetByLabel("Mục đích")` |
-| Km đầu | required, 0–9.999.999 | `GetByLabel("Km đầu")` |
+| Km đầu | required, 0–9.999.999; (V2) không điền sẵn, đổi xe thì ô bị xóa; gợi ý dưới ô "Km cuối chuyến trước: {n}"; nhập nhỏ hơn → "Km đầu không được nhỏ hơn km cuối chuyến trước ({n})." (nút Lưu disable) | `GetByLabel("Km đầu")`, `GetByText(new Regex("Km cuối chuyến trước"))` |
 | Kết thúc chuyến | Km cuối required, > Km đầu ("Km cuối phải lớn hơn km đầu ({n})."), ≤ 9.999.999; Tiền xăng 1–100.000.000 (bước 1000); Ảnh phiếu xăng tối đa 5 (bắt buộc khi có Tiền xăng: "Nhập tiền xăng thì phải có ít nhất một ảnh hóa đơn xăng…") | `GetByRole(Button, "Kết thúc chuyến")`, `GetByLabel("Km cuối")`, `GetByLabel("Tiền xăng")`, `Locator("input[type=file]")` |
 | Bảng chuyến | Ngày, Xe, Tài xế, Mục đích, Phiếu xuất, Km đầu/cuối, Quãng đường, Định mức (lít), Tiền xăng, Cảnh báo (Lệch km, Xăng vượt định mức) | `GetByRole(Row)`; lọc "Chỉ chuyến có cảnh báo" |
 | Admin: lọc "Trạng thái chạy" | Select Đang chạy / Không chạy | `GetByPlaceholder("Trạng thái chạy")` |
@@ -48,7 +49,7 @@
 
 ## 4. Điểm nghi vấn lệch pha
 
-- `odometerEndTooSmall` chỉ kiểm km cuối > km đầu của chính chuyến; "Lệch km" (so với km cuối chuyến trước) chỉ là cảnh báo hiển thị trong bảng, FE không chặn lúc nhập.
+- (V2) Km đầu nay bị FE chặn nếu < km cuối chuyến trước (validator, `lastOdometer` của xe); "Lệch km" trong bảng chỉ còn là cảnh báo cho chuyến sinh từ phiếu xuất / dữ liệu cũ. `odometerEndTooSmall` vẫn chỉ kiểm km cuối > km đầu của chính chuyến.
 - Tiền xăng không bắt buộc ở FE, nhưng nếu nhập thì bắt buộc ≥ 1 ảnh (`fuelReceiptRequired`) — kiểm ảnh ở submit chứ không ngay tại ô.
 - `Ngày` chuyến không chặn ngày tương lai.
 - Biển số: pattern chặn theo định dạng ô tô; FE không tự viết hoa → nhập chữ thường bị coi là sai định dạng.
@@ -56,3 +57,5 @@
 - Chuyến xe không có nút Sửa/Xóa trên FE: sai thông tin chỉ có thể xử lý qua kết thúc chuyến.
 - Admin `/admin/vehicles` chỉ xem; nhãn "Rảnh" lấy từ trạng thái trả về, không tính lại ở FE.
 - Nút Ngừng/Dùng lại là IconAction → nên thêm `data-testid`.
+- (V2) Modal Thêm xe / Ghi chuyến / Kết thúc chuyến có `useFormErrors`: nút Lưu disable khi form lỗi → assert disabled + lỗi inline.
+- (V2) `/admin/vehicles` và danh sách chuyến đổi khi Thủ kho xuất hàng (Module 10) → ca đa tài khoản cần `BlockRealtime => false`.

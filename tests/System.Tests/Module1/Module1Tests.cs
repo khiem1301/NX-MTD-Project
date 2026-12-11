@@ -225,11 +225,16 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     [Theory]
     [InlineData("ST_M1_011", "/operation-assignments")]
     [InlineData("ST_M1_011", "/output-records")]
-    public Task ST_M1_011(string caseId, string url)
+    public async Task ST_M1_011(string caseId, string url)
     {
         CaseId = caseId;
-        throw new InvalidOperationException(
-            $"Không thực hiện được: danh sách tài khoản không có TeamLeader thuộc tổ cắt để mở {url}");
+        var page = await NewPageAsRoleAsync("TeamLeaderCutting");
+        await GotoAndWaitAsync(page, "/");
+        var calls = 0;
+        page.Request += (_, r) => { if (r.Url.Contains("/api/v1/team-leader/operation-assignments")) calls++; };
+        await page.GotoAsync(url);
+        await page.WaitForURLAsync(u => new Uri(u).AbsolutePath == "/");
+        calls.Should().Be(0);
     }
 
     [Fact]
@@ -341,11 +346,11 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var puts = 0;
         page.Request += (_, r) => { if (r.Url.Contains("/common/profile") && r.Method == "PUT") puts++; };
         await phone.FillAsync("091234567");
-        await modal.GetByRole(AriaRole.Button, new() { Name = "Lưu" }).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(modal.GetByRole(AriaRole.Button, new() { Name = "Lưu" }), modal);
         await Expect(modal.GetByText(invalid)).ToBeVisibleAsync();
         puts.Should().Be(0);
         await phone.FillAsync("+84912345678");
-        await modal.GetByRole(AriaRole.Button, new() { Name = "Lưu" }).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(modal.GetByRole(AriaRole.Button, new() { Name = "Lưu" }), modal);
         await Expect(modal).ToHaveCountAsync(0);
         await page.ReloadAsync();
         await Expect(page.GetByText("+84912345678")).ToBeVisibleAsync();
@@ -477,7 +482,7 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var modal = ProfileModal(page);
         var p50 = new string('a', 49) + "1";
         await FillPasswordsAsync(modal, acc.TempPassword, p50, p50);
-        await SaveButton(modal).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(SaveButton(modal), modal);
         await Expect(Toast(page, "Đã đổi mật khẩu")).ToBeVisibleAsync();
         await Expect(modal).ToHaveCountAsync(0);
         posts.Should().Be(1);
@@ -485,16 +490,16 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await page.GetByRole(AriaRole.Button, new() { Name = "Sửa" }).ClickAsync();
         var p51 = new string('b', 50) + "1";
         await FillPasswordsAsync(modal, p50, p51, p51);
-        await SaveButton(modal).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(SaveButton(modal), modal);
         await Expect(modal.GetByText("Mật khẩu tối đa 50 ký tự.")).ToBeVisibleAsync();
 
         await FillPasswordsAsync(modal, p50, "KhopKhop@1", "KhongKhop@2");
-        await SaveButton(modal).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(SaveButton(modal), modal);
         await Expect(modal.GetByText("Mật khẩu nhập lại không khớp.")).ToBeVisibleAsync();
 
         await modal.GetByLabel("Mật khẩu hiện tại", new() { Exact = true }).FillAsync("");
         await FillPasswordsAsync(modal, null, "KhopKhop@1", "KhopKhop@1");
-        await SaveButton(modal).ClickAsync();
+        await UiKit.SaveOrBlockedAsync(SaveButton(modal), modal);
         await Expect(modal.GetByText("Vui lòng nhập thông tin này.")).ToBeVisibleAsync();
         posts.Should().Be(1);
 

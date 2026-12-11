@@ -15,6 +15,28 @@ Không có endpoint nào có `[AllowAnonymous]` hoặc policy riêng. Tất cả
 
 ---
 
+## 0. DELTA THAY ĐỔI NGHIỆP VỤ MỚI
+
+So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Controller/DTO/Entity/Config/DDL bảng; quy tắc lấy từ comment, chưa kiểm bằng cách chạy.
+
+| Loại | Đối tượng | Chi tiết |
+|---|---|---|
+| Endpoint mới (S8) | `GET admin/suppliers/{id:int}/purchase-orders` | Role Admin. Query `SupplierQuery` (PageQuery + `Status`; `Status` có được dùng không `[?]`). Phần tử trả về `SupplierPurchaseOrderDto` (DEV-ALL-227: đơn mua đã đặt với NCC); bọc phân trang `[?]`. Chỉ đọc |
+| DTO mới | `SupplierPurchaseOrderDto` | `(PurchaseOrderId, PoCode, OrderCode?, OrderDate?, GoodsStatus, PaymentStatus, Lines[])` |
+| DTO mới | `SupplierPurchaseLineDto` | `(PurchaseOrderLineId, MaterialCode, MaterialName, Unit, Color?, OrderedQty, ReceivedQty, NotReplenishedQty)` |
+| Thêm trường | `ExcelBundleDto` | `HasMaterials=false`, `Materials: MaterialExcelRow[]? = null` (sheet "NVL", DEV-ALL-192) |
+| DTO mới | `MaterialExcelRow` | `(RowNumber, MaterialCode, MaterialName?, MaterialType?, Unit?, Color?, WidthM: decimal?, ParseError?)`. Mã đã có thì mọi thông tin phải trùng; mã chưa có thì thêm vào danh mục **khi lưu** |
+| Thêm trường | `ExcelBundleCheckDto.PendingMaterials` (`MaterialExcelRow[]?`) | NVL mới khai ở "NVL của đơn" chưa ghi DB, được coi như đã có khi kiểm file (DEV-ALL-193) |
+| Thêm trường | `ExcelBundleCheckResultDto.Materials` | `MaterialCheckRowDto(RowNumber, Action: New\|Unchanged\|Error, Error?)[]?` |
+| Thêm trường | `MissingMaterialDto` | `SuggestedWidthM?`, `SuggestedColor?`, `FromSheet=false` |
+| Thêm trường (ngoài endpoint batch) | `PurchaseOrderDto` | `CanEdit=false`, `OrderDate?`, `ExpectedDeliveryDates?` (chi tiết ở Batch 5) |
+| Thêm trường (ngoài endpoint batch) | `CreateOrderDto`/`UpdateOrderDto` | `MaterialBudgetPercent?`, `LaborBudgetPercent?` (chi tiết ở Batch 4) |
+
+- Ảnh hưởng: S8 mới; P11 (`excel/parse`), P12 (`excel/check`). Không endpoint nào bị xóa, không đổi cột DB của Batch 2.
+- Case S8: 401/403 theo role; `id` không tồn tại (mã `[?]`, theo bảng QA); NCC chưa có đơn mua; chỉ trả đơn của đúng NCC.
+
+---
+
 ## 1. Bảng Endpoints
 
 `PageQuery` (dùng chung mọi `*Query`): `Page` (int, mặc định 1, ≥1), `PageSize` (mặc định 20, 1..100), `Keyword` (≤100 ký tự), `SortBy`, `SortDir` (`asc` = tăng dần; khác `asc`/null = **giảm dần**).
@@ -41,6 +63,7 @@ Không có endpoint nào có `[AllowAnonymous]` hoặc policy riêng. Tất cả
 | S5 | POST | `/api/v1/admin/suppliers/{id:int}/discontinue` | Admin | Route `id`; Body `DiscontinueSupplierDto(Reason?)` — Reason **không bắt buộc**, ghi nhật ký nếu có |
 | S6 | POST | `/api/v1/admin/suppliers/{id:int}/reactivate` | Admin | Route `id` |
 | S7 | GET | `/api/v1/manager/suppliers` | Admin, Manager | — (chỉ NCC đang hợp tác). Trả `SupplierOptionDto(SupplierId, SupplierName)[]` |
+| S8 | GET | `/api/v1/admin/suppliers/{id:int}/purchase-orders` | Admin | Route `id`; Query `SupplierQuery`. Trả `SupplierPurchaseOrderDto` (kèm `Lines: SupplierPurchaseLineDto[]`), phân trang `[?]` |
 
 ### 1.3 Material (UC38; cùng `IMaterialService`, 4 controller)
 
@@ -71,7 +94,7 @@ Không có endpoint nào có `[AllowAnonymous]` hoặc policy riêng. Tất cả
 | P9 | GET | `/api/v1/admin/products/{id:int}/spec` | Admin | Route `id` |
 | P10 | PUT | `/api/v1/admin/products/{id:int}/spec` | Admin | Route `id`; Body `SaveProductSpecDto(Components[], Variants[], Norms[], MarkerComponents[], MarkerColors[])` — chi tiết ở 2.8 |
 | P11 | POST | `/api/v1/admin/products/excel/parse` | Admin | multipart `file`; chỉ đọc |
-| P12 | POST | `/api/v1/admin/products/excel/check` | Admin | Body `ExcelBundleCheckDto(ProductId?, OrderId?, Bundle: ExcelBundleDto, Replace=false)`; chỉ đọc. Trả `ExcelBundleCheckResultDto(Products?, Spec, OrderMaterials?, MissingMaterials[])` |
+| P12 | POST | `/api/v1/admin/products/excel/check` | Admin | Body `ExcelBundleCheckDto(ProductId?, OrderId?, Bundle: ExcelBundleDto, Replace=false)`; chỉ đọc. Body thêm `PendingMaterials?`. Trả `ExcelBundleCheckResultDto(Products?, Spec, OrderMaterials?, MissingMaterials[], Materials?)` |
 | P13 | POST | `/api/v1/admin/products/{id:int}/import/preview` | Admin | Route `id`; multipart `file`; Query `orderId?`, `parts?` (csv: components,norms,groups,markers; lower-case + distinct), `replace` (bool, mặc định false); chỉ đọc |
 | P14 | POST | `/api/v1/admin/products/{id:int}/import/preview-data` | Admin | Route `id`; Body `SpecWorkbookDto` (2.8); Query `orderId?`, `parts?`, `replace`; chỉ đọc. Trả `SpecImportPreviewDto` |
 | P15 | POST | `/api/v1/admin/products/{id:int}/import` | Admin | Route `id`; multipart `file`; Query `orderId?`, `parts?`, `replace` |
@@ -192,9 +215,9 @@ Không có `CreatedAt`, `DiscontinueReason`. Được `VehicleTrip` tham chiếu
   - `SpecNormExcelRow(RowNumber, Color, ComponentName, MaterialCode, SpecNote?, ParseError?)` (tham chiếu NVL theo **MaterialCode**, khác `SaveProductNormDto` dùng MaterialId)
   - `SpecMarkerGroupExcelRow(RowNumber, MarkerNo? int, ComponentNames[], Colors[], ParseError?)`
   - `SpecOrderMarkerExcelRow(RowNumber, ProductCode?, MarkerNo? int, MarkerCode, LengthM? decimal, WidthM? decimal, Status `ACTIVE`|`DISCONTINUED` (trống = ACTIVE), Ratios[MarkerRatioDto], ParseError?)`
-- `ExcelBundleDto(HasProducts, Products[ProductExcelRow], Spec: SpecWorkbookDto, HasOrderMaterials, OrderMaterials[OrderMaterialExcelRow])`. `ProductExcelRow`, `OrderMaterialExcelRow`, `MarkerRatioDto`, `ProductImportPreviewDto`, `OrderMaterialImportPreviewDto` `[?]` (ngoài phạm vi đã đọc).
+- `ExcelBundleDto(HasProducts, Products[ProductExcelRow], Spec: SpecWorkbookDto, HasOrderMaterials, OrderMaterials[OrderMaterialExcelRow], HasMaterials=false, Materials?[MaterialExcelRow])`. `ProductExcelRow`, `OrderMaterialExcelRow`, `MarkerRatioDto`, `ProductImportPreviewDto`, `OrderMaterialImportPreviewDto` `[?]` (ngoài phạm vi đã đọc).
 - Preview `SpecImportPreviewDto`: `Action` ∈ `New | Update | Unchanged | Error` (PascalCase; bundle check thêm `Pending`); `CanImport`, `ValidCount`, `ErrorCount`, `DuplicateCount`, `ChangeCount`, `RemovedCount`, `CrossErrors[]`, `Notes[]`. Còn lỗi/`CrossErrors` ⇒ không nhập được.
-- `ExcelBundleCheckResultDto.MissingMaterials[MissingMaterialDto(MaterialCode, SuggestedType FABRIC|TRIM, Colors[], SuggestedName?, SuggestedUnit?)]`: mã NVL chưa có trong danh mục.
+- `ExcelBundleCheckResultDto.MissingMaterials[MissingMaterialDto(MaterialCode, SuggestedType FABRIC|TRIM, Colors[], SuggestedName?, SuggestedUnit?, SuggestedWidthM?, SuggestedColor?, FromSheet=false)]`: mã NVL chưa có trong danh mục.
 - `ProductSpecDto` (GET spec): `Components[(ProductComponentId, ComponentName, ComponentType, PiecesPerGarment, Status)]`, `Variants[(ProductVariantId, Color, SizeCode, Status)]`, `Norms[]`, `MarkerComponents[]`, `MarkerFabrics[]`.
 
 ---
@@ -205,7 +228,7 @@ Không có `CreatedAt`, `DiscontinueReason`. Được `VehicleTrip` tham chiếu
 
 | Endpoint | INSERT | UPDATE | DELETE |
 |---|---|---|---|
-| C1, C2, S1, S2, S7, M1, M2, M7, M8, M13, M14, P1, P2, P8, P9, P17–P19, V1–V3 | — | — | — (chỉ đọc) |
+| C1, C2, S1, S2, S7, S8, M1, M2, M7, M8, M13, M14, P1, P2, P8, P9, P17–P19, V1–V3 | — | — | — (chỉ đọc) |
 | C3 POST customers | `Customer`; `AuditLog` `[?]` | — | — |
 | C4 PUT customers | `AuditLog` `[?]` | `Customer` | — |
 | C5 discontinue | `AuditLog` `[?]` | `Customer` (`Status`, `DiscontinueReason`) | — |
@@ -253,3 +276,36 @@ Lan sang ngoài batch (DTO cho thấy, không thuộc endpoint Batch 2): `Create
 15. **Reason không đối xứng**: `DiscontinueSupplierDto.Reason` không bắt buộc (comment), còn `DiscontinueCustomerDto.Reason` comment "bắt buộc" ⇒ test riêng hai trường hợp. `SupplierDto.PurchaseOrderCount` là giá trị suy ra (không có cột).
 16. **Status trong DTO Excel**: `SpecOrderMarkerExcelRow.Status` = `ACTIVE`/`DISCONTINUED` (UPPER), trong khi `*Query.Status` và `Action` dùng PascalCase (`Active`/`Discontinued`, `New`/`Update`). Gợi ý giá trị ngừng dùng ở DB là `DISCONTINUED` `[?]`.
 17. **Chưa đọc (ngoài phạm vi)**: Validators, Service, Repository, `Program.cs` (route transformer, `ToResponse` ánh xạ Result→HTTP code), `ProductExcelRow`, `OrderMaterialExcelRow`, `MarkerRatioDto`, `ProductImportPreviewDto`, `OrderMaterialImportPreviewDto` ⇒ các mục `[?]` cần xác nhận khi chạy thật.
+
+## Chốt Spec sau Round 1 (Giỏ 2 - Update Spec)
+
+Giữ hành vi hiện tại của ứng dụng. Mục này **thay thế** mô tả khác ở trên nếu mâu thuẫn.
+
+| Test Case ID | Hành vi chốt |
+|---|---|
+| IT_B2_023 | [API]: 400 (PARTNER_PHONE_DUPLICATE).<br>[DB]: không tạo khách hàng. |
+| IT_B2_024 | [API]: 400 (PARTNER_EMAIL_DUPLICATE), kể cả khác hoa/thường.<br>[DB]: không tạo khách hàng. |
+| IT_B2_025 | [API]: 400 — số điện thoại và email là bắt buộc.<br>[DB]: không đổi. |
+| IT_B2_026 | [API]: 400 — chuỗi rỗng bị từ chối (bắt buộc nhập).<br>[DB]: không đổi. |
+| IT_B2_028 | [API]: SĐT nhận 10 số đầu 0 hoặc +84 và 9 số, sai → 400; email ≤100, địa chỉ ≤500, vượt → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B2_034 | [API]: thiếu email → 400; đủ trường bắt buộc → 200.<br>[DB]: dữ liệu cập nhật đúng, có AuditLog. |
+| IT_B2_035 | [API]: trùng tên → 409; trùng SĐT → 400 (PARTNER_PHONE_DUPLICATE).<br>[DB]: không đổi. |
+| IT_B2_041 | [API]: không gửi body → 400/415; lý do rỗng/null → 200 (lý do không bắt buộc).<br>[DB]: Status=DISCONTINUED, lý do trống. |
+| IT_B2_044 | [API]: 200 (idempotent).<br>[DB]: không đổi, giữ lý do cũ. |
+| IT_B2_046 | [API]: mở lại khách đang hoạt động → 200 (idempotent); không tồn tại → 404.<br>[DB]: không đổi. |
+| IT_B2_054 | [API]: trùng tên → 409; trùng SĐT / email → 400.<br>[DB]: không đổi. |
+| IT_B2_055 | [API]: 400 — số điện thoại và email là bắt buộc.<br>[DB]: không tạo nhà cung cấp. |
+| IT_B2_056 | [API]: 400 — chuỗi rỗng bị từ chối.<br>[DB]: không có dòng Phone/Email = ''. |
+| IT_B2_067 | [API]: mở lại NCC ngừng → 200; NCC đang hoạt động → 200 (idempotent).<br>[DB]: chỉ NCC ngừng đổi trạng thái. |
+| IT_B2_068 | [API]: 200 (idempotent).<br>[DB]: không đổi. |
+| IT_B2_083 | [API]: khổ vải 0,01–3,5 m hợp lệ; ≤0 hoặc >3,5 → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B2_104 | [API]: mở lại mã đang hoạt động → 200 (idempotent); không tồn tại hoặc rỗng → 404.<br>[DB]: không đổi. |
+| IT_B2_133 | [API]: ảnh dưới 5 MB → 200; trên 5 MB → 400 (ATTACHMENT_FILE_TOO_LARGE). |
+| IT_B2_142 | [API]: 200 — chi tiết dùng vải khác nằm ở nhóm bìa riêng.<br>[DB]: thêm chi tiết, thay định mức và nhóm bìa, ProductVariant không đổi. |
+| IT_B2_156 | [API]: 200, hasMaterials=false, materials = [].<br>[DB]: không đổi. |
+| IT_B2_158 | [API]: 200, missingMaterials có V-9999, materials = [].<br>[DB]: không tạo NVL. |
+| IT_B2_161 | [API]: 200, canImport=false, lỗi gắn trên từng dòng, crossErrors = [].<br>[DB]: không đổi. |
+| IT_B2_172 | [API]: 409 (ORDER_MARKER_INVALID), không lộ mã đơn khác.<br>[DB]: không đổi. |
+| IT_B2_180 | [API]: biển số đúng định dạng VN, sai → 400; loại xe ≤50 ký tự.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B2_182 | [API]: định mức >0 và ≤9999, ngoài khoảng → 400.<br>[DB]: chỉ ghi ca hợp lệ. |
+| IT_B2_189 | [API]: ngừng lại / mở lại xe đang hoạt động → 200 (idempotent).<br>[DB]: trạng thái đúng. |

@@ -1,0 +1,2 @@
+không chọn được 'Người xử lý' WK
+thiếu toast 'Đã gửi đơn, đang chờ xử lý.'

@@ -54,7 +54,7 @@ public class WorkOrderFabricTests : ProductionTestBase
     {
         var codes = Substitute.For<IDocumentCodeGenerator>();
         return new WorkOrderService(Uow, _stock, new FabricPlanner(Uow), codes, Notifier, NullLogger<WorkOrderService>.Instance, Clock,
-            new WorkOrderFabricChecker(Uow, _stock, new FabricPlanner(Uow), new BranchAndBoundMarkerSolver()));
+            new WorkOrderFabricChecker(Uow, _stock, new FabricPlanner(Uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
     }
 
     /// <summary>Cắt bù tay áo (2 chi tiết / sản phẩm); bìa tay 2A của đơn dài 1,6 m, M2 → 4 tay M trên một lớp.</summary>

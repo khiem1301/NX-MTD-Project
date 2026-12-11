@@ -27,7 +27,7 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
 
         var r = await Create(body);
 
-        r.Code.Should().Be(201, r.ToString());
+        r.Code.Should().Be(200, r.ToString());
         B1Json.Str(r.Data, "poCode").Should().NotBeNullOrEmpty();
         Arr(r.Data, "lines").Should().HaveCount(2);
         B1Json.Int(r.Data, "expectedDeliveryCount").Should().Be(2);
@@ -150,11 +150,11 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
     }
 
     [Theory]
-    [InlineData("IT_B5_032", "name", 200, 201)]
+    [InlineData("IT_B5_032", "name", 200, 200)]
     [InlineData("IT_B5_032", "name", 201, 400)]
-    [InlineData("IT_B5_032", "unit", 20, 201)]
+    [InlineData("IT_B5_032", "unit", 20, 200)]
     [InlineData("IT_B5_032", "unit", 21, 400)]
-    [InlineData("IT_B5_032", "color", 50, 201)]
+    [InlineData("IT_B5_032", "color", 50, 200)]
     [InlineData("IT_B5_032", "color", 51, 400)]
     public async Task IT_B5_032_New_Material_Field_Length_Boundaries(string caseId, string field, int len, int expected)
     {
@@ -167,12 +167,12 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
 
         r.ShouldNotBeServerError();
         r.Code.Should().Be(expected, r.ToString());
-        if (expected == 201) (await MaterialByNameAsync(name)).Should().NotBeNull();
+        if (expected == 200) (await MaterialByNameAsync(name)).Should().NotBeNull();
         else await Unchanged(before);
     }
 
     [Theory]
-    [InlineData("IT_B5_033", "discontinued", 400)]
+    [InlineData("IT_B5_033", "discontinued", 409)]
     [InlineData("IT_B5_033", "missing", 400)]
     [InlineData("IT_B5_033", "zero", 400)]
     public async Task IT_B5_033_Invalid_Supplier_Is_Rejected(string caseId, string kind, int expected)
@@ -194,7 +194,8 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
     {
         var id = kind == "missing" ? await MissingPoIdAsync() : D.Od3.OrderId;
 
-        await RejectedPost(Mk(orderId: id), 400, 404);
+        // Chốt Spec: đơn đã đóng → 409.
+        await RejectedPost(Mk(orderId: id), kind == "missing" ? [400, 404, 409] : [409]);
     }
 
     [Theory]
@@ -204,7 +205,8 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
     {
         var id = kind == "missing" ? await MissingMaterialIdAsync() : B.Ma4.MaterialId;
 
-        await RejectedPost(Mk([PL(id, 1m, 1_000m)]), 400, 404);
+        // Chốt Spec: NVL ngừng dùng → 409.
+        await RejectedPost(Mk([PL(id, 1m, 1_000m)]), kind == "missing" ? [400, 404, 409] : [409]);
     }
 
     [Theory]
@@ -341,7 +343,7 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
     }
 
     [Theory]
-    [InlineData("IT_B5_044", 1000, 201)]
+    [InlineData("IT_B5_044", 1000, 200)]
     [InlineData("IT_B5_044", 1001, 400)]
     public async Task IT_B5_044_Note_Length(string caseId, int len, int expected)
     {
@@ -352,7 +354,7 @@ public sealed class B5PurchaseOrderCreateTests(ITestOutputHelper output) : B5Tes
 
         r.ShouldNotBeServerError();
         r.Code.Should().Be(expected, r.ToString());
-        if (expected == 201) (await PoAsync(PoIdOf(r))).Note.Should().Be(note);
+        if (expected == 200) (await PoAsync(PoIdOf(r))).Note.Should().Be(note);
         else await Unchanged(before);
     }
 

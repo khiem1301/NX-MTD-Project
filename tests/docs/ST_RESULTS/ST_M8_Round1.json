@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M8_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_003",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").Filter(new() { HasText = \"ST_AUTO_DH27485\" }).First"
+  },
+  {
+    "Id": "ST_M8_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_008",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: dòng đơn không phân công không báo 'Chưa có phân công nào cho dòng đơn này'"
+  },
+  {
+    "Id": "ST_M8_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_013",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: số lượng 0 không báo 'Số lượng phải lớn hơn 0.' | số lượng 0: nút Lưu không disabled"
+  },
+  {
+    "Id": "ST_M8_014",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: Nhập sai sản lượng không ghi chú: không báo bắt buộc + Lưu không disabled | Lý do 'Khác' không ghi chú: không báo 'Lý do \"Khác\" bắt buộc ghi chú.'"
+  },
+  {
+    "Id": "ST_M8_015",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu dòng 'Tối đa 50'"
+  },
+  {
+    "Id": "ST_M8_016",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: sau hủy không hiện 'Phiếu đã hủy'"
+  },
+  {
+    "Id": "ST_M8_017",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu lý do: không báo 'Quản đốc sửa phiếu phải nhập lý do.' / Lưu không disabled | Ngày/Dòng đơn sửa được"
+  },
+  {
+    "Id": "ST_M8_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_019",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu toast 'Đã gửi đơn cắt bù cho Quản đốc duyệt.'"
+  },
+  {
+    "Id": "ST_M8_020",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không chọn chi tiết: không báo 'Chọn chi tiết cần cắt bù.'"
+  },
+  {
+    "Id": "ST_M8_021",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: không có phiếu mà không hiện 'Bạn chưa có phiếu nào.' (tài khoản Worker đã có phiếu từ dữ liệu khác)"
+  },
+  {
+    "Id": "ST_M8_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_023",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)' | thiếu 'Vui lòng ghi rõ làm mất thế nào.' + Lưu disabled"
+  },
+  {
+    "Id": "ST_M8_024",
+    "Outcome": "Failed",
+    "Message": "System.TimeoutException : Timeout 15000ms exceeded. Call log: - - waiting for Locator(\".ant-select-dropdown:visible .ant-select-item-option\").First - - locator resolved to <div aria-selected=\"true\" t…"
+  },
+  {
+    "Id": "ST_M8_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_027",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_028",
+    "Outcome": "Failed",
+    "Message": "System.InvalidOperationException : SAI: phiếu không chuyển 'Phiếu đã hủy'"
+  }
+]

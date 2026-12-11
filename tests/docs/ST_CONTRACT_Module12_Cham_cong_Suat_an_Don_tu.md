@@ -1,3 +1,4 @@
+<!-- SYNCED_V2 -->
 # ST_CONTRACT — Module 12: Chấm công, Suất ăn & Đơn từ
 
 > Nguồn: `fe/src/features/{attendance,meal,requests}/*`, `constants/{apiEndpoints,requestTypes,messages}.ts`. Không đọc Backend.
@@ -10,9 +11,9 @@
 | `/team/attendance` | TeamAttendancePage | TeamLeader, TeamDeputy | Xem bảng công của tổ |
 | `/my/attendance` | MyAttendancePage | Mọi role trừ Admin | Xem bảng công của mình |
 | `/team/meals` | TeamMealPage ("Suất ăn của tổ") | TeamLeader, TeamDeputy | Rà soát danh sách → Xác nhận đã rà soát |
-| `/my/meals` | MyMealPage ("Suất ăn của tôi") | Mọi role (trừ vai trò bị loại trong `roles`) | Bỏ tick nếu hôm nay không ăn (chỉ hiện khi đã quẹt vân tay) |
+| `/my/meals` | MyMealPage ("Suất ăn của tôi") | Mọi role trừ Admin, TeamLeader, TeamDeputy | Bỏ tick nếu hôm nay không ăn (chỉ hiện khi đã quẹt vân tay) |
 | `/meals/summary` | MealSummaryPage ("Suất ăn hôm nay") | Accountant | Nhập suất khách → xem tổng hợp theo tổ → nhập đơn giá suất ăn |
-| `/admin/meal-settings` | MealSettingsPage ("Giờ chốt suất ăn") | Admin | Giờ nhắc xác nhận, Giờ chốt suất ăn |
+| `/admin/system-settings` | SystemSettingsPage ("Thông số hệ thống"), phần Giờ chốt suất ăn (route `/admin/meal-settings` đã bỏ; thuộc Module 16) | Admin | Giờ nhắc xác nhận, Giờ chốt suất ăn |
 | `/requests` | MyRequestsPage ("Đơn từ của tôi") | Mọi role (`REQUEST_CREATOR_ROLES`) | Tạo đơn → xem chi tiết → Sửa đơn / Hủy đơn |
 | `/requests/inbox` | RequestInboxPage ("Đơn cần xử lý") | Admin, Manager, Accountant, WarehouseKeeper, TeamLeader, TeamDeputy, Electrician | Duyệt / Từ chối; Hoàn thành / Không hoàn thành; "Xử lý ngay" mở màn tương ứng với `?fromRequest=<id>&requestType=<loại>` |
 
@@ -23,22 +24,23 @@
 | Field/Nút | Loại & Rule FE | Playwright Locator ưu tiên |
 | :--- | :--- | :--- |
 | Tabs chấm công | Bảng công ngày / Nhân viên / Chấm công hộ / Đồng bộ | `GetByRole(Tab, "Bảng công ngày")` ... |
-| Lọc bảng công | ô tìm theo mã/tên, nút Đặt lại (reload) | `GetByPlaceholder(ATTENDANCE_TEXT.filter.keyword)`, `GetByRole(Button, "Đặt lại")` |
+| Lọc bảng công | ô tìm theo mã/tên, nút Đặt lại (reload); (V2) bảng công và bảng chấm công hộ sắp xếp phía server (bấm tiêu đề cột → gửi `sortBy`,`sortDir`, về trang 1) | `GetByPlaceholder(ATTENDANCE_TEXT.filter.keyword)`, `GetByRole(Button, "Đặt lại")`, `GetByRole(Columnheader)` |
 | Gán mã chấm công | Modal "Gán mã chấm công": Nhân viên required ("Vui lòng chọn nhân viên.") | `GetByLabel("Nhân viên")` |
 | Chấm công hộ (modal) | Nhân viên, Ngày, Loại điều chỉnh, Đơn xin chấm công bù (required "…requestRequired"), Giờ vào / Giờ ra (bắt buộc), Lý do (required+whitespace) | `GetByLabel("Nhân viên")`, `GetByLabel("Lý do")`, `GetByPlaceholder("Giờ vào")` |
 | Nhập file Excel dự phòng | Upload `.xlsx,.xls`, Xem trước (Số dòng, Số lần quẹt), Xác nhận (Modal.confirm) | `Locator("input[type=file]")` |
+| Tạo hồ sơ từ máy chấm công | (V2) Nút "Tạo hồ sơ" mở modal riêng (RjImportModal, tiêu đề/OK "Tạo hồ sơ …"), nội dung xác nhận họ tên + mã chấm công, Select "Bậc thợ (không bắt buộc)" (placeholder "Chưa đặt bậc", allowClear); OK gửi `gradeCode` hoặc null; sau đó hiện mật khẩu tạm | `GetByLabel("Bậc thợ (không bắt buộc)")`, `GetByRole(Dialog)` |
 | Suất ăn tổ: Xác nhận đã rà soát | Button; bảng thành viên với tick ăn/không ăn | `GetByRole(Button, "Xác nhận đã rà soát")` |
 | Suất ăn của tôi | Checkbox ăn/không ăn | `GetByRole(Checkbox)` |
-| Số suất khách | required ("Vui lòng nhập số suất khách."), ≥ 0; Ghi chú max 300; disable khi chốt | `GetByLabel("Số suất khách")`, `GetByRole(Button, "Lưu suất khách")` |
+| Số suất khách | required ("Vui lòng nhập số suất khách."), ≥ 0; Ghi chú (không bắt buộc) max 300, có đếm ký tự; disable khi chốt | `GetByLabel("Số suất khách")`, `GetByRole(Button, "Lưu suất khách")` |
 | Đơn giá một suất | required ("Vui lòng nhập đơn giá."), ≥ 0; chỉ nhập khi đã chốt | `GetByLabel("Đơn giá một suất")`, `GetByRole(Button, "Lưu đơn giá")` |
-| Giờ nhắc xác nhận / Giờ chốt suất ăn | TimePicker required; Giờ chốt trong khoảng cho phép (mặc định 08:30) | `GetByLabel("Giờ nhắc xác nhận")`, `GetByLabel("Giờ chốt suất ăn")`, `GetByRole(Button, "Lưu")` |
+| Giờ nhắc xác nhận / Giờ chốt suất ăn | (V2) Nằm trong SystemSettingsPage `/admin/system-settings` (Module 16), route `/admin/meal-settings` và menu riêng đã bỏ; TimePicker required; Giờ chốt trong khoảng cho phép (mặc định 08:30) | `GetByLabel("Giờ nhắc xác nhận")`, `GetByLabel("Giờ chốt suất ăn")`, `GetByRole(Button, "Lưu")` |
 | Tạo đơn | Button primary "Tạo đơn" | `GetByRole(Button, "Tạo đơn")` |
 | Loại đơn | Select required, aria-label "Loại đơn", placeholder "Chọn loại đơn" | `GetByLabel("Loại đơn")` |
 | Người xử lý | Select required (một số loại), aria-label "Người xử lý", placeholder "Chọn người xử lý đơn" | `GetByLabel("Người xử lý")` |
 | Tiêu đề | max 200 | `GetByLabel("Tiêu đề")` |
 | Ngày cần | DatePicker | `GetByLabel("Ngày cần")` |
 | Nội dung | TextArea (đơn Khác / Sửa máy chỉ có nội dung) | `GetByLabel("Nội dung")` |
-| Dòng chi tiết đơn xin NVL/BTP | Select hàng (required), Số lượng (required, aria-label "Số lượng"), nút xóa dòng aria-label "Xóa", tối đa `REQUEST_LINE_LIMITS.maxLines` | `GetByLabel("Số lượng")`, `GetByLabel("Xóa")` |
+| Dòng chi tiết đơn xin NVL/BTP | (V2) lệnh cắt chọn được gồm OPEN/CUTTING/COMPLETED (trừ hủy); chọn lệnh → tự điền mỗi vải còn xin được một dòng, tự điền lại khi số liệu về muộn nếu chưa sửa; Select hàng loại bỏ hàng đã chọn ở dòng khác; đổi lệnh/NVL → validate lại số lượng ngay; Select hàng (required), Số lượng (required, aria-label "Số lượng"), nút xóa dòng aria-label "Xóa", tối đa `REQUEST_LINE_LIMITS.maxLines` | `GetByLabel("Số lượng")`, `GetByLabel("Xóa")` |
 | Sửa đơn / Hủy đơn | Button; Hủy: "Lý do hủy (không bắt buộc)" | `GetByRole(Button, "Sửa đơn")`, `GetByRole(Button, "Hủy đơn")` |
 | Duyệt | modal "Ghi chú duyệt (không bắt buộc)" | `GetByRole(Button, "Duyệt")`, `GetByLabel("Ghi chú duyệt (không bắt buộc)")` |
 | Từ chối | "Lý do từ chối" required | `GetByRole(Button, "Từ chối")`, `GetByLabel("Lý do từ chối")` |
@@ -64,7 +66,8 @@
 
 ## 4. Điểm nghi vấn lệch pha
 
-- `/my/attendance` và `/my/meals` bỏ Admin ở chấm công nhưng `roles` của suất ăn dùng `Object.values(ROLES).filter(...)` (một số role bị loại); cần đối chiếu danh sách role chính xác trong `meal/routes.tsx` khi viết ca phân quyền.
+- `/my/attendance` chỉ loại Admin; `/my/meals` loại Admin, TeamLeader, TeamDeputy.
+- Modal chấm công hộ và tạo đơn: nút xác nhận bị `disabled` khi form đang có lỗi → assert disabled, không bấm lại.
 - Ba trang chấm công khác nhau (Admin/Manager/Accountant dùng chung `/attendance`) nhưng tab "Đồng bộ" chỉ Admin → kiểm ẩn/hiện tab theo role, không phải theo route.
 - "Chấm công hộ" yêu cầu Giờ vào / Giờ ra "bắt buộc" qua nhãn nhưng rule nằm ở `Form.Item required` không có validator giờ ra > giờ vào ở FE.
 - Import Excel dự phòng: `accept=".xlsx,.xls"` chỉ chặn phần mở rộng; không kiểm kích thước.
@@ -75,3 +78,9 @@
 - `Ngày cần` không chặn quá khứ.
 - "Xử lý ngay" dùng query `fromRequest`/`requestType` để mở màn khác; FE không kiểm tra id hợp lệ.
 - Ô "Số lượng", nút xóa dòng dùng `aria-label` ghép từ tên hàng → cần regex.
+- (V2) `/admin/meal-settings` bị xóa khỏi router/menu → truy cập trực tiếp phải bị redirect/404; hành vi thật thuộc Module 16.
+- (V2) Hàng loạt Modal (Chấm công hộ, Tạo đơn, Duyệt…) dùng `useFormErrors` (OK disabled khi lỗi); số lượng dòng NVL bị validate lại tự động khi đổi lệnh cắt → lỗi cũ biến mất, không cần blur.
+- (V2) Bảng công, hộp thư đơn, suất ăn tổ có thay đổi từ tài khoản khác (Tổ trưởng xác nhận, Kế toán chốt, Quản lý duyệt đơn) → SSE làm mới tự động; ca "tự cập nhật không reload" cần `BlockRealtime => false`.
+- (V2) Bảng chấm công trên điện thoại dùng card-table (`withCardLabels`) → nhãn cột hiện trong ô; Locator theo `Columnheader` chỉ đúng ở desktop viewport.
+
+- **Quyền `sync-health`:** Manager được phép gọi `GET .../attendance/sync-health` (200; FE màn Chấm công cần). Chỉ tab "Đồng bộ" ẩn với Manager/Accountant.

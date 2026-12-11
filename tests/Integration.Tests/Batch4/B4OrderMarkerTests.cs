@@ -234,6 +234,13 @@ public sealed class B4OrderMarkerTests(ITestOutputHelper output) : B4TestBase(ou
     [Fact]
     public async Task IT_B4_116_Update_Existing_Marker_Changes_Length_And_Ratio()
     {
+        // Seed: tỷ lệ size chỉ hợp lệ khi đơn có size đó ở màu dùng nhóm bìa (Đen).
+        await using (var seed = NewDb())
+        {
+            seed.OrderLines.Add(new OrderLine { OrderId = D.Od2.OrderId, ProductVariantId = B.Pr1VarM.ProductVariantId, ProductId = B.Pr1.ProductId, OrderedQty = 10, CmtUnitPrice = 25_000m });
+            await seed.SaveChangesAsync();
+        }
+
         var r = await Save(D.Od2, MarkerIn("S1", 1, 5.50m, 1.50m, ratios: [RatioIn("M", 3)], id: D.Mk1.ProductMarkerId));
 
         r.Code.Should().Be(200, r.ToString());
@@ -260,7 +267,7 @@ public sealed class B4OrderMarkerTests(ITestOutputHelper output) : B4TestBase(ou
     {
         var before = await Snap();
 
-        Rejected(await Save(D.Od4, MarkerIn("S1", 1, 6.00m, 1.50m)), 400, 404);
+        Rejected(await Save(D.Od4, MarkerIn("S1", 1, 6.00m, 1.50m)), 409);
         Rejected(await Mgr(Put, M + $"order-markers/{await MissingIdAsync()}/products/{B.Pr1.ProductId}", SaveMarkers(MarkerIn("S1", 1, 6.00m, 1.50m))), 404);
 
         (await MarkersAsync(D.Od4.OrderId, B.Pr1.ProductId)).Should().BeEmpty();
@@ -273,15 +280,30 @@ public sealed class B4OrderMarkerTests(ITestOutputHelper output) : B4TestBase(ou
     public async Task IT_B4_120_Parse_And_Check_Do_Not_Write()
     {
         var token = await TkMgr();
-        var file = await MarkerFileAsync(D.Od1, (1, "S2", 6.00m, 1.50m));
+        // Delta: file không có sheet "NVL".
+        using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await MarkerFileAsync(D.Od1, (1, "S2", 6.00m, 1.50m))));
+        if (wb.Worksheets.Contains("NVL")) wb.Worksheets.Delete("NVL");
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        var file = ms.ToArray();
         var before = await Snap();
 
         var parse = await UploadXlsxAsync(M + "order-markers/excel/parse", token, file, "marker_ok.xlsx");
         parse.Code.Should().Be(200, parse.ToString());
+        B1Json.Bool(parse.Data, "hasMaterials").Should().BeFalse(parse.Body);
+        (B1Json.Prop(parse.Data, "materials") is { } pm && pm.ValueKind == System.Text.Json.JsonValueKind.Array ? pm.GetArrayLength() : 0).Should().Be(0, parse.Body);
         var body = $"{{\"ProductId\":{B.Pr1.ProductId},\"OrderId\":{D.Od1.OrderId},\"Bundle\":{parse.Data.GetRawText()}}}";
         var check = await Mgr(Post, M + "order-markers/excel/check", body);
 
         check.Code.Should().Be(200, check.ToString());
+        (B1Json.Prop(check.Data, "materials") is { } cm && cm.ValueKind == System.Text.Json.JsonValueKind.Array ? cm.GetArrayLength() : 0).Should().Be(0, check.Body);
+        foreach (var item in B1Json.Prop(check.Data, "missingMaterials")!.Value.EnumerateArray())
+        {
+            item.TryGetProperty("suggestedWidthM", out _).Should().BeTrue();
+            item.TryGetProperty("suggestedColor", out _).Should().BeTrue();
+            B1Json.Bool(item, "fromSheet").Should().BeFalse();
+        }
+
         await Same(before);
     }
 

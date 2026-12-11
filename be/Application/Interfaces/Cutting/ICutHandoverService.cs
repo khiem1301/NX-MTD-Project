@@ -33,7 +33,7 @@ public interface IFgHandoverService
     /// <param name="inspectorId">Có giá trị = chỉ phiếu của QA/QC này; null = mọi phiếu (Thủ kho, Quản đốc).</param>
     Task<Result<PagedResult<FgHandoverListItemDto>>> GetPagedAsync(FgHandoverQuery query, int? inspectorId, CancellationToken ct);
     Task<Result<FgHandoverDto>> GetByIdAsync(int handoverId, int? inspectorId, CancellationToken ct);
-    Task<Result<IReadOnlyList<FgHandoverableLineDto>>> GetHandoverableAsync(int orderId, CancellationToken ct);
+    Task<Result<IReadOnlyList<FgHandoverableLineDto>>> GetHandoverableAsync(int orderId, CancellationToken ct, int? sewingTeamId = null);
     Task<Result<FgHandoverDto>> CreateAsync(CreateFgHandoverDto dto, int inspectorId, CancellationToken ct);
 
     /// <summary>DEV-ALL-183: thành phẩm đạt QC của tổ may mà QA/QC thuộc về, còn chờ bàn giao (mọi đơn). <paramref name="teamId"/> null = QA/QC chưa thuộc tổ may.</summary>

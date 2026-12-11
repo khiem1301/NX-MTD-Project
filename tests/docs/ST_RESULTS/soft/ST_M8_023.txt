@@ -1,0 +1,2 @@
+thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)'
+thiếu 'Vui lòng ghi rõ làm mất thế nào.' + Lưu disabled

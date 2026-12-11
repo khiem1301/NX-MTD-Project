@@ -53,7 +53,7 @@ public class HrServiceTests
         new(_employees, _accountRepo, _teams, _hasher, _passwords, _usernames, _audit, _uow, _user, _clock, Scope(),
             _dailyAllocations);
 
-    private TeamService Teams() => new(_teams, _employees, _audit, _uow, _clock, Scope(), _dailyAllocations);
+    private TeamService Teams() => new(_teams, _employees, _audit, _uow, _clock, Scope(), _dailyAllocations, Substitute.For<IAppLock>());
 
     private static Employee Person(int id, string role, int? team = 4, string pay = PayTypes.PieceRate) => new()
     {

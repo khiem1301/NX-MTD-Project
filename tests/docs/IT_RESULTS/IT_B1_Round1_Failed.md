@@ -1,6 +1,8 @@
-# IT Batch 1 — Round 1: các ca Failed (001–212)
+# IT Batch 1 — Round 1: các ca Failed (001–220)
 
-Kết quả: **212 ca, 179 Passed, 33 Failed** (+ IT_B1_151 không ổn định: 2/6 lần chạy lại bị 500). Log: `IT_B1_Round1.trx`, `IT_B1_Round1.json`.
+> **Cập nhật sau chốt triage:** các ca Giỏ 2 trong bảng dưới đã chuyển Passed trong file `.json` và Excel (trừ ca còn Failed ở đó). Bảng giữ làm lịch sử lần chạy gốc.
+
+Kết quả: **220 ca, 187 Passed, 33 Failed**; báo cáo khóa thêm IT_B1_151 là Failed (chập chờn, từng bị 500). Chạy lại sau Delta 07/12/2026: 8 ca mới 213–220 đều Passed. Log: `IT_B1_Round1.trx`, `IT_B1_Round1.json`.
 Nhóm: **A** = lệch mã HTTP so với spec · **B** = thiếu validation / quy tắc nghiệp vụ · **C** = lỗi 500 / race · **D** = rò rỉ dữ liệu / bảo mật · **E** = lệch cấu trúc / audit.
 
 | Ca | Nhóm | Spec | Thực tế |

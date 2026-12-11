@@ -56,6 +56,17 @@ public static class UiKit
     public static ILocator Button(IPage page, string name) =>
         page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 
+    /// <summary>Nút Lưu/Xác nhận bị khóa khi form đang có lỗi: bấm được thì bấm, bị khóa thì phải thấy lỗi trên form.</summary>
+    public static async Task SaveOrBlockedAsync(ILocator button, ILocator scope)
+    {
+        try { await button.ClickAsync(new() { Timeout = 3000 }); }
+        catch (TimeoutException)
+        {
+            await Assertions.Expect(button).ToBeDisabledAsync();
+            await Assertions.Expect(scope.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
+        }
+    }
+
     public static async Task ConfirmAsync(IPage page) => await Button(page, "Xác nhận").Last.ClickAsync();
 
     public static async Task PageSize100Async(IPage page)
@@ -74,6 +85,7 @@ public static class UiKit
     public static async Task<ILocator> OpenEmployeeAsync(IPage page, string code, string basePath = "/admin/employees")
     {
         await SearchEmployeeAsync(page, code, basePath);
+        await PageSize100Async(page);   // mã CNMAY1 khớp cả CNMAY10-19, dễ bị đẩy sang trang 2
         await Button(page.GetByRole(AriaRole.Row).Filter(new() { Has = page.GetByRole(AriaRole.Cell, new() { Name = code, Exact = true }) }), "Xem").ClickAsync();
         var dlg = Dialog(page, code + " ·");
         await dlg.WaitForAsync();

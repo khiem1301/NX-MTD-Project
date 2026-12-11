@@ -30,6 +30,7 @@ public static class WarehouseMessages
     // DEV-ALL-119: nhập Excel NVL của đơn
     public const string OrderMaterialImportUnknown = "Mã NVL \"{0}\" không có trong danh mục NVL.";
     public const string OrderMaterialImportRemoved = " Đã xóa {0} NVL không có trong file.";
+    public const string OrderMaterialBelowReceived = "Số cần không được thấp hơn số đã nhận ({0}).";
     public const string OrderMaterialImportNothing = "File không có dòng hợp lệ nào thay đổi NVL của đơn.";
     public const string OrderMaterialImportDone = "Đã nhập NVL của đơn: thêm {0}, cập nhật {1}.";
     public const string OrderMaterialOrderClosed = "Đơn hàng đã đóng, không thể thêm, sửa hoặc xóa NVL của đơn.";
@@ -64,6 +65,8 @@ public static class WarehouseMessages
     public const string LayFabricUsedInvalid = "Số mét vải đã dùng phải lớn hơn 0.";
     public const string LayFabricUsedMax = "Số mét vải đã dùng của một bàn tối đa 10.000 m.";
     public const string LayFabricUsedDecimals = "Số mét vải đã dùng tối đa 2 số lẻ.";
+    public const string LayQtyBelowHandedOver = "Số lượng sau cắt không được thấp hơn số đã bàn giao BTP.";
+    public const string DriverOnlyOne = "Chỉ chọn một: nhân viên lái xe hoặc tên tài xế ngoài.";
     public const string LayFabricOverRemaining = "Vượt vải còn lại của lệnh: {0}.";
     public const string LayFabricOverRemainingLine = "{0} dùng {1} m, còn {2} m";
     public const string LayFabricsMismatch = "Bàn cắt phải nhập đủ đúng các vải của các dòng cắt. Thiếu: {0}. Thừa: {1}.";

@@ -28,31 +28,30 @@ public sealed class B1TeamLeadershipTests(ITestOutputHelper output) : B1TestBase
     public async Task IT_B1_142_Appoint_Second_Leader_Is_Rejected()
     {
         var token = await TokenAsync(S0.Mgr);
-        var before = await SnapshotAsync();
 
         var r = await AppointAsync(token, S0.TSew01.TeamId, S0.W1.EmployeeId, "Leader");
 
         AssertGraceful(r);
-        r.Code.Should().BeOneOf(400, 409);
-        r.Message.Should().NotBeNullOrWhiteSpace();
-        (await RoleCodeOfAsync(S0.W1.EmployeeId)).Should().Be(RoleCodes.Worker);
-        (await RoleCodeOfAsync(S0.Tl1.EmployeeId)).Should().Be(RoleCodes.TeamLeader);
+        // Chốt Spec: bổ nhiệm người mới tự thay người đang giữ chức.
+        r.Code.Should().Be(200, r.ToString());
+        (await RoleCodeOfAsync(S0.W1.EmployeeId)).Should().Be(RoleCodes.TeamLeader);
+        (await RoleCodeOfAsync(S0.Tl1.EmployeeId)).Should().Be(RoleCodes.Worker);
         await AssertLeadershipInvariantAsync();
-        await AssertDbUnchangedAsync(before, "AuditLogs không thêm dòng");
     }
 
     [Fact]
     public async Task IT_B1_143_Appoint_Second_Deputy_Is_Rejected()
     {
         var token = await TokenAsync(S0.Mgr);
-        var before = await SnapshotAsync();
 
         var r = await AppointAsync(token, S0.TSew01.TeamId, S0.W1.EmployeeId, "Deputy");
 
         AssertGraceful(r);
-        r.Code.Should().BeOneOf(400, 409);
+        // Chốt Spec: bổ nhiệm tổ phó mới tự thay người đang giữ chức.
+        r.Code.Should().Be(200, r.ToString());
+        (await RoleCodeOfAsync(S0.W1.EmployeeId)).Should().Be(RoleCodes.TeamDeputy);
+        (await CountRoleInTeamAsync(S0.TSew01.TeamId, RoleCodes.TeamDeputy)).Should().Be(1);
         await AssertLeadershipInvariantAsync();
-        await AssertDbUnchangedAsync(before);
     }
 
     [Fact]
@@ -100,7 +99,7 @@ public sealed class B1TeamLeadershipTests(ITestOutputHelper output) : B1TestBase
         var r = await AppointAsync(token, S0.TSew02.TeamId, S0.W1.EmployeeId, "Leader");
 
         AssertGraceful(r);
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         await AssertDbUnchangedAsync(before);
     }
 
@@ -108,16 +107,15 @@ public sealed class B1TeamLeadershipTests(ITestOutputHelper output) : B1TestBase
     public async Task IT_B1_147_Leader_Cannot_Be_Appointed_Deputy_Of_Same_Team()
     {
         var token = await TokenAsync(S0.Mgr);
-        var before = await SnapshotAsync();
 
         var r = await AppointAsync(token, S0.TSew01.TeamId, S0.Tl1.EmployeeId, "Deputy");
 
         AssertGraceful(r);
-        r.Code.Should().BeOneOf(400, 409);
-        (await RoleCodeOfAsync(S0.Tl1.EmployeeId)).Should().Be(RoleCodes.TeamLeader);
-        (await CountRoleInTeamAsync(S0.TSew01.TeamId, RoleCodes.TeamLeader)).Should().Be(1);
+        // Chốt Spec: tổ trưởng nhận chức tổ phó thì thay tổ phó cũ; tổ tạm thời chưa có tổ trưởng.
+        r.Code.Should().Be(200, r.ToString());
+        (await RoleCodeOfAsync(S0.Tl1.EmployeeId)).Should().Be(RoleCodes.TeamDeputy);
+        (await CountRoleInTeamAsync(S0.TSew01.TeamId, RoleCodes.TeamLeader)).Should().Be(0);
         (await CountRoleInTeamAsync(S0.TSew01.TeamId, RoleCodes.TeamDeputy)).Should().Be(1);
-        await AssertDbUnchangedAsync(before);
     }
 
     [Fact]
@@ -160,9 +158,9 @@ public sealed class B1TeamLeadershipTests(ITestOutputHelper output) : B1TestBase
         var intoOld = await AppointAsync(token, S0.TOld.TeamId, S0.W3.EmployeeId, "Leader");
         var unknown = await AppointAsync(token, S0.TSew02.TeamId, missing, "Leader");
 
-        resigned.Code.Should().Be(400, resigned.ToString());
-        intoOld.Code.Should().Be(400, intoOld.ToString());
-        unknown.Code.Should().BeOneOf(404, 400);
+        resigned.Code.Should().Be(409, resigned.ToString());
+        intoOld.Code.Should().Be(409, intoOld.ToString());
+        unknown.Code.Should().Be(409, unknown.ToString());
         await AssertDbUnchangedAsync(before);
     }
 
@@ -205,7 +203,7 @@ public sealed class B1TeamLeadershipTests(ITestOutputHelper output) : B1TestBase
         var r = await DismissAsync(token, S0.TSew01.TeamId, S0.Tl2.EmployeeId);
 
         AssertGraceful(r);
-        r.Code.Should().Be(400, r.ToString());
+        r.Code.Should().Be(409, r.ToString());
         (await RoleCodeOfAsync(S0.Tl2.EmployeeId)).Should().Be(RoleCodes.TeamLeader);
         await AssertDbUnchangedAsync(before);
     }

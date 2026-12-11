@@ -1,0 +1,2 @@
+thiếu nút 'Lập phiếu bàn giao' để lập phiếu ở 2 tab
+tab 2 giao lần nữa không nhận lỗi BE rõ ràng

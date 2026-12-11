@@ -147,7 +147,7 @@ public class WorkOrderServiceHighComplexityTests
     }
 
     private WorkOrderService Sut() => new(_uow, _stock, new FabricPlanner(_uow), _codes, _notifier,
-        NullLogger<WorkOrderService>.Instance, _clock, new WorkOrderFabricChecker(_uow, _stock, new FabricPlanner(_uow), new BranchAndBoundMarkerSolver()));
+        NullLogger<WorkOrderService>.Instance, _clock, new WorkOrderFabricChecker(_uow, _stock, new FabricPlanner(_uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
 
     private WorkOrder SeedWorkOrder(int id, int team = CuttingTeam1, string status = WorkOrderStatuses.Open, int? sourceRequestId = null)
     {
