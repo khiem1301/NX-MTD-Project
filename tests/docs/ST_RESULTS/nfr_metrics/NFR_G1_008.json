@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_008",
+  "vu": 3,
+  "duration_sec": 60,
+  "rps": 49.92,
+  "p50_ms": 56.54,
+  "p95_ms": 85.38,
+  "max_ms": 316.22,
+  "ok_count": 2995,
+  "fail_count": 0,
+  "extra_note": "timesheets/summary: p50=44ms p95=64ms max=294ms RPS=63.3 err=0% (0/3795)"
+}

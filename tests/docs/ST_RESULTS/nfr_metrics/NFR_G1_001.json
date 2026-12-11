@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_001",
+  "vu": 1,
+  "duration_sec": 0,
+  "rps": 0,
+  "p50_ms": 0,
+  "p95_ms": 0,
+  "max_ms": 0,
+  "ok_count": 3,
+  "fail_count": 0,
+  "extra_note": "Admin: 0.83 s (avg 3 runs; 0.74, 0.78, 0.97) | Manager: 0.91 s (avg 3 runs; 0.86, 0.86, 1.01) | Worker: 0.86 s (avg 3 runs; 0.84, 0.90, 0.84)"
+}

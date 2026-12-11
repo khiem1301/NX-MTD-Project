@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-004",
+  "Actual": "Đơn hàng 0.84 s; Bảng công 0.97 s; Kho NVL 0.91 s (avg 3 runs)",
+  "Status": "Pass",
+  "Notes": "Đơn hàng (/manager/orders, 10 dòng hiển thị): 0.84 s (avg 3 runs; 1.01, 0.78, 0.72); chuyển trang 2 = 0.25 s | Bảng công (/attendance, 5 dòng hiển thị): 0.97 s (avg 3 runs; 0.97, 0.97, 0.96); chỉ có 1 trang (dữ liệu < 20 dòng) — không đo được chuyển trang 2 | Kho NVL (/warehouse/inventories, 10 dòng hiển thị): 0.91 s (avg 3 runs; 0.93, 0.96, 0.86); chuyển trang 2 = 0.23 s. Dữ liệu hiện có ít hơn spec (≥ 1.000 bản ghi/màn): kết quả chỉ phản ánh khối lượng thực tế trên môi trường đo.",
+  "DefectHint": ""
+}

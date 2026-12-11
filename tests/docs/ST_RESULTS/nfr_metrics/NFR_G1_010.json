@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_010",
+  "vu": 1,
+  "duration_sec": 60,
+  "rps": 15.25,
+  "p50_ms": 64.06,
+  "p95_ms": 80.64,
+  "max_ms": 110.1,
+  "ok_count": 915,
+  "fail_count": 0,
+  "extra_note": "batch 1 VU lặp lại"
+}

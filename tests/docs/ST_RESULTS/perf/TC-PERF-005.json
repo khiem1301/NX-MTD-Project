@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-005",
+  "Actual": "admin/home p95 = 388 ms (p50 = 331 ms); worker/home p95 = 211 ms (p50 = 177 ms)",
+  "Status": "Pass",
+  "Notes": "admin/home: p50=331ms p95=388ms max=617ms RPS=14.9 err=0% (0/895). worker/home: p50=177ms p95=211ms max=436ms RPS=28.1 err=0% (0/1683).",
+  "DefectHint": ""
+}

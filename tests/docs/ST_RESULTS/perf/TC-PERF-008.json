@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-008",
+  "Actual": "timesheets/summary p95 = 64 ms; cost-summary p95 = 85 ms",
+  "Status": "Pass",
+  "Notes": "timesheets/summary: p50=44ms p95=64ms max=294ms RPS=63.3 err=0% (0/3795). cost-summary (kỳ 2026-11; 2026-11 chưa có dữ liệu chi phí): p50=57ms p95=85ms max=316ms RPS=49.9 err=0% (0/2995).",
+  "DefectHint": ""
+}
