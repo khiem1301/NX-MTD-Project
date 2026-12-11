@@ -53,7 +53,7 @@ public static class SeedSewing
     }
 
 
-    public static async Task<Sew> NewFullAsync(int allocate = 5, bool assign = true, int qty = 10)
+    public static async Task<Sew> NewFullAsync(int allocate = 5, bool assign = true, int qty = 10, bool issueToTeam = true)
     {
         await ConfirmPendingAsync();
         var productId = await SeedKit.MarkerProductAsync();
@@ -72,6 +72,8 @@ public static class SeedSewing
         {
             lines = hLines.Select(l => new { cutHandoverLineId = l.GetProperty("cutHandoverLineId").GetInt32(), confirmedQty = l.GetProperty("handedQty").GetDecimal() }),
         });
+        if (issueToTeam)
+        {
         var issue = await Post("WarehouseKeeper", "/warehouse-keeper/material-issues", new
         {
             warehouseType = "SEMI_FINISHED", orderId = c.OrderId, receivingTeamId = SewingTeamId, issueDate = Iso(),
@@ -89,6 +91,7 @@ public static class SeedSewing
             lines = detail.GetProperty("lines").EnumerateArray()
                 .Select(l => new { materialIssueLineId = l.GetProperty("materialIssueLineId").GetInt32(), confirmedQty = l.GetProperty("issuedQty").GetDecimal() }),
         });
+        }
         if (allocate > 0 && opIds.Length > 0) await AllocateAsync(c.OrderLineIds[0], opIds[0], allocate);
         return new Sew(c.OrderId, c.OrderCode, c.OrderLineIds, opIds, SeedKit.MarkerProduct);
     }

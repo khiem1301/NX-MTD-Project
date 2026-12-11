@@ -175,7 +175,7 @@ public partial class Module6Tests
         var id = req.ValueKind == System.Text.Json.JsonValueKind.Number ? req.GetInt32() : req.GetProperty("requestId").GetInt32();
         var d = await Get(TL, $"/common/requests/{id}");
         if (d.GetProperty("status").GetString() == "PendingApproval")
-            await Post("Manager", $"/common/request-inbox/{id}/approve", new { note = "ST_AUTO_", rowVer = d.GetProperty("rowVer").GetString() });
+            await ApproveRequestAsync(id, d.GetProperty("rowVer").GetString());
         var wk = await AsAsync(WK, "/requests/inbox");
         await wk.GetByRole(AriaRole.Row).Filter(new() { HasText = title }).GetByRole(AriaRole.Button, new() { Name = "Xem" }).ClickAsync();
         await Btn(Dlg(wk), "Xử lý ngay").ClickAsync();
@@ -192,14 +192,22 @@ public partial class Module6Tests
         else await TypeAsync(dlg.GetByRole(AriaRole.Spinbutton).First, "10");
         await SaveIssueAsync(wk, dlg);
         await SoftAsync("không có toast thành công", () => AssertToastAsync(wk, "Đã lập phiếu cấp"));
-        var after = (await Get("Manager", $"/common/requests/{id}")).GetProperty("status").GetString();
+        var after = (await Get(TL, $"/common/requests/{id}")).GetProperty("status").GetString();
         await SoftAsync($"đơn xin chưa được xử lý (trạng thái {after})", () => Task.Run(() => after.Should().NotBe("Approved")));
         SoftVerify();
     }
 
+    /// <summary>Duyệt đơn xin: đơn xin NVL/BTP vào hộp duyệt của chính Thủ kho (người xử lý); thử Thủ kho, Quản đốc rồi Admin nếu không thấy đơn trong hộp duyệt của họ.</summary>
+    private static async Task ApproveRequestAsync(int id, string? rowVer)
+    {
+        foreach (var role in new[] { "WarehouseKeeper", "Manager", "Admin" })
+            try { await Post(role, $"/common/request-inbox/{id}/approve", new { note = "ST_AUTO_", rowVer }); return; }
+            catch (InvalidOperationException) when (role != "Admin") { }
+    }
+
     private async Task<(IPage, ILocator, List<string>, int)> PieceRequestFormAsync()
     {
-        var s = await SeedSewing.NewFullAsync(allocate: 0, assign: true, qty: 40);
+        var s = await SeedSewing.NewFullAsync(allocate: 0, assign: true, qty: 40, issueToTeam: false);
         var title = "ST_AUTO_ xin BTP " + Next();
         var lines = await Get("Admin", $"/admin/customer-orders/{s.OrderId}");
         var req = await Post("TeamDeputy", "/common/requests", new
@@ -210,7 +218,7 @@ public partial class Module6Tests
         var id = req.ValueKind == System.Text.Json.JsonValueKind.Number ? req.GetInt32() : req.GetProperty("requestId").GetInt32();
         var d = await Get("TeamDeputy", $"/common/requests/{id}");
         if (d.GetProperty("status").GetString() == "PendingApproval")
-            await Post("Manager", $"/common/request-inbox/{id}/approve", new { note = "ST_AUTO_", rowVer = d.GetProperty("rowVer").GetString() });
+            await ApproveRequestAsync(id, d.GetProperty("rowVer").GetString());
         var wk = await AsAsync(WK, Issues);
         await Add(wk).ClickAsync();
         var dlg = Dlg(wk);
@@ -224,7 +232,8 @@ public partial class Module6Tests
     {
         CaseId = "ST_M6_064";
         var (_, dlg, sent, _) = await PieceRequestFormAsync();
-        await Btn(dlg, "Thêm dòng đề xuất").ClickAsync();
+        // UI mới: chọn đơn xin BTP là dòng cấp đã có sẵn (số cấp = số xin); nút "Thêm dòng đề xuất" chỉ còn ở giao diện cũ
+        if (await Btn(dlg, "Thêm dòng đề xuất").CountAsync() > 0) await Btn(dlg, "Thêm dòng đề xuất").ClickAsync();
         var box = dlg.GetByRole(AriaRole.Spinbutton).First;
         await Expect(box).ToBeVisibleAsync();
         await TypeAsync(box, "31");

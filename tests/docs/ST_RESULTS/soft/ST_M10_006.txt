@@ -1,1 +1,1 @@
-không có xe rảnh: thiếu thông báo noVehicle
+km âm: thiếu 'Nhập km lúc đi (từ 0 trở lên).'

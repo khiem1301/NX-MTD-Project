@@ -42,6 +42,7 @@ Quy ước chung:
 | Khổ vải (m) | chỉ Vải, required; min 0,01; >3,5 **chỉ cảnh báo** | `GetByLabel("Khổ vải (m)")` |
 | Màu NVL | max 50 | `GetByLabel("Màu NVL")` |
 | **NVL của đơn**: nút | "Thêm theo mã hàng", "Thêm NVL ngoài", "Sửa cả đơn", "Nhập từ Excel", "Khai lịch giao" | `GetByRole(Button, ...)` |
+| **NVL của đơn**: nút lưu khi Sửa cả đơn | tên động "Lưu (N dòng đổi)" (N = số dòng đã sửa) | `GetByRole(Button, NameRegex "^Lưu( \(\d+ dòng đổi\))?$")` |
 | Số cần / Khách cấp | 0–100.000.000, ≤3 số lẻ; ít nhất một >0 ("Phải nhập số cần hoặc số khách cấp lớn hơn 0.") | `GetByLabel("Số cần")`, `GetByLabel("Khách cấp")` |
 | Ghi chú NVL đơn | ≤500 ("Ghi chú tối đa 500 ký tự.") | `GetByLabel("Ghi chú")` |
 | Lịch khách giao | Số lần min max(1, đã nhận), max 99; mỗi lần 1 ngày required, không trước lần trước | `GetByLabel("Số lần khách giao")`, `GetByLabel("Ngày khách dự kiến giao")` |

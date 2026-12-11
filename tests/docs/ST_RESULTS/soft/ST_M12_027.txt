@@ -1,2 +1,2 @@
-màn người tạo không tự đổi trạng thái đơn không reload
-không dựng được 'TL xác nhận rà soát suất ăn' để kiểm cập nhật suất ăn của Accountant
+màn người tạo không tự đổi trạng thái đơn không reload [Locator expected to be visible]
+không dựng được 'TL xác nhận rà soát suất ăn' để kiểm cập nhật suất ăn của Accountant [Locator expected to be visible]

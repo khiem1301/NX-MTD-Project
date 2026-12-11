@@ -104,6 +104,9 @@ public abstract class BaseSystemTest : IAsyncLifetime
         var u = sec["Username"]; var p = sec["Password"];
         if (string.IsNullOrEmpty(u) || string.IsNullOrEmpty(p))
             throw new InvalidOperationException($"Thiếu tài khoản Role '{role}' trong appsettings.SystemTest.json.");
+        // Tài khoản bị buộc đổi mật khẩu tạm ở lần đăng nhập đầu: mật khẩu mới được lưu cạnh bin để các lần sau dùng lại
+        var saved = Path.Combine(AppContext.BaseDirectory, ".auth-pw", role);
+        if (File.Exists(saved)) p = File.ReadAllText(saved).Trim();
         return (u, p);
     }
 
@@ -178,6 +181,19 @@ public abstract class BaseSystemTest : IAsyncLifetime
             await page.GetByLabel("Mật khẩu").FillAsync(pass);
             await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập" }).ClickAsync();
             await page.WaitForURLAsync(u => !u.Contains("/login"));
+            await page.GotoAsync("/");   // tải lại để màn đổi mật khẩu (nếu bị buộc) dựng xong
+            var newPw = page.GetByLabel("Mật khẩu mới", new() { Exact = true });
+            try { await newPw.WaitForAsync(new() { Timeout = 4000 }); } catch (TimeoutException) { }
+            if (await newPw.CountAsync() > 0)
+            {   // mật khẩu tạm: đặt mật khẩu mới rồi ghi nhớ để lần sau đăng nhập lại được
+                var changed = pass + "#St26";
+                await newPw.FillAsync(changed);
+                await page.GetByLabel("Nhập lại mật khẩu mới", new() { Exact = true }).FillAsync(changed);
+                await page.GetByRole(AriaRole.Button, new() { Name = "Đổi mật khẩu" }).ClickAsync();
+                await Assertions.Expect(newPw).ToHaveCountAsync(0);
+                Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, ".auth-pw"));
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, ".auth-pw", role), changed);
+            }
             // Ghi ra file tạm rồi đổi tên: lớp chạy song song không đọc phải file ghi dở
             await ctx.StorageStateAsync(new() { Path = path + ".tmp" });
             File.Move(path + ".tmp", path, overwrite: true);
@@ -232,7 +248,11 @@ public abstract class BaseSystemTest : IAsyncLifetime
     protected async Task SoftAsync(string what, Func<Task> check)
     {
         try { await check(); }
-        catch (Exception) { _soft.Add(what); }
+        catch (Exception e)
+        {   // kèm dòng đầu của lỗi gốc để phân biệt lỗi ứng dụng với lỗi locator/môi trường
+            var why = e.Message.Split(Environment.NewLine.ToCharArray(), StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
+            _soft.Add(why.Length == 0 ? what : $"{what} [{(why.Length > 110 ? why[..110] : why)}]");
+        }
     }
 
     protected void SoftVerify()

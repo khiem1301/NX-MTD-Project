@@ -1,1 +1,2 @@
-công nhân không tạo được đơn 'Chấm công bù' trên giao diện (/requests không có loại này cho vai trò nào)
+công nhân không tạo được đơn 'Chấm công bù' trên giao diện (/requests không có loại này cho vai trò nào) [Locator expected to be visible]
+không lưu được chấm công hộ kèm requestId [Expected value to be between 200 and 299 because {"success":false,"errorCode":"COMMON_DUPLICATE","message":"Nh]

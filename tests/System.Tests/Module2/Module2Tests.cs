@@ -307,13 +307,13 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M2_010()
     {
         CaseId = "ST_M2_010";
+        // UI mới (QA chốt): form 'Thêm nhân viên văn phòng' chỉ có vai trò văn phòng; công nhân tạo qua RJ nên không có lựa chọn 'Công nhân'
         var admin = await AsAsync("Admin");
         var form = await OpenCreateEmployeeAsync(admin);
         await form.GetByRole(AriaRole.Combobox, new() { Name = "Vai trò" }).ClickAsync();
         await Expect(Options(admin).First).ToBeVisibleAsync();
-        await Expect(Options(admin).Filter(new() { HasText = "Công nhân" })).ToHaveCountAsync(1);
-        await Options(admin).Filter(new() { HasText = "Công nhân" }).ClickAsync();
-        await Expect(form).ToContainTextAsync("Khoán sản phẩm");
+        await Expect(Options(admin).Filter(new() { HasText = "Thủ kho" })).ToHaveCountAsync(1);
+        await Expect(Options(admin).Filter(new() { HasText = "Công nhân" })).ToHaveCountAsync(0);
     }
 
     private static async Task<ILocator> OpenResignAsync(IPage page, ILocator dlg)

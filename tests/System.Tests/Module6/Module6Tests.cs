@@ -219,7 +219,7 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
     public async Task ST_M6_006()
     {
         CaseId = "ST_M6_006";
-        var m = await MaterialAsync("TRIM", "PL");
+        var (m, ord) = await StockAsync(50, "TRIM");   // có tồn trong đơn: nếu vẫn chọn được thì mới là lỗi
         var wk = await AsAsync(WK, Materials);
         var row = await SearchRowAsync(wk, m.Code);
         await row.GetByRole(AriaRole.Button, new() { Name = "Ngừng dùng" }).ClickAsync();
@@ -232,6 +232,8 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         await GoAsync(wk, Issues);
         await Add(wk).ClickAsync();
         var dlg = Dlg(wk);
+        await ChooseAsync(wk, Combo(dlg, "Tổ nhận"), "CAT");   // UI mới: nút Thêm NVL chỉ bật sau khi chọn Tổ nhận và Đơn hàng
+        await ChooseAsync(wk, Combo(dlg, "Đơn hàng"), ord.Code);
         await Btn(dlg, "Thêm NVL").ClickAsync();
         var combo = dlg.GetByRole(AriaRole.Row).GetByRole(AriaRole.Combobox).Last;
         await combo.ClickAsync();
@@ -268,6 +270,15 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var page = await AsAsync(role, $"/{(role == "Admin" ? "admin" : "manager")}/orders/{orderId}?tab=materials");
         return (page, null);
     }
+
+    /// <summary>Modal 'Thêm NVL ngoài' là bảng nhập (ô số không có label): chọn ô theo tiêu đề cột Số cần (cột 2) / Khách cấp (cột 3) của dòng dữ liệu.</summary>
+    private static ILocator QtyCell(ILocator dlg, string header)
+    {
+        return dlg.GetByRole(AriaRole.Spinbutton).Nth(header == "Số cần" ? 0 : 1);
+    }
+
+    /// <summary>Ô chọn NVL của form đơn mua: các combobox đứng sau Nhà cung cấp và Đơn hàng.</summary>
+    private static ILocator MaterialBox(ILocator dlg, int index) => dlg.GetByRole(AriaRole.Combobox).Nth(index + 2);
 
     private static async Task<ILocator> ExternalModalAsync(IPage p, Mat? m)
     {
@@ -313,8 +324,8 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var o = await OrderAsync();
         var (mgr, _) = await OrderTabAsync(o.Id);
         var dlg = await ExternalModalAsync(mgr, m);
-        await TypeAsync(dlg.GetByLabel("Số cần"), "100,5");
-        await TypeAsync(dlg.GetByLabel("Khách cấp"), "0");
+        await TypeAsync(QtyCell(dlg, "Số cần"), "100,5");
+        await TypeAsync(QtyCell(dlg, "Khách cấp"), "0");
         var note = dlg.GetByLabel("Ghi chú");
         if (await note.CountAsync() > 0) await note.First.FillAsync("ST_AUTO_ ghi chu");
         await Button(dlg, "Lưu").ClickAsync();
@@ -333,8 +344,8 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var (mgr, _) = await OrderTabAsync(o.Id);
         var dlg = await ExternalModalAsync(mgr, m);
         var sent = TrackWrites(mgr, "/order-materials");
-        await TypeAsync(dlg.GetByLabel("Số cần"), "0");
-        await TypeAsync(dlg.GetByLabel("Khách cấp"), "0");
+        await TypeAsync(QtyCell(dlg, "Số cần"), "0");
+        await TypeAsync(QtyCell(dlg, "Khách cấp"), "0");
         if (await Button(dlg, "Lưu").IsEnabledAsync()) await Button(dlg, "Lưu").ClickAsync();
         await SoftAsync("thiếu 'Phải nhập số cần hoặc số khách cấp lớn hơn 0.'", () => Expect(dlg.GetByText("Phải nhập số cần hoặc số khách cấp lớn hơn 0.").First).ToBeVisibleAsync());
         await SoftAsync("nút Lưu không disabled", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
@@ -353,7 +364,7 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var sent = TrackWrites(mgr, "/order-materials");
         foreach (var bad in new[] { "1,2345", "100.000.001" })
         {
-            var box = dlg.GetByLabel("Số cần");
+            var box = QtyCell(dlg, "Số cần");
             await TypeAsync(box, bad.Replace(".", ""));
             var value = await box.InputValueAsync();
             var clamped = value.Replace(".", "") != bad.Replace(".", "");
@@ -485,7 +496,7 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
             await TypeAsync(row.GetByRole(AriaRole.Spinbutton).Nth(0), i == 2 ? "1" : "11");
             await TypeAsync(row.GetByRole(AriaRole.Spinbutton).Nth(1), i == 2 ? "1" : "11");
         }
-        await Btn(mgr, "Lưu").Last.ClickAsync();
+        await mgr.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^Lưu( \(\d+ dòng đổi\))?$") }).Last.ClickAsync();
         await ConfirmIfAskedAsync(mgr);
         await SoftAsync("thiếu 'Đã lưu 2/5 dòng, dòng tiếp theo lỗi: …'", () => Expect(mgr.GetByText(new Regex("Đã lưu 2/5 dòng, dòng tiếp theo lỗi")).First).ToBeVisibleAsync());
         await NoToastErrorAsync(mgr);
@@ -570,12 +581,12 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
     {
         if (index >= await dlg.GetByRole(AriaRole.Combobox, new() { NameRegex = new Regex("NVL") }).CountAsync() && index > 0)
             await Btn(dlg, "Thêm dòng").ClickAsync();
-        var material = dlg.Locator("[id$='_material']").Nth(index);
+        var material = MaterialBox(dlg, index);
         await material.ClickAsync();
         await material.FillAsync(m.Code);
         await Options(p).Filter(new() { HasText = m.Code }).First.ClickAsync();
-        await TypeAsync(dlg.Locator("[id$='_orderedQty']").Nth(index), qty);
-        await TypeAsync(dlg.Locator("[id$='_unitPrice']").Nth(index), price);
+        await TypeAsync(dlg.GetByLabel("Số mua").Nth(index), qty);
+        await TypeAsync(dlg.GetByLabel("Đơn giá").Nth(index), price);
     }
 
     private async Task SubmitPurchaseAsync(IPage mgr, ILocator dlg)
@@ -623,8 +634,8 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var (mgr, dlg) = await PurchaseFormAsync();
         await ChooseAsync(mgr, Combo(dlg, "Đơn hàng"), o.Code);
         await FillPurchaseHeaderAsync(mgr, dlg);
-        await TypeAsync(dlg.Locator("[id$='_orderedQty']").First, "100");
-        await TypeAsync(dlg.Locator("[id$='_unitPrice']").First, "900000000");
+        await TypeAsync(dlg.GetByLabel("Số mua").First, "100");
+        await TypeAsync(dlg.GetByLabel("Đơn giá").First, "900000000");
         await SoftAsync("không có Alert cảnh báo vượt mức chi", () => Expect(dlg.GetByText("Cảnh báo giá: vượt mức chi mua NVL của đơn hàng")).ToBeVisibleAsync());
         await SubmitPurchaseAsync(mgr, dlg);
         await WkSeesPurchaseAsync(m);
@@ -656,12 +667,12 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         var name = "ST_AUTO_ Chun 2cm " + Next();
         var (mgr, dlg) = await PurchaseFormAsync();
         await FillPurchaseHeaderAsync(mgr, dlg);
-        var material = dlg.Locator("[id$='_material']").First;
+        var material = MaterialBox(dlg, 0);
         await material.ClickAsync();
         await material.FillAsync(name);
         await Options(mgr).Filter(new() { HasText = name }).First.ClickAsync();
-        await TypeAsync(dlg.Locator("[id$='_orderedQty']").First, "10");
-        await TypeAsync(dlg.Locator("[id$='_unitPrice']").First, "1000");
+        await TypeAsync(dlg.GetByLabel("Số mua").First, "10");
+        await TypeAsync(dlg.GetByLabel("Đơn giá").First, "1000");
         var sent = TrackWrites(mgr, "/purchase-orders");
         await SaveOrBlockedAsync(Button(dlg, "Lưu"), dlg);
         await SoftAsync("bỏ trống Đơn vị tính không bị chặn", () => Expect(FieldError(dlg)).ToBeVisibleAsync());

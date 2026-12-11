@@ -1,0 +1,3 @@
+đợt đã hết ca: thiếu ô 'Lý do (bắt buộc khi sửa sau hết ca)' (dữ liệu mồi chỉ tạo được đợt trong ca hiện tại)
+bỏ trống lý do không báo 'Vui lòng nhập lý do.'
+lý do max+1 không bị chặn

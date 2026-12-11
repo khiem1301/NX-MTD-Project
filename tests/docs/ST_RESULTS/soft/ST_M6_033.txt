@@ -1,0 +1,1 @@
+lệch pha: BE nhận số đạt 60 > còn phải nhận 50

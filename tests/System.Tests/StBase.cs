@@ -26,11 +26,19 @@ public abstract class StBase : BaseSystemTest
 
     protected static ILocator Modal(IPage page, string title) => page.GetByRole(AriaRole.Dialog).Filter(new() { HasText = title }).Last;
     protected static ILocator Btn(IPage page, string text) => text.Contains('/') ? page.GetByRole(AriaRole.Button, new() { Name = text }) : page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(Regex.Escape(text) + "$") });
-    protected static ILocator Btn(ILocator scope, string text) => scope.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(Regex.Escape(text) + "$") });
+    protected static ILocator Btn(ILocator scope, string text) => text.Contains('/') ? scope.GetByRole(AriaRole.Button, new() { Name = text }) : scope.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(Regex.Escape(text) + "$") });
     protected static ILocator SelectBox(IPage page, string text) => page.Locator(".ant-select").Filter(new() { HasText = text }).First;
     protected static ILocator FormCombo(ILocator scope, string label) =>
         scope.Locator(".ant-form-item").Filter(new() { HasText = label }).GetByRole(AriaRole.Combobox).First;
     protected static Task ConfirmDlg(IPage page) => page.Locator(".ant-modal-confirm-btns").GetByRole(AriaRole.Button).Last.ClickAsync();
+    /// <summary>Hộp xác nhận (vd "Xác nhận số tiền") hiện sau khi bấm Lưu: bấm Xác nhận nếu có; không có thì bỏ qua.</summary>
+    protected static async Task ConfirmModalIfAskedAsync(IPage page)
+    {
+        var ok = page.Locator(".ant-modal-confirm-btns:visible").GetByRole(AriaRole.Button).Last;
+        try { await ok.ClickAsync(new() { Timeout = 3000 }); }
+        catch (TimeoutException) { }
+    }
+
     protected static ILocator RowOf(IPage page, string text) => page.GetByRole(AriaRole.Row).Filter(new() { HasText = text }).First;
 
     protected static async Task PickAsync(IPage page, ILocator select, string text)

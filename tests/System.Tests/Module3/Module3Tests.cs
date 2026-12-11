@@ -105,8 +105,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var admin = await AsAsync("Admin");
         var name = "ST_AUTO_ KH " + Next();
         var dlg = await OpenCustomerFormAsync(admin);
-        await dlg.GetByLabel("Tên khách hàng").FillAsync(name);
-        await dlg.GetByLabel("Địa chỉ mặc định").FillAsync("ST_AUTO_ dia chi");
+        await FillCustomerAsync(dlg, name, address: "ST_AUTO_ dia chi");
         await Button(dlg, "Lưu").ClickAsync();
         await Expect(Toast(admin, "Đã lưu.")).ToBeVisibleAsync();
         var row = await CustomerRowAsync(admin, name);

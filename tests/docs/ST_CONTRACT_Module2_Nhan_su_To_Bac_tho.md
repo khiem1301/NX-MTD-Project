@@ -99,3 +99,5 @@
 - `/hr/grades` chỉ còn màn đề xuất / quyết định bậc, không còn tab. Cấu hình "Bậc & mức tiền" ở `/admin/grade-levels` (chỉ Admin; role khác redirect `/`).
 - Bảng nhân viên phân trang: tìm theo mã rồi đặt 100 dòng/trang trước khi chọn dòng.
 - (Đồng bộ BE) `POST` tạo mới (nhân viên, khách hàng...) hiện trả HTTP 200, không phải 201.
+
+- (QA chốt 11/12/2026) Form "Thêm nhân viên văn phòng" chỉ có vai trò văn phòng; không có "Công nhân" (công nhân tạo qua RJ).
