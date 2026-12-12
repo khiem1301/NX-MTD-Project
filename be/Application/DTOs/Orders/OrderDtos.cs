@@ -153,7 +153,7 @@ public sealed record OrderLookupQuery : PageQuery
     public int? ProductId { get; init; }
 }
 
-public sealed record OrderLookupDto(int OrderId, string OrderCode, string CustomerName, DateOnly DueDate, string Status, string MaterialStatus);
+public sealed record OrderLookupDto(int OrderId, string OrderCode, string CustomerName, DateOnly DueDate, string Status, string MaterialStatus, DateTime CreatedAt);
 public sealed record OrderLineLookupDto(int OrderLineId, int OrderId, int ProductId, string ProductCode,
     string Color, string SizeCode, int OrderedQty);
 public sealed record ProductLookupDto(int ProductId, string ProductCode);

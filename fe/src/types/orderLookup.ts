@@ -6,6 +6,7 @@ export type OrderLookup = {
   dueDate: string;
   status: string;
   materialStatus: string;
+  createdAt: string;
 };
 
 export type OrderLineLookup = {
