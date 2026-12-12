@@ -59,11 +59,13 @@ type OperationImportOptionsProps = {
 
 /**
  * Tùy chọn nhập: giá tổng (DEV-ALL-213, chia thành đơn giá từng công đoạn), ngày hiệu lực, gửi duyệt luôn; chọn sheet chỉ khi
- * file có nhiều bảng, chọn công đoạn cuối chỉ khi mã hàng chưa có.
+ * file có nhiều bảng, công đoạn cuối luôn hiện (DEV-ALL-238), bắt buộc khi mã hàng chưa có
+ * (DEV-ALL-237).
  */
 export function OperationImportOptions(props: OperationImportOptionsProps) {
   const { data, finalStt, finalOptions } = props;
   const isTotalMissing = props.totalPrice === null || props.totalPrice <= 0;
+  const isFinalMissing = !data.productHasFinalStep && finalStt === undefined;
   return (
     <Flex wrap gap={16} align="flex-start">
       <Field
@@ -104,21 +106,26 @@ export function OperationImportOptions(props: OperationImportOptionsProps) {
           />
         </Field>
       )}
-      {!data.productHasFinalStep && (
-        <Field id="operation-import-final" label={text.finalStep}>
-          <Select
-            aria-labelledby="operation-import-final"
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            style={{ width: 260 }}
-            placeholder={text.finalStepPlaceholder}
-            value={finalStt}
-            options={finalOptions}
-            onChange={props.onFinalSttChange}
-          />
-        </Field>
-      )}
+      <Field
+        id="operation-import-final"
+        label={text.finalStep}
+        isRequired
+        error={isFinalMissing ? text.finalStepRequired : undefined}
+      >
+        <Select
+          aria-labelledby="operation-import-final"
+          aria-required
+          status={isFinalMissing ? 'error' : undefined}
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          style={{ width: 260 }}
+          placeholder={data.currentFinalStep ?? text.finalStepPlaceholder}
+          value={finalStt}
+          options={finalOptions}
+          onChange={props.onFinalSttChange}
+        />
+      </Field>
       <Checkbox
         style={{ marginTop: CHECKBOX_OFFSET_TOP }}
         checked={props.submitRates}

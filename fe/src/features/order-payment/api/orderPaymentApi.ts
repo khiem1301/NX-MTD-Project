@@ -24,7 +24,7 @@ export const orderPaymentApi = {
   setFinalAmount: (id: number, body: SetFinalAmountPayload) =>
     put<void>(API.orderPayment.finalAmount(id), body),
   addPayment: (id: number, body: AddOrderPaymentPayload) =>
-    post<void>(API.orderPayment.payments(id), body),
+    post<number>(API.orderPayment.payments(id), body),
   updatePayment: (id: number, paymentId: number, body: UpdateOrderPaymentPayload) =>
     put<void>(API.orderPayment.payment(id, paymentId), body),
 };

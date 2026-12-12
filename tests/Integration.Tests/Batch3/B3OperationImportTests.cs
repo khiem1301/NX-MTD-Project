@@ -193,8 +193,8 @@ public sealed class B3OperationImportTests(ITestOutputHelper output) : B3TestBas
         var sheet = Sheet(OpRow(1, 1, "Công đoạn CD01", skill: 2, time: 30m));   // chia giá tổng cần bậc và thời gian chuẩn
         var ratesOfOp2 = (await RatesOfAsync(P.Op2.OperationId)).Count;
 
-        var preview = await PreviewData(sheet, "&replace=true&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
-        var r = await ImportData(sheet, "&replace=true&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
+        var preview = await PreviewData(sheet, "&replace=true&finalStt=1&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
+        var r = await ImportData(sheet, "&replace=true&finalStt=1&totalPrice=10000" + Eff(Clock.Today.AddDays(40)));
 
         preview.Code.Should().Be(200, preview.ToString());
         r.Code.Should().Be(200, r.ToString());

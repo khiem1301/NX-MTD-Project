@@ -3,7 +3,7 @@ import { useFormErrors } from '@/hooks/useFormErrors';
 import { DeleteOutlined } from '@ant-design/icons';
 import { AttachmentGallery } from '@/components/common/attachments';
 import { OptionalNoteField } from '@/components/common/OptionalNoteField';
-import { ReceiptPhotoPicker } from './ReceiptPhotoPicker';
+import { PhotoPicker } from '@/components/common/attachments';
 import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
 import { OrderSelect } from '@/components/common/OrderSelect';
 import { MESSAGES } from '@/constants/messages';
@@ -174,7 +174,7 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
               purpose={ATTACHMENT_PURPOSE.DocumentPhoto}
             />
           ) : (
-            <ReceiptPhotoPicker />
+            <PhotoPicker maxFiles={MAX_RECEIPT_PHOTOS} />
           )}
         </Form.Item>
         <OptionalNoteField label={optionalLabel(LABELS.note)}>

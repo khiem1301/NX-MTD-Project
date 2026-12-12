@@ -275,6 +275,7 @@ public sealed record OperationImportRowDto(
 /// <param name="RateSum">Tổng đơn giá đã chia (sau làm tròn từng dòng); null khi chưa chia.</param>
 /// <param name="OutsideFile">DEV-ALL-215: công đoạn đang dùng không có trong file, cũng được chia giá tổng.</param>
 /// <param name="RateProblem">Lý do chưa đặt được bảng giá mới (không nhập được).</param>
+/// <param name="CurrentFinalStep">DEV-ALL-238: công đoạn cuối đang giữ ("mã tên"); <c>CurrentFinalStt</c> = dòng của nó trong file.</param>
 /// <param name="FinalSttInFile">STT của dòng đánh x ở cột CUỐI (DEV-ALL-116), để màn hình chọn sẵn công đoạn cuối.</param>
 public sealed record OperationImportPreviewDto(
     string SheetName, IReadOnlyList<string> SheetNames, string? ProductText, int NewCount, int UpdateCount,
@@ -283,7 +284,8 @@ public sealed record OperationImportPreviewDto(
     IReadOnlyList<SkillFactorDto> SkillFactors, decimal TotalConvertedTime, decimal? RateSum,
     bool HasGroupColumn = false, bool HasComponentColumn = false, int? FinalSttInFile = null,
     int RemoveCount = 0, IReadOnlyList<string>? Removed = null, IReadOnlyList<string>? Blocked = null, int WarningCount = 0,
-    IReadOnlyList<string>? OutsideFile = null, string? RateProblem = null);
+    IReadOnlyList<string>? OutsideFile = null, string? RateProblem = null,
+    string? CurrentFinalStep = null, int? CurrentFinalStt = null);
 
 public sealed record OperationImportResultDto(
     int Created, int Updated, int Unchanged, int RateCreated, int RateUpdated, int RateUnchanged, int RateSkipped,

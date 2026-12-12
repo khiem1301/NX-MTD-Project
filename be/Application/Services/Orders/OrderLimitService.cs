@@ -10,7 +10,7 @@ namespace NX_MTD.Application.Services;
 
 public sealed class OrderLimitService : IOrderLimitService
 {
-    private const string Description = "Trần nhập liệu đơn hàng (0 = không giới hạn)";
+    private const string Description = "Trần nhập liệu đơn hàng";
 
     private readonly IUnitOfWork _uow;
     private readonly IAuditLogService _audit;
@@ -26,8 +26,8 @@ public sealed class OrderLimitService : IOrderLimitService
 
     public async Task<Result<OrderLimitsDto>> UpdateAsync(OrderLimitsDto dto, CancellationToken ct)
     {
-        if (dto.MaxQtyPerSize < 0 || dto.MaxUnitPrice < 0)
-            return Result<OrderLimitsDto>.Failure(ErrorCodes.CommonValidation, Messages.OrderLimitInvalid, ResultKind.Validation);
+        if (Validate(dto) is { } error)
+            return Result<OrderLimitsDto>.Failure(ErrorCodes.CommonValidation, error, ResultKind.Validation);
 
         var before = await OrderLimits.LoadAsync(_uow, ct);
         await SaveAsync(SettingKeys.OrderMaxQtyPerSize, dto.MaxQtyPerSize, ct);
@@ -36,6 +36,19 @@ public sealed class OrderLimitService : IOrderLimitService
         await _uow.SaveChangesAsync();
         return Result<OrderLimitsDto>.Success(dto, Messages.Saved);
     }
+
+    /// <summary>DEV-ALL-240: trần phải lớn hơn 0 và không vượt mức hệ thống nhận được.</summary>
+    private static string? Validate(OrderLimitsDto dto)
+    {
+        if (dto.MaxQtyPerSize <= 0 || dto.MaxQtyPerSize > OrderInputCeiling.MaxQtyPerSize)
+            return OutOfRange(Messages.OrderLimitQtyOutOfRange, OrderInputCeiling.MaxQtyPerSize);
+        return dto.MaxUnitPrice <= 0 || dto.MaxUnitPrice > OrderInputCeiling.MaxUnitPrice
+            ? OutOfRange(Messages.OrderLimitPriceOutOfRange, OrderInputCeiling.MaxUnitPrice)
+            : null;
+    }
+
+    private static string OutOfRange(string format, decimal ceiling) =>
+        string.Format(CultureInfo.GetCultureInfo("vi-VN"), format, ceiling.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")));
 
     private async Task SaveAsync(string key, decimal value, CancellationToken ct)
     {

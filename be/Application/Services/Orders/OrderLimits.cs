@@ -20,7 +20,11 @@ public static class OrderLimits
             .Where(s => keys.Contains(s.SettingKey)).ToListAsync(ct);
         decimal Value(string key) => decimal.TryParse(rows.FirstOrDefault(r => r.SettingKey == key)?.SettingValue,
             NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0m;
-        return new OrderLimitsDto((int)Value(SettingKeys.OrderMaxQtyPerSize), Value(SettingKeys.OrderMaxUnitPrice));
+        // DEV-ALL-240: chưa cấu hình (hoặc giá trị cũ 0 / vượt mức hệ thống) thì áp trần của hệ thống.
+        decimal Effective(string key, decimal ceiling) => Value(key) is var v && v > 0 && v <= ceiling ? v : ceiling;
+        return new OrderLimitsDto(
+            (int)Effective(SettingKeys.OrderMaxQtyPerSize, OrderInputCeiling.MaxQtyPerSize),
+            Effective(SettingKeys.OrderMaxUnitPrice, OrderInputCeiling.MaxUnitPrice));
     }
 
     /// <summary>
@@ -35,7 +39,7 @@ public static class OrderLimits
         foreach (var line in lines)
         {
             var before = line.OrderLineId is { } id ? byId.GetValueOrDefault(id) : null;
-            if (limits.MaxQtyPerSize > 0 && line.OrderedQty > limits.MaxQtyPerSize && line.OrderedQty > (before?.OrderedQty ?? 0))
+            if (line.OrderedQty > limits.MaxQtyPerSize && line.OrderedQty > (before?.OrderedQty ?? 0))
                 return Fail(Messages.OrderQtyAboveLimit, line.Color, line.SizeCode, limits.MaxQtyPerSize);
         }
         return null;

@@ -1,15 +1,27 @@
 import { Button, Card, Form, InputNumber, Skeleton } from 'antd';
+import type { Rule } from 'antd/es/form';
 import { FORM_HINT_BELOW_CLASS } from '@/components/common/formHint';
 import { PageCard } from '@/components/common/PageCard';
 import { QueryError } from '@/components/common/QueryError';
 import { MESSAGES } from '@/constants/messages';
-import type { OrderLimits } from '../api/orderLimitApi';
+import { fill, formatQty } from '@/utils/format';
+import type { OrderLimitsInput } from '../api/orderLimitApi';
 import { useOrderLimits, useSaveOrderLimits } from '../hooks/useOrderLimits';
 
 const text = MESSAGES.orders.limits;
-const FIELDS = ['maxQtyPerSize', 'maxUnitPrice'] as const;
+const FIELDS = [
+  { name: 'maxQtyPerSize', systemMax: 'systemMaxQtyPerSize', hint: text.qtyHint },
+  { name: 'maxUnitPrice', systemMax: 'systemMaxUnitPrice', hint: text.priceHint },
+] as const;
 
-/** DEV-ALL-228: Admin cấu hình trần nhập liệu khi tạo / sửa đơn hàng; để trống = không giới hạn. */
+/** Bắt buộc nhập, lớn hơn 0 và không quá mức hệ thống nhận được. */
+const rangeRule = (max: number): Rule => ({
+  validator: async (_rule, value?: number | null) => {
+    if (!value || value <= 0 || value > max) throw new Error(fill(text.outOfRange, formatQty(max)));
+  },
+});
+
+/** DEV-ALL-228: Admin cấu hình trần nhập liệu khi tạo / sửa đơn hàng; ô hiện đúng số đang áp dụng (DEV-ALL-240). */
 export function OrderLimitsPage() {
   const limits = useOrderLimits();
   const save = useSaveOrderLimits();
@@ -21,32 +33,33 @@ export function OrderLimitsPage() {
       {limits.isLoading && <Skeleton active />}
       {data && (
         <Card>
-          <Form<Partial<OrderLimits>>
+          <Form<OrderLimitsInput>
             layout="vertical"
             disabled={save.isPending}
-            // 0 ở máy chủ nghĩa là không giới hạn nên hiện ô trống.
-            initialValues={Object.fromEntries(FIELDS.map((f) => [f, data[f] || undefined]))}
-            onFinish={(v) =>
-              save.mutate({
-                maxQtyPerSize: v.maxQtyPerSize ?? 0,
-                maxUnitPrice: v.maxUnitPrice ?? 0,
-              })
-            }
+            initialValues={{
+              maxQtyPerSize: data.maxQtyPerSize,
+              maxUnitPrice: data.maxUnitPrice,
+            }}
+            onFinish={(v) => save.mutate(v)}
           >
             {FIELDS.map((field) => (
               <Form.Item
-                key={field}
-                name={field}
-                label={text[field]}
-                extra={field === 'maxUnitPrice' ? text.priceHint : text.emptyHint}
+                key={field.name}
+                name={field.name}
+                label={text[field.name]}
+                required
+                rules={[rangeRule(data[field.systemMax])]}
+                extra={fill(field.hint, formatQty(data[field.systemMax]))}
                 className={FORM_HINT_BELOW_CLASS}
               >
+                {/* Không đặt min / max: antd sẽ tự kéo số về khi rời ô, Admin không thấy mình nhập sai. */}
                 <InputNumber<number>
-                  min={0}
-                  precision={field === 'maxQtyPerSize' ? 0 : 2}
                   style={{ width: '100%' }}
-                  formatter={(value) => `${value ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={(value) => Number((value ?? '').replace(/,/g, ''))}
+                  formatter={(value) => `${value ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+                  parser={(value) => {
+                    const digits = (value ?? '').replace(/\D/g, '');
+                    return (digits === '' ? null : Number(digits)) as number;
+                  }}
                 />
               </Form.Item>
             ))}

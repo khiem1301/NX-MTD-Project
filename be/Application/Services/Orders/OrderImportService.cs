@@ -15,8 +15,6 @@ namespace NX_MTD.Application.Services;
 public sealed class OrderImportService : IOrderImportService
 {
     private const int MaxColorLength = 50;
-    private const decimal MaxCmtPrice = 100_000_000m;
-    private const int MaxQty = 1_000_000;
     private const int MaxSizeLength = 10;
 
     private readonly IUnitOfWork _uow;
@@ -84,7 +82,7 @@ public sealed class OrderImportService : IOrderImportService
                         ?? (row.Quantities.Any(q => q.SizeCode.Length == 0 || q.SizeCode.Length > MaxSizeLength) ? Messages.OrderImportSizeInvalid : null)
                         ?? (row.Quantities.Any(q => q.Qty < 1) ? Messages.OrderImportQtyInvalid : null)
                         ?? (row.Quantities.GroupBy(q => q.SizeCode).Any(g => g.Count() > 1) ? Messages.OrderImportSizeDuplicate : null)
-                        ?? (row.Quantities.Any(q => q.Qty > MaxQty) ? Messages.OrderImportQtyTooLarge : null)
+                        ?? (row.Quantities.Any(q => q.Qty > OrderInputCeiling.MaxQtyPerSize) ? Messages.OrderImportQtyTooLarge : null)
                         ?? (priceOf.TryGetValue(row.ProductCode, out var first) && first != row.CmtUnitPrice
                             ? string.Format(Messages.OrderImportPriceMismatch, row.ProductCode) : null);
             if (error is null && seen.TryGetValue($"{row.ProductCode}|{row.Color.Trim()}", out var firstRow))
@@ -112,5 +110,5 @@ public sealed class OrderImportService : IOrderImportService
     }
 
     private static string? PriceProblem(decimal price) =>
-        price < 0 || price > MaxCmtPrice || decimal.Round(price, 2) != price ? Messages.OrderImportPriceInvalid : null;
+        price < 0 || price > OrderInputCeiling.MaxUnitPrice || decimal.Round(price, 2) != price ? Messages.OrderImportPriceInvalid : null;
 }

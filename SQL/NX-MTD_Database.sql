@@ -1755,7 +1755,7 @@ CREATE TABLE dbo.Attachment (
     RemovedAt     DATETIME2(0)   NULL,         -- lúc gỡ ảnh (IsCurrent = 0); job dọn tệp xóa file và dòng này sau 15 ngày
     UploadedAt    DATETIME2(0)   NOT NULL CONSTRAINT DF_Attachment_UploadedAt DEFAULT (dbo.fn_VnNow()),
     CONSTRAINT CK_Attachment_Owner CHECK (OwnerType IN ('REQUEST','PURCHASE_ORDER','MATERIAL_RECEIPT','MATERIAL_RETURN','DEFECT_RECORD',
-                                                         'DISPATCH_NOTE','VEHICLE_TRIP','PAYROLL','ACCOUNTING_PERIOD','ATTENDANCE_IMPORT')),
+                                                         'DISPATCH_NOTE','VEHICLE_TRIP','PAYROLL','ACCOUNTING_PERIOD','ATTENDANCE_IMPORT','ORDER_PAYMENT')),
     CONSTRAINT CK_Attachment_Purpose CHECK (Purpose IN ('PHOTO','DOCUMENT_PHOTO','PAYMENT_PROOF','SIGNED_ISSUE_SLIP',
                                                          'SIGNED_DELIVERY_NOTE','FUEL_RECEIPT','IMPORT_FILE'))
 );

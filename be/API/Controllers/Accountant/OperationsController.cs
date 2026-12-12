@@ -34,12 +34,12 @@ public sealed class OperationsController : AccountantBaseController
     public async Task<IActionResult> Import(
         IFormFile file, [FromQuery] int productId, [FromQuery] string? sheetName, [FromQuery] int? finalStt,
         [FromQuery] DateOnly? effectiveDate, [FromQuery] bool submitRates, CancellationToken ct, [FromQuery] bool replace = false,
-        [FromQuery] decimal? totalPrice = null)
+        [FromQuery] decimal? totalPrice = null, [FromQuery] bool moveFinal = false)
     {
         if (effectiveDate is null) return EffectiveDateMissing();
         await using var stream = file.OpenReadStream();
         return this.ToResponse(await _operations.ImportAsync(
-            productId, stream, sheetName, finalStt, effectiveDate, submitRates, ct, replace, totalPrice));
+            productId, stream, sheetName, finalStt, effectiveDate, submitRates, ct, replace, totalPrice, moveFinal));
     }
 
     /// <summary>Nhập là ghi đơn giá, nên API bắt buộc nói rõ ngày hiệu lực (xem trước thì không cần).</summary>
@@ -58,11 +58,11 @@ public sealed class OperationsController : AccountantBaseController
     public async Task<IActionResult> ImportData(
         [FromBody] OperationExcelSheetDto sheet, [FromQuery] int productId, [FromQuery] int? finalStt,
         [FromQuery] DateOnly? effectiveDate, [FromQuery] bool submitRates, CancellationToken ct, [FromQuery] bool replace = false,
-        [FromQuery] decimal? totalPrice = null) =>
+        [FromQuery] decimal? totalPrice = null, [FromQuery] bool moveFinal = false) =>
         effectiveDate is null
             ? EffectiveDateMissing()
             : this.ToResponse(await _operations.ImportAsync(
-                productId, sheet, finalStt, effectiveDate, submitRates, ct, replace, totalPrice));
+                productId, sheet, finalStt, effectiveDate, submitRates, ct, replace, totalPrice, moveFinal));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveOperationDto dto, CancellationToken ct) =>

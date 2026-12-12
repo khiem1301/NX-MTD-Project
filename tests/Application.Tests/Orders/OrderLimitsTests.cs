@@ -36,6 +36,36 @@ public class OrderLimitsTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("0")]
+    public async Task Unconfigured_limits_show_the_system_ceiling(string? stored)
+    {
+        if (stored is not null)
+        {
+            _settings.Add(new SystemSetting { SettingKey = SettingKeys.OrderMaxUnitPrice, SettingValue = stored });
+            _settings.Add(new SystemSetting { SettingKey = SettingKeys.OrderMaxQtyPerSize, SettingValue = stored });
+        }
+
+        (await OrderLimits.LoadAsync(_uow, default)).Should()
+            .Be(new OrderLimitsDto(OrderInputCeiling.MaxQtyPerSize, OrderInputCeiling.MaxUnitPrice));
+    }
+
+    [Theory]
+    [InlineData(0, 1000)]
+    [InlineData(OrderInputCeiling.MaxQtyPerSize + 1, 1000)]
+    [InlineData(10, 0)]
+    [InlineData(10, 100_000_001)]
+    public async Task Limit_must_be_positive_and_within_the_system_ceiling(int qty, int price)
+    {
+        var service = new OrderLimitService(_uow, Substitute.For<IAuditLogService>(), Substitute.For<IClock>());
+
+        var result = await service.UpdateAsync(new OrderLimitsDto(qty, price), default);
+
+        result.IsSuccess.Should().BeFalse();
+        await _uow.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Theory]
     [InlineData(10, 89.99, true)]
     [InlineData(10, 90, false)]
     [InlineData(10, 100, false)]

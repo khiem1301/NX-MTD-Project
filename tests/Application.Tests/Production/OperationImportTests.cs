@@ -23,6 +23,8 @@ public class OperationImportTests : ProductionTestBase
     private int _nextRateId = 500;
     /// <summary>TGQĐ của file mẫu: 5×1 + 5×1 + 7×1,14 = 17,98 nên giá tổng 1798 chia thành 500 / 500 / 798.</summary>
     private const decimal Total = 1798m;
+    /// <summary>DEV-ALL-237: file mẫu không có cột CUỐI nên lúc nhập phải chọn (STT 4).</summary>
+    private const int FinalStt = 4;
 
     public OperationImportTests()
     {
@@ -210,12 +212,12 @@ public class OperationImportTests : ProductionTestBase
     [Fact]
     public async Task Import_CreatesOperationsAsActiveSewingAndLogsEach()
     {
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total);
 
         result.IsSuccess.Should().BeTrue();
         result.Data!.Created.Should().Be(3);
         _operations.Should().HaveCount(3).And.OnlyContain(o => o.Status == OperationStatuses.Active
-            && o.TeamType == TeamTypes.Sewing && !o.IsFinalStep);
+            && o.TeamType == TeamTypes.Sewing);
         _operations.Single(o => o.OperationCode == "OP04").StationSequence.Should().Be(4);
         Audit.Received(3).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(Operation) && e.Action == AuditActions.Insert));
     }
@@ -226,7 +228,7 @@ public class OperationImportTests : ProductionTestBase
         _operations.Add(new Operation { OperationId = 1, ProductId = 1, OperationCode = "OP02", OperationName = "Tên cũ",
             StationSequence = 2, Status = OperationStatuses.Active, TeamType = TeamTypes.Sewing });
 
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total);
 
         (result.Data!.Created, result.Data.Updated).Should().Be((2, 1));
         _operations.Count(o => o.OperationCode == "OP02").Should().Be(1);
@@ -241,6 +243,29 @@ public class OperationImportTests : ProductionTestBase
 
         result.IsSuccess.Should().BeTrue();
         _operations.Single(o => o.IsFinalStep).OperationCode.Should().Be("OP04");
+    }
+
+    [Fact]
+    public async Task ImportAsync_NoFinalStepDetermined_IsRejectedAndWritesNothing()
+    {
+        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, totalPrice: Total);
+
+        result.ErrorCode.Should().Be(ErrorCodes.OperationFinalStepRequired);
+        _operations.Should().BeEmpty();
+        _rates.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportAsync_ReplaceRemovesFinalStep_RequiresNewFinal()
+    {
+        ExistingOperationsForReplace();
+        _operations.Single(o => o.OperationCode == "OP09").IsFinalStep = true;
+
+        var preview = (await _sut.PreviewImportAsync(1, Workbook(), null, null, default, replace: true)).Data!;
+        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, replace: true, totalPrice: Total);
+
+        preview.ProductHasFinalStep.Should().BeFalse();
+        result.ErrorCode.Should().Be(ErrorCodes.OperationFinalStepRequired);
     }
 
     [Fact]
@@ -265,6 +290,21 @@ public class OperationImportTests : ProductionTestBase
     }
 
     [Fact]
+    public async Task ImportAsync_MoveFinal_MovesFlagToChosenRow()
+    {
+        var old = ExistingOp(9, "OP09", "Đóng gói");
+        old.IsFinalStep = true;
+
+        var preview = (await _sut.PreviewImportAsync(1, Workbook(), null, null, default)).Data!;
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total, moveFinal: true);
+
+        preview.CurrentFinalStep.Should().Be("OP09 Đóng gói");
+        preview.CurrentFinalStt.Should().BeNull();
+        result.IsSuccess.Should().BeTrue(result.Message);
+        _operations.Single(o => o.IsFinalStep).OperationCode.Should().Be("OP04");
+    }
+
+    [Fact]
     public async Task ImportAsync_AnyErrorRow_RejectsAndWritesNothing()
     {
         using var stream = Workbook(wb => wb.Worksheet(1).Cell(8, 3).Value = 12);   // STT 2 có bậc sai
@@ -279,7 +319,7 @@ public class OperationImportTests : ProductionTestBase
     [Fact]
     public async Task ImportAsync_NoTotalPrice_ReturnsValidationError()
     {
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default);
 
         result.Message.Should().Be(Messages.OperationImportTotalRequired);
         _operations.Should().BeEmpty();
@@ -363,7 +403,7 @@ public class OperationImportTests : ProductionTestBase
     [Fact]
     public async Task Import_WithEffectiveDate_CreatesDraftRatesAndLogsThem()
     {
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, false, default, totalPrice: Total);
 
         result.IsSuccess.Should().BeTrue();
         result.Data!.RateCreated.Should().Be(3);
@@ -378,7 +418,7 @@ public class OperationImportTests : ProductionTestBase
     [Fact]
     public async Task Import_WithSubmit_CreatesPendingRatesAndNotifiesAdminOnce()
     {
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, true, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, true, default, totalPrice: Total);
 
         result.IsSuccess.Should().BeTrue();
         _rates.Should().HaveCount(3).And.OnlyContain(r => r.Status == PieceRateStatuses.PendingApproval && r.SubmittedAt == Now);
@@ -388,7 +428,7 @@ public class OperationImportTests : ProductionTestBase
     [Fact]
     public async Task Import_WithoutEffectiveDate_StillCreatesDraftRatesFromToday()
     {
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total);
 
         result.Data!.RateCreated.Should().Be(3);
         _rates.Should().OnlyContain(r => r.Status == PieceRateStatuses.Draft);
@@ -401,7 +441,7 @@ public class OperationImportTests : ProductionTestBase
         ExistingRate(2, op2, 12m, RateDate, PieceRateStatuses.Approved);
 
         var preview = await _sut.PreviewImportAsync(1, Workbook(), null, RateDate, default, totalPrice: Total);
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, false, default, totalPrice: Total);
 
         preview.Data!.RateProblem.Should().Be(string.Format(Messages.ProductRateDateApproved, RateDate));
         preview.Data.Rows.Should().OnlyContain(r => r.RateAction == "Skipped");
@@ -417,7 +457,7 @@ public class OperationImportTests : ProductionTestBase
         var draft = ExistingRate(1, op1, 10m, RateDate, PieceRateStatuses.Draft);
         ExistingRate(3, op4, 798m, RateDate.AddMonths(-1), PieceRateStatuses.Approved);
 
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, false, default, totalPrice: Total);
 
         result.Data!.Should().BeEquivalentTo(new { RateCreated = 2, RateUpdated = 1, RateUnchanged = 0, RateSkipped = 0 });
         draft.Rate.Should().Be(500m);
@@ -430,7 +470,7 @@ public class OperationImportTests : ProductionTestBase
         ExistingOp(9, "OP09", "Việc ngoài file");   // TGQĐ 5 → tổng TGQĐ 22,98
 
         var preview = (await _sut.PreviewImportAsync(1, Workbook(), null, RateDate, default, totalPrice: 2298m)).Data!;
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, false, default, totalPrice: 2298m);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, false, default, totalPrice: 2298m);
 
         preview.OutsideFile.Should().Equal("OP09 Việc ngoài file");
         preview.RateSum.Should().Be(2298m);
@@ -444,7 +484,7 @@ public class OperationImportTests : ProductionTestBase
         foreach (var (id, code, name, rate) in new[] { (1, "OP01", "KT cơi lót túi sườn", 500m), (2, "OP02", "KT nẹp ve", 500m), (4, "OP04", "Là dây treo", 798m) })
             ExistingRate(id, ExistingOp(id, code, name), rate, RateDate.AddMonths(-1), PieceRateStatuses.Approved);
 
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, RateDate, true, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, true, default, totalPrice: Total);
 
         result.Data!.Should().BeEquivalentTo(new { RateCreated = 0, RateUpdated = 0, RateUnchanged = 3 });
         _rates.Should().HaveCount(3);
@@ -457,7 +497,7 @@ public class OperationImportTests : ProductionTestBase
         var rejected = ExistingRate(1, op1, 500m, RateDate, PieceRateStatuses.Rejected);
         rejected.DecisionNote = "Sai giá";
 
-        await _sut.ImportAsync(1, Workbook(), null, null, RateDate, true, default, totalPrice: Total);
+        await _sut.ImportAsync(1, Workbook(), null, FinalStt, RateDate, true, default, totalPrice: Total);
 
         rejected.Status.Should().Be(PieceRateStatuses.PendingApproval);
         rejected.DecisionNote.Should().BeNull();
@@ -539,7 +579,7 @@ public class OperationImportTests : ProductionTestBase
         preview.Removed.Should().Equal("OP09 Việc OP09");
         preview.Blocked.Should().Equal("OP10 Việc OP10");
 
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, replace: true, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, replace: true, totalPrice: Total);
 
         result.IsSuccess.Should().BeTrue(result.Message);
         result.Data!.Removed.Should().Be(1);
@@ -555,7 +595,7 @@ public class OperationImportTests : ProductionTestBase
     {
         ExistingOperationsForReplace();
 
-        var result = await _sut.ImportAsync(1, Workbook(), null, null, null, false, default, totalPrice: Total);
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total);
 
         result.Data!.Removed.Should().Be(0);
         Repo<Operation>().DidNotReceive().Remove(Arg.Any<Operation>());

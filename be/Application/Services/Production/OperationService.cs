@@ -250,7 +250,7 @@ public sealed class OperationService : IOperationService
 
     // ---------- Nhập công đoạn từ file Excel quy trình công nghệ; đơn giá chia từ giá tổng (DEV-ALL-213) ----------
 
-    private sealed record PlanRequest(DateOnly EffectiveDate, decimal? TotalPrice, bool Replace);
+    private sealed record PlanRequest(DateOnly EffectiveDate, decimal? TotalPrice, bool Replace, bool MoveFinal = false);
 
     /// <summary>
     /// DEV-ALL-215: đơn giá của mã hàng sau lần nhập. <c>Outside</c> = công đoạn đang dùng không có trong file (cũng chia giá tổng);
@@ -267,7 +267,7 @@ public sealed class OperationService : IOperationService
     /// <param name="Removals">Chế độ thay thế: công đoạn may không có trong file và chưa từng dùng nên xóa được.</param>
     /// <param name="Blocked">Công đoạn không có trong file nhưng đã được dùng nên giữ nguyên.</param>
     private sealed record ImportPlan(
-        OperationExcelSheetDto Sheet, IReadOnlyList<string> SheetNames, bool ProductHasFinalStep, IReadOnlyList<PlannedRow> Rows,
+        OperationExcelSheetDto Sheet, IReadOnlyList<string> SheetNames, Operation? CurrentFinal, IReadOnlyList<PlannedRow> Rows,
         ImportRefs? Refs, IReadOnlyDictionary<byte, decimal> Factors, IReadOnlyList<Operation> Removals,
         IReadOnlyList<string> Blocked, RatePlan Rates);
 
@@ -340,27 +340,30 @@ public sealed class OperationService : IOperationService
         var finalInFile = p.Rows.Where(r => r.Raw.IsFinal && r.Preview.Action != ActionError).Select(r => (int?)r.Preview.Stt)
             .FirstOrDefault();
         var rows = p.Rows.Select(r => r.Preview).ToList();
+        var finalRow = rows.FirstOrDefault(r => r.Action != ActionError
+            && string.Equals(r.OperationCode, p.CurrentFinal?.OperationCode, StringComparison.OrdinalIgnoreCase));
         decimal? rateSum = rows.Any(r => r.Rate is not null)
             ? rows.Sum(r => r.Rate ?? 0m) + p.Rates.Outside.Sum(t => t.Rate)
             : null;
         return Result<OperationImportPreviewDto>.Success(new OperationImportPreviewDto(
             p.Sheet.SheetName, p.SheetNames, p.Sheet.ProductText, Count(ActionNew), Count(ActionUpdate),
-            Count(ActionUnchanged), Count(ActionError), p.ProductHasFinalStep,
+            Count(ActionUnchanged), Count(ActionError), p.CurrentFinal is not null,
             RateCount(ActionNew), RateCount(ActionUpdate), RateCount(ActionUnchanged), RateCount(RateSkipped),
             rows, SkillFactorService.ToDtos(p.Factors), p.Rates.ConvertedTotal, rateSum,
             p.Sheet.HasGroupColumn, p.Sheet.HasComponentColumn, finalInFile,
             p.Removals.Count, p.Removals.Select(o => $"{o.OperationCode} {o.OperationName}").ToList(), p.Blocked,
             p.Rows.Count(r => r.Preview.Warning is not null),
             p.Rates.Outside.Select(t => $"{t.Operation.OperationCode} {t.Operation.OperationName}").ToList(),
-            p.Rates.Problem?.Message));
+            p.Rates.Problem?.Message,
+            p.CurrentFinal is { } final ? $"{final.OperationCode} {final.OperationName}" : null, finalRow?.Stt));
     }
 
     public Task<Result<OperationImportResultDto>> ImportAsync(
         int productId, Stream stream, string? sheetName, int? finalStt, DateOnly? effectiveDate, bool submitRates,
-        CancellationToken ct, bool replace = false, decimal? totalPrice = null)
+        CancellationToken ct, bool replace = false, decimal? totalPrice = null, bool moveFinal = false)
     {
         // DEV-ALL-190: đơn giá luôn đi kèm nên luôn có ngày hiệu lực (mặc định hôm nay).
-        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace);
+        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace, moveFinal);
         return ImportCoreAsync(productId, finalStt, request, submitRates,
             () => BuildImportPlanAsync(productId, stream, sheetName, request, ct), ct);
     }
@@ -368,9 +371,9 @@ public sealed class OperationService : IOperationService
     /// <summary>DEV-ALL-179: nhập từ bảng đã đọc và sửa trên màn hình.</summary>
     public Task<Result<OperationImportResultDto>> ImportAsync(
         int productId, OperationExcelSheetDto sheet, int? finalStt, DateOnly? effectiveDate, bool submitRates,
-        CancellationToken ct, bool replace = false, decimal? totalPrice = null)
+        CancellationToken ct, bool replace = false, decimal? totalPrice = null, bool moveFinal = false)
     {
-        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace);
+        var request = new PlanRequest(effectiveDate ?? _clock.Today, totalPrice, replace, moveFinal);
         return ImportCoreAsync(productId, finalStt, request, submitRates,
             () => BuildImportPlanAsync(productId, sheet, request, ct), ct);
     }
@@ -399,13 +402,16 @@ public sealed class OperationService : IOperationService
             return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationImportHasErrors,
                 string.Format(Messages.OperationImportHasErrors, errors), ResultKind.Validation);
 
-        var finalError = await CheckFinalStepAsync(productId, valid, finalStt, ct, plan.Data.Removals.Select(o => o.OperationId).ToList());
+        // DEV-ALL-237: mã hàng chưa có công đoạn cuối và không chọn dòng nào thì lấy dòng đánh x ở cột CUỐI.
+        if (plan.Data.CurrentFinal is null) finalStt ??= valid.FirstOrDefault(r => r.Raw.IsFinal)?.Preview.Stt;
+        var finalError = await CheckFinalStepAsync(productId, valid, finalStt, request.MoveFinal, ct,
+            plan.Data.Removals.Select(o => o.OperationId).ToList());
         if (finalError is not null) return finalError;
         if (plan.Data.Rates.Problem is { } rateProblem)
             return Result<OperationImportResultDto>.Failure(rateProblem.Code, rateProblem.Message);
 
         return await _uow.InTransactionAsync(
-            () => ApplyImportAsync(productId, plan.Data!, valid, finalStt, request.EffectiveDate, submitRates, ct));
+            () => ApplyImportAsync(productId, plan.Data!, valid, finalStt, request, submitRates, ct));
     }
 
     private sealed record RowChanges(
@@ -499,8 +505,19 @@ public sealed class OperationService : IOperationService
     }
 
     private async Task<Result<OperationImportResultDto>> ApplyImportAsync(int productId, ImportPlan plan,
-        IReadOnlyList<PlannedRow> valid, int? finalStt, DateOnly effectiveDate, bool submitRates, CancellationToken ct)
+        IReadOnlyList<PlannedRow> valid, int? finalStt, PlanRequest request, bool submitRates, CancellationToken ct)
     {
+        // Xóa và lưu trước: công đoạn cuối cũ còn trong DB thì UX_Operation_FinalStep chặn công đoạn cuối mới (DEV-ALL-237).
+        if (plan.Removals.Count > 0)
+        {
+            await RemoveUnusedOperationsAsync(plan.Removals, ct);
+            await _uow.SaveChangesAsync();
+        }
+
+        // DEV-ALL-238: đổi công đoạn cuối thì bỏ cờ cũ (và lưu) trước khi gắn cờ mới.
+        if (request.MoveFinal && finalStt is not null)
+            await MoveFinalStepAsync(productId, valid.First(r => r.Preview.Stt == finalStt).Existing?.OperationId, ct);
+
         var (created, updated, operationByStt, unchanged) = ApplyRows(productId, valid, finalStt, plan);
         var newGroups = plan.Refs?.Groups.Values.Where(g => g.OperationGroupId == 0).ToList() ?? [];
         if (newGroups.Count > 0) await _uow.Repository<OperationGroup>().AddRangeAsync(newGroups);
@@ -512,9 +529,7 @@ public sealed class OperationService : IOperationService
         foreach (var (operation, before) in updated)
             _audit.Add(new AuditEntry(nameof(Operation), operation.OperationId, AuditActions.Update, before, Snapshot(operation)));
 
-        await RemoveUnusedOperationsAsync(plan.Removals, ct);
-
-        var rateStats = await ApplyImportedRatesAsync(valid, operationByStt, plan.Rates, effectiveDate, submitRates);
+        var rateStats = await ApplyImportedRatesAsync(valid, operationByStt, plan.Rates, request.EffectiveDate, submitRates);
         await _uow.SaveChangesAsync();
 
         if (rateStats.Submitted > 0)
@@ -531,18 +546,25 @@ public sealed class OperationService : IOperationService
             + (plan.Removals.Count > 0 ? string.Format(Messages.OperationImportRemoved, plan.Removals.Count) : string.Empty));
     }
 
-    /// <summary>Khi chọn dòng làm công đoạn cuối: dòng phải hợp lệ và mã hàng chưa có công đoạn cuối khác. Trả về lỗi hoặc null.</summary>
+    /// <summary>
+    /// DEV-ALL-237: nhập xong mã hàng phải có công đoạn cuối (đang có sẵn hoặc chọn một dòng). Dòng được chọn phải hợp lệ và mã hàng
+    /// chưa có công đoạn cuối khác, trừ khi người dùng chọn đổi (DEV-ALL-238). Trả về lỗi hoặc null.
+    /// </summary>
     private async Task<Result<OperationImportResultDto>?> CheckFinalStepAsync(int productId, IReadOnlyList<PlannedRow> valid,
-        int? finalStt, CancellationToken ct, IReadOnlyCollection<int>? removedIds = null)
+        int? finalStt, bool moveFinal, CancellationToken ct, IReadOnlyCollection<int> removedIds)
     {
-        if (finalStt is null) return null;
+        if (finalStt is null)
+            return await FinalStepExistsAsync(productId, null, ct, removedIds)
+                ? null
+                : Result<OperationImportResultDto>.Failure(ErrorCodes.OperationFinalStepRequired,
+                    Messages.OperationImportFinalRequired, ResultKind.Validation);
         var target = valid.FirstOrDefault(r => r.Preview.Stt == finalStt);
         if (target is null)
             return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationImportFinalNotFound,
                 Messages.OperationImportFinalNotFound, ResultKind.Validation);
         if (target.Existing is { Status: not OperationStatuses.Active })
             return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationNotActive, Messages.OperationNotActive);
-        if (await FinalStepExistsAsync(productId, target.Existing?.OperationId, ct, removedIds))
+        if (!moveFinal && await FinalStepExistsAsync(productId, target.Existing?.OperationId, ct, removedIds))
             return Result<OperationImportResultDto>.Failure(ErrorCodes.OperationFinalStepExists,
                 Messages.OperationFinalStepExists);
         return null;
@@ -628,8 +650,9 @@ public sealed class OperationService : IOperationService
         var (removals, blocked) = await PlanRemovalsAsync(existingOps, checkedRows, request.Replace, ct);
         var existingRates = await ProductRateRules.LoadAsync(_uow, productId, ct);
         var (rows, rates) = PlanPrices(checkedRows, existingOps.Except(removals).ToList(), existingRates, factors, request);
-        var hasFinal = existingOps.Any(o => o.IsFinalStep && o.Status == OperationStatuses.Active);
-        return new ImportPlan(sheet, sheetNames, hasFinal, rows, refs, factors, removals, blocked, rates);
+        // Công đoạn cuối sắp bị xóa (chế độ thay thế) không tính, để màn hình bắt chọn lại.
+        var currentFinal = existingOps.Except(removals).FirstOrDefault(o => o.IsFinalStep && o.Status == OperationStatuses.Active);
+        return new ImportPlan(sheet, sheetNames, currentFinal, rows, refs, factors, removals, blocked, rates);
     }
 
     /// <summary>

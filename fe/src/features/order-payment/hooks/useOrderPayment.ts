@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import type { UploadFile } from 'antd';
+import { uploadPhotos } from '@/components/common/attachments';
+import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
 import { useApiMutation } from '@/hooks/useApiMutation';
 import { orderPaymentApi } from '../api/orderPaymentApi';
 import { ORDER_PAYMENT_TEXT } from '../constants';
@@ -31,7 +34,22 @@ export const useSetFinalAmount = (id: number) =>
 
 export const useAddOrderPayment = (id: number) =>
   useApiMutation(
-    (body: AddOrderPaymentPayload) => orderPaymentApi.addPayment(id, body),
+    // DEV-ALL-239: lưu lần thanh toán xong mới có mã để gắn ảnh chứng từ.
+    async ({
+      body,
+      photos,
+    }: {
+      body: AddOrderPaymentPayload;
+      photos: UploadFile[] | undefined;
+    }) => {
+      const paymentId = await orderPaymentApi.addPayment(id, body);
+      await uploadPhotos(
+        ATTACHMENT_OWNER.OrderPayment,
+        paymentId,
+        ATTACHMENT_PURPOSE.PaymentProof,
+        photos,
+      );
+    },
     after(ORDER_PAYMENT_TEXT.done.added),
   );
 
