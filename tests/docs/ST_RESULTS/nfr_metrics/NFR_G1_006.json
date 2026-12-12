@@ -1,0 +1,12 @@
+{
+  "case_id": "NFR_G1_006",
+  "vu": 5,
+  "duration_sec": 60,
+  "rps": 96.1,
+  "p50_ms": 46.56,
+  "p95_ms": 83.84,
+  "max_ms": 581.87,
+  "ok_count": 5766,
+  "fail_count": 0,
+  "extra_note": ""
+}

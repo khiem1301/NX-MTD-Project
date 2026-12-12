@@ -1,0 +1,19 @@
+2026-12-12 00:37:46.284 +07:00 [WRN] [ThreadId:38] Server GC mode is not enabled. For better performance and more accurate load test results, enable it by adding <ServerGarbageCollection>true</ServerGarbageCollection> to your .csproj file, or #:property ServerGarbageCollection=true to the top of your .cs file script. Docs: https://learn.microsoft.com/en-us/dotnet/core/runtime-config/garbage-collector#workstation-vs-server
+2026-12-12 00:37:46.284 +07:00 [INF] [ThreadId:38] NBomber 6.7.1 started a new session: 2026-12-11_17-37-46_c60ca94f
+2026-12-12 00:37:46.285 +07:00 [INF] [ThreadId:38] NBomber started as single node
+2026-12-12 00:37:46.285 +07:00 [INF] [ThreadId:38] License validation....
+2026-12-12 00:37:46.285 +07:00 [WRN] [ThreadId:38] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Reports folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_008
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Plugins: no plugins were loaded
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Reporting sinks: no reporting sinks were loaded
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Starting init...
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Target scenarios: ts_summary, cost_summary
+2026-12-12 00:37:46.286 +07:00 [INF] [ThreadId:38] Init finished
+2026-12-12 00:37:46.287 +07:00 [INF] [ThreadId:38] Starting warm up...
+2026-12-12 00:37:46.287 +07:00 [INF] [ThreadId:38] Warm up for scenarios: ts_summary, cost_summary
+2026-12-12 00:37:46.287 +07:00 [INF] [ThreadId:38] Warm up duration: 00:00:10
+2026-12-12 00:37:57.307 +07:00 [INF] [ThreadId:3] Starting bombing...
+2026-12-12 00:39:01.334 +07:00 [INF] [ThreadId:3] Stopping scenarios...
+2026-12-12 00:39:01.335 +07:00 [INF] [ThreadId:3] Calculating final statistics...
+2026-12-12 00:39:01.549 +07:00 [INF] [ThreadId:3] Reports saved in folder: e:\Code\NX-MTD-Project\tests\docs\ST_RESULTS\perf_reports\NFR_G1_008
+2026-12-12 00:39:01.549 +07:00 [WRN] [ThreadId:3] THIS VERSION IS FREE ONLY FOR PERSONAL USE. You can't use it for an organization.

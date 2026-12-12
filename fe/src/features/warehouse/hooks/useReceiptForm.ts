@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ApiError } from '@/types/api';
-import { Form, message, type UploadFile } from 'antd';
-import { attachmentApi } from '@/hooks/useAttachments';
-import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
+import { useEffect, useRef } from 'react';
+import { Form, type UploadFile } from 'antd';
 import dayjs from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { MAX_PAGE_SIZE } from '@/constants/pagination';
-import { API_DATE, fill } from '@/utils/format';
+import { API_DATE } from '@/utils/format';
+import { useAttachments } from '@/hooks/useAttachments';
+import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
+import { photoRequiredRule } from '../utils/photoRequiredRule';
+import { uploadReceiptPhotos } from '../utils/uploadReceiptPhotos';
 import { LABELS, MATERIAL_SOURCE } from '../constants';
 import { useOrderMaterials } from './useOrderMaterials';
 import { usePurchaseOrder, usePurchaseOrders } from './usePurchaseOrders';
@@ -36,8 +37,23 @@ export function useReceiptForm(
   const purchaseOrders = usePurchaseOrders({ receivable: true, page: 1, pageSize: MAX_PAGE_SIZE });
   const purchaseOrder = usePurchaseOrder(isSupplier ? purchaseOrderId : undefined);
   const lines = Form.useWatch('lines', form);
-  /** Ảnh chứng từ chọn trước khi lưu: cần Id phiếu nên chỉ tải lên sau khi phiếu mới được tạo. */
-  const [photos, setPhotos] = useState<UploadFile[]>([]);
+  /** Sửa phiếu: ảnh đã lưu của phiếu (tải xong mới kiểm tra, tránh báo thiếu khi đang tải). */
+  const savedPhotos = useAttachments(
+    ATTACHMENT_OWNER.MaterialReceipt,
+    receipt?.materialReceiptId ?? null,
+  );
+  const hasSavedPhoto = (savedPhotos.data ?? []).some(
+    (a) => a.purpose === ATTACHMENT_PURPOSE.DocumentPhoto,
+  );
+  /** Tạo mới: phải chọn ảnh; sửa phiếu: phiếu phải còn ít nhất một ảnh. */
+  const photoRule = receipt
+    ? {
+        validator: async () => {
+          if (savedPhotos.data && !hasSavedPhoto)
+            throw new Error(MESSAGES.warehouse.documentPhotoRequired);
+        },
+      }
+    : photoRequiredRule;
   /** Vừa chọn lại đơn: khi dữ liệu đơn tải xong thì điền sẵn mọi dòng NVL còn phải nhận. */
   const fillPending = useRef(false);
 
@@ -108,29 +124,7 @@ export function useReceiptForm(
     }
   }, [isSupplier, purchaseOrder.data, purchaseOrderId, orderMaterials.data, orderId, form]);
 
-  /** Đóng form và bỏ các ảnh chưa lưu. */
-  const handleClose = () => {
-    setPhotos([]);
-    onClose();
-  };
-
-  const uploadPhotos = async (receiptId: number) => {
-    const results = await Promise.allSettled(
-      photos.map((p) =>
-        attachmentApi.upload(
-          ATTACHMENT_OWNER.MaterialReceipt,
-          receiptId,
-          p.originFileObj as File,
-          ATTACHMENT_PURPOSE.DocumentPhoto,
-        ),
-      ),
-    );
-    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-    if (rejected.length > 0)
-      void message.warning(
-        `${fill(LABELS.photoUploadFailed, rejected.length)} ${(rejected[0]?.reason as ApiError | undefined)?.message ?? ''}`.trim(),
-      );
-  };
+  const handleClose = onClose;
 
   const handleFinish = (values: FormValues) => {
     const supplier = values.source === MATERIAL_SOURCE.SUPPLIER;
@@ -150,7 +144,7 @@ export function useReceiptForm(
       { id: receipt?.materialReceiptId, body },
       {
         onSuccess: async (saved) => {
-          if (!receipt) await uploadPhotos(saved.materialReceiptId);
+          if (!receipt) await uploadReceiptPhotos(saved.materialReceiptId, values.photos);
           handleClose();
         },
       },
@@ -179,8 +173,6 @@ export function useReceiptForm(
 
   return {
     handleClose,
-    photos,
-    setPhotos,
     addableOptions,
     save,
     source,
@@ -193,10 +185,15 @@ export function useReceiptForm(
     rowOptions,
     purchaseOrderOptions,
     required,
+    photoRule,
     form,
   };
 }
 
-type FormValues = Omit<SaveReceiptPayload, 'receiptDate'> & { receiptDate: Dayjs };
+/** photos: ảnh chứng từ chọn trước khi lưu (cần Id phiếu nên chỉ tải lên sau khi phiếu mới được tạo). */
+type FormValues = Omit<SaveReceiptPayload, 'receiptDate'> & {
+  receiptDate: Dayjs;
+  photos?: UploadFile[];
+};
 
 export const EMPTY_LINE = { acceptedQty: 0 };

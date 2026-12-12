@@ -34,8 +34,8 @@ public sealed class OperationConfiguration : IEntityTypeConfiguration<Operation>
             .IsUnicode(false)
             .HasDefaultValue("SEWING");
 
-        entity.HasOne(d => d.Product).WithOne(p => p.Operation)
-            .HasForeignKey<Operation>(d => d.ProductId)
+        entity.HasOne(d => d.Product).WithMany(p => p.Operations)
+            .HasForeignKey(d => d.ProductId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_Operation_Product");
 

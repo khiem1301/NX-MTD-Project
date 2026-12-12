@@ -26,6 +26,42 @@
 | G1-08 | Danh sách lớn | GET `adm/audit-logs`; `cm/{notifications,requests,request-inbox}`; `{adm,mgr}/{employees,materials,order-materials}`; `adm/{customer-orders,products,grade-evaluations}`; `wk/{material-receipts,material-issues}` | Cần xác nhận phân trang thực sự áp dụng (có hằng `MaxPageSize = 100` nhưng chưa kiểm từng API); lọc/tìm kiếm thiếu index |
 | G1-09 | Job nền (đo ảnh hưởng gián tiếp) | `DailyScheduledJob`, `OrderMonitorJobs`, `MealAutoCloseJob`, `MealReminderJob`, `WorkAllocationAutoConfirmJob`, `AttendanceSyncMonitorJob` | Tranh khóa/tài nguyên với request người dùng khi job chạy |
 
+### G1 — Ngưỡng mục tiêu (Target) và cách chạy trên localhost
+
+Nguồn: `Performance_Test_Cases_TC-PERF-001-015.md`. **Môi trường thực thi Performance Test (chốt theo quyết định của nhóm): server thật `http://125.253.114.82`** (chấp nhận phát sinh dữ liệu test và chịu tải trực tiếp; số đo phản ánh phần cứng thật, có độ trễ mạng; không đo được CPU/RAM server). Mở khóa runner bằng `NFR_ALLOWED_HOST=125.253.114.82` + `ST_BASE_URL=http://125.253.114.82`. Lượt đo trước trên localhost (API 5080, UI 5173) chỉ để tham chiếu.
+
+| Mã ca | Nhóm G1 | Công cụ | Target | Mã chỉ số |
+|---|---|---|---|---|
+| TC-PERF-001 | G1-04 Trang chủ Admin/Manager/Worker | Playwright | < 2.0 s mỗi trang (trung bình 3 lần, sau 1 lần warm-up) | NFR_G1_001 |
+| TC-PERF-002 | Upload tệp 5MB | NBomber | < 10 s mỗi lần | NFR_G1_002 |
+| TC-PERF-003 | Tải thường 20 user | NBomber | p95 < 800 ms; lỗi < 1% | NFR_G1_003 |
+| TC-PERF-004 | G1-08 Màn danh sách lớn | Playwright | < 2.0 s mỗi màn | NFR_G1_004 |
+| TC-PERF-005 | G1-04 API dashboard | NBomber | p95 < 400 ms | NFR_G1_005 |
+| TC-PERF-006 | G1-08 Tìm NV pageSize=100 | NBomber | p95 < 500 ms; pageSize=101 bị chặn/ép | NFR_G1_006 |
+| TC-PERF-007 | G1-02 Danh sách lương, bảng công | NBomber | p95 < 500 ms | NFR_G1_007 |
+| TC-PERF-008 | G1-01/02 Tổng hợp công, chi phí | NBomber | p95 < 1.000 ms | NFR_G1_008 |
+| TC-PERF-009 | G1-01/03 Doanh thu, NXT | NBomber | p95 < 1.000 ms | NFR_G1_009 |
+| TC-PERF-010 | G1-01 Tính hòa vốn | NBomber | p95 < 3.0 s | NFR_G1_010 |
+| TC-PERF-011 | G1-07 Import preview .xlsx | NBomber/HttpClient | < 5 s mỗi request | NFR_G1_011 |
+| TC-PERF-012 | G1-07 Export Excel | NBomber/HttpClient | < 5 s mỗi file | NFR_G1_012 |
+| TC-PERF-013 | G1-02 Agent punch 1.000/batch | NBomber | < 5 s mỗi batch; replay idempotent | NFR_G1_013 |
+| TC-PERF-014 | G1-02 Đồng bộ NV RJ | HttpClient | < 5 s mỗi lần | NFR_G1_014 |
+| TC-PERF-015 | Đột biến 50 user | NBomber | p95 < 2.000 ms, lỗi < 1% ở 50 VU; hồi phục p95 < 800 ms | NFR_G1_015 |
+
+Chạy (mã nguồn: `tests/System.Tests/NFR/Group1/`; chỉ số ghi vào `ST_RESULTS/nfr_metrics/` và `ST_RESULTS/perf/`, báo cáo NBomber ở `ST_RESULTS/perf_reports/`):
+
+```
+# UI (Playwright) — server thật
+export NFR_ALLOWED_HOST=125.253.114.82
+ST_BASE_URL=http://125.253.114.82  dotnet test tests/System.Tests --filter "FullyQualifiedName~G1UiTests"
+# API (NBomber)
+ST_BASE_URL=http://125.253.114.82  dotnet test tests/System.Tests --filter "FullyQualifiedName~G1ApiTests"
+# Ghi vào sheet Performance của Report-5.4
+dotnet run --project tests/PerfExporter -- --apply
+```
+
+Biến môi trường: `NFR_ALLOWED_HOST` (bắt buộc khi không phải localhost), `Accounts__Worker__Password` (chỉ khi mật khẩu Worker khác `appsettings.SystemTest.json`), `NFR_AGENT_KEY` (TC-PERF-013; thiếu thì ca ghi `Blocked`).
+
 ## 3. Group2_Concurrency
 
 **Dấu hiệu bảo vệ tìm thấy:**

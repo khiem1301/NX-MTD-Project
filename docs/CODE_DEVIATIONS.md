@@ -280,6 +280,8 @@
 | DEV-ALL-232 | 05/12/2026 | AI | UC09, đơn mua NVL | Form tạo đơn mua hiện đơn vị, số đơn cần, số còn cần mua; điền sẵn NVL còn phải mua | Mở |
 | DEV-ALL-233 | 05/12/2026 | AI | UC08 / UC39 | Chốt giao bù hoặc không bù NVL thiếu thì báo Quản đốc và Admin | Mở |
 | DEV-ALL-234 | 05/12/2026 | AI | UC40, UC51 | Vải "thực dùng" của lệnh cắt = tổng số mét nhập ở bàn cắt | Mở |
+| DEV-ALL-235 | 12/12/2026 | AI | Phiếu nhập NVL, phiếu bổ sung | Tạo phiếu nhập và phiếu bổ sung bắt buộc có ít nhất 1 ảnh chứng từ | Mở |
+| DEV-ALL-236 | 12/12/2026 | AI | Màn NVL chờ nhận | Thêm cột Trạng thái (tab Khách cấp) và nhãn Chờ xác nhận / Chờ giao bù ở hai tab chờ nhận | Mở |
 
 ---
 
@@ -4176,3 +4178,23 @@
   - [ ] Report-3: UC40 / UC51
 - **Trạng thái:** Mở
 
+
+### DEV-ALL-235 · Ảnh chứng từ bắt buộc khi lập phiếu nhập
+
+- **Code cũ:** ảnh chứng từ của phiếu nhập NVL không bắt buộc; form phiếu bổ sung (nhận hàng bù) không có ô tải ảnh.
+- **Code làm:** tạo phiếu nhập mới và phiếu bổ sung đều phải chọn ít nhất 1 ảnh chứng từ (tối đa 5), thiếu thì báo "Cần ít nhất 1 ảnh chứng từ." và không lưu. Ảnh tải lên sau khi phiếu được tạo. Sửa phiếu đã có: phiếu phải còn ít nhất 1 ảnh (gỡ hết ảnh thì không lưu được). Ô ảnh có dấu * bắt buộc. Chỉ kiểm tra ở FE, BE chưa chặn. Câu xác nhận "Chốt không bù" rút gọn lại cho ngắn.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Thủ kho, Quản đốc (xác nhận phiếu).
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC37 (lập phiếu nhập), phiếu bổ sung
+- **Trạng thái:** Mở
+
+### DEV-ALL-236 · Cột Trạng thái ở màn NVL chờ nhận
+
+- **Code cũ:** tab Khách cấp không có cột trạng thái; tab Mua nhà cung cấp chỉ có "Tình trạng đơn mua".
+- **Code làm:** tab Khách cấp thêm cột Trạng thái: Chờ xác nhận (có phiếu nhập chờ Quản đốc xác nhận), Chờ giao bù (có yêu cầu giao bù đang chờ hàng về), Giao thiếu (đã nhận đủ số lần dự kiến mà còn thiếu), Đang nhận, Chờ giao, Chưa khai báo. Tab Mua nhà cung cấp: đơn có phiếu chờ xác nhận hiện "Chờ xác nhận" thay tình trạng đơn mua, đơn có yêu cầu giao bù hiện thêm "Chờ giao bù". Tính ở FE từ danh sách phiếu nhập và yêu cầu thiếu NVL (tối đa 500 dòng mỗi loại).
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Thủ kho.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn NVL chờ nhận
+- **Trạng thái:** Mở

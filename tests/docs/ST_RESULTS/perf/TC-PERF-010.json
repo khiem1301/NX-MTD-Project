@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-010",
+  "Actual": "1 VU lặp lại 60 s (915 lần): p95 = 81 ms (p50 = 64 ms), err = 0%",
+  "Status": "Pass",
+  "Notes": "Kỳ 2026-10 (2026-11 chưa đủ điều kiện). Đo batch 1 VU lặp lại để không chạm khóa chống tính trùng cùng tháng (lượt thử 3 VUs song song cùng tháng trên localhost nhận 25,6% HTTP 409; không đo lại trên server). p50=64ms p95=81ms max=110ms RPS=15.3 err=0% (0/915) CPU/RAM server: không đo được (server ở xa).",
+  "DefectHint": ""
+}

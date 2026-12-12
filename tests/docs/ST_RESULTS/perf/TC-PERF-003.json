@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-003",
+  "Actual": "20 VUs: p95 = 221 ms (p50 = 108 ms), err = 0%",
+  "Status": "Pass",
+  "Notes": "p50=108ms p95=221ms max=551ms RPS=160.3 err=0% (0/4810). Tỉ lệ 40% worker/home, 30% my-estimated-pay, 30% admin/employees. CPU/RAM server: không đo được (server ở xa).",
+  "DefectHint": ""
+}

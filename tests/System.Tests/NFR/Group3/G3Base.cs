@@ -103,7 +103,8 @@ public static class G3Env
         get
         {
             var uri = new Uri(Environment.GetEnvironmentVariable("NFR_API_URL") ?? Nfr.BaseUrl);
-            if (!uri.IsLoopback) throw new InvalidOperationException($"Từ chối chạy NFR lên '{uri.Host}': không phải localhost.");
+            var allowed = Environment.GetEnvironmentVariable("NFR_ALLOWED_HOST");
+            if (!uri.IsLoopback && !string.Equals(uri.Host, allowed, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException($"Từ chối chạy NFR lên '{uri.Host}': không phải localhost.");
             return uri;
         }
     }

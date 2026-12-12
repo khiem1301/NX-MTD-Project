@@ -17,6 +17,7 @@ import {
   SHORTAGE_SCOPE_AWAITING,
   SHORTAGE_SCOPE_OPTIONS,
 } from '../constants';
+import { useIncomingMarks } from '../hooks/useIncomingMarks';
 import { useIncomingFilters } from '../hooks/useIncomingFilters';
 import { useIncomingMaterials } from '../hooks/useIncomingMaterials';
 import { useIncomingOptions } from '../hooks/useIncomingOptions';
@@ -51,6 +52,7 @@ export function IncomingMaterialsPage() {
     setAwaitingOnly,
   } = useShortageTab(filters[TAB.REPLENISH].keyword);
 
+  const marks = useIncomingMarks();
   const raw = incoming.data;
   const { customer, supplier, closedShort } = useIncomingRows(raw, filters);
   const options = useIncomingOptions(raw);
@@ -84,6 +86,7 @@ export function IncomingMaterialsPage() {
             loading={loading}
             emptyText={noResult(TAB.CUSTOMER, text.customerEmpty)}
             onReceive={setPreset}
+            marks={marks}
           />
         </>
       ),
@@ -118,6 +121,7 @@ export function IncomingMaterialsPage() {
             loading={loading}
             emptyText={noResult(TAB.SUPPLIER, text.supplierEmpty)}
             onReceive={setPreset}
+            marks={marks}
           />
         </>
       ),

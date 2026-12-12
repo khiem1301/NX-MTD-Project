@@ -13,6 +13,7 @@ import type {
   IncomingSupplierMaterial,
   ReceiptPreset,
 } from '../types';
+import { NO_MARKS, type IncomingMarks } from '../hooks/useIncomingMarks';
 import type { OrderGroup } from '../utils/groupByOrder';
 import type { PurchaseOrderGroup } from '../utils/groupByPurchaseOrder';
 import { MaterialCodeTip } from './MaterialCodeTip';
@@ -33,6 +34,27 @@ const deliveryCell = (expected: number | null, received: number) => {
       {received >= expected && <Tag color="orange">{text.deliveriesDone}</Tag>}
     </Space>
   );
+};
+
+/** Trạng thái NVL khách cấp của đơn: chưa khai số lần giao, đang chờ khách giao, hoặc kho đã nhận một phần. */
+const customerStatusTag = (
+  expected: number | null,
+  received: number,
+  lines: { receivedQty: number; outstandingQty: number }[],
+  awaitingReplenish: boolean,
+  pendingConfirm: boolean,
+) => {
+  if (pendingConfirm)
+    return <Tag color={text.statusColor.pendingConfirm}>{text.statusPendingConfirm}</Tag>;
+  if (awaitingReplenish)
+    return <Tag color={text.statusColor.replenish}>{text.statusReplenish}</Tag>;
+  if (expected !== null && received >= expected && lines.some((l) => l.outstandingQty > 0))
+    return <Tag color={text.statusColor.short}>{text.statusShort}</Tag>;
+  if (lines.some((l) => l.receivedQty > 0))
+    return <Tag color={text.statusColor.receiving}>{text.statusReceiving}</Tag>;
+  if (expected === null)
+    return <Tag color={text.statusColor.undeclared}>{text.statusUndeclared}</Tag>;
+  return <Tag color={text.statusColor.waiting}>{text.statusWaiting}</Tag>;
 };
 
 const receiveAction = (onClick: () => void) => (
@@ -109,6 +131,7 @@ const materialsCell = (
 export const customerColumns = (
   onReceive: OnReceive,
   onView: (orderId: number) => void,
+  marks: IncomingMarks = NO_MARKS,
 ): TableColumnsType<OrderGroup<IncomingCustomerMaterial>> => [
   {
     title: text.order,
@@ -130,6 +153,18 @@ export const customerColumns = (
         r.expectedDeliveryDates,
         r.expectedDeliveryDate,
         r.expectedDeliveryDateTo,
+      ),
+  },
+  {
+    title: text.status,
+    key: 'status',
+    render: (_, r) =>
+      customerStatusTag(
+        r.expectedDeliveryCount,
+        r.receivedCount,
+        r.lines,
+        marks.replenishOrderIds.has(r.orderId),
+        marks.pendingOrderIds.has(r.orderId),
       ),
   },
   {
@@ -160,6 +195,7 @@ export const customerColumns = (
 export const supplierColumns = (
   onReceive: OnReceive,
   onView: (purchaseOrderId: number) => void,
+  marks: IncomingMarks = NO_MARKS,
 ): TableColumnsType<PurchaseOrderGroup<IncomingSupplierMaterial>> => [
   { title: text.purchaseOrder, dataIndex: 'poCode' },
   {
@@ -221,7 +257,18 @@ export const supplierColumns = (
   {
     title: text.goodsStatus,
     dataIndex: 'goodsStatus',
-    render: (v: string) => <StatusTag status={v} labels={PO_GOODS_STATUS_LABEL} />,
+    render: (v: string, r) => (
+      <Space size={4} wrap>
+        {marks.pendingPoCodes.has(r.poCode) ? (
+          <Tag color={text.statusColor.pendingConfirm}>{text.statusPendingConfirm}</Tag>
+        ) : (
+          <StatusTag status={v} labels={PO_GOODS_STATUS_LABEL} />
+        )}
+        {marks.replenishPoCodes.has(r.poCode) && (
+          <Tag color={text.statusColor.replenish}>{text.statusReplenish}</Tag>
+        )}
+      </Space>
+    ),
   },
   {
     title: MESSAGES.common.actions,

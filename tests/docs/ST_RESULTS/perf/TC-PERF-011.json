@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-011",
+  "Actual": "attendance: max = 700 ms (p95 = 700); monthly-costs: max = 143 ms (p95 = 143)",
+  "Status": "Pass",
+  "Notes": "attendance/import/preview (5.000 dòng, 97 KB, role Admin vì API chỉ cho Admin): p50=518ms p95=700ms max=700ms lỗi=0/10. monthly-costs/import/preview (500 dòng = tối đa parser cho phép, 15 KB, kỳ 2026-12): p50=97ms p95=143ms max=143ms lỗi=0/10. Phản hồi mẫu: att[{\"success\":true,\"data\":{\"rowCount\":5000,\"punchCount\":10000,\"rows\":[{\"attendanceCode\":1,\"workDate\":\"2026-11-01\",\"checkIn\":\"07:30:00\",\"checkOut\":\"16:59:59.9999999] cost[{\"success\":true,\"data\":{\"validCount\":1,\"errorCount\":0,\"duplicateCount\":499,\"rows\":[{\"rowNumber\":2,\"costCategoryCode\":\"Fuel\",\"costType\":\"FIXED\",\"productCode\":nul]",
+  "DefectHint": ""
+}

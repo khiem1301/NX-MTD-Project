@@ -15,6 +15,9 @@ import {
   toSupplementaryPayload,
   type SupplementaryValues,
 } from '../utils/supplementaryPayload';
+import { uploadReceiptPhotos } from '../utils/uploadReceiptPhotos';
+import { photoRequiredRule } from '../utils/photoRequiredRule';
+import { ReceiptPhotoPicker } from './ReceiptPhotoPicker';
 import { shortDeliveryColumns } from './shortDeliveryColumns';
 import { optionalLabel } from '@/utils/optionalLabel';
 import { OrderCodeLink } from '@/components/common/OrderCodeLink';
@@ -75,14 +78,21 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
           layout="vertical"
           initialValues={{ receiptDate: dayjs() }}
           onFinish={(values) =>
-            supplementary.mutate(toSupplementaryPayload(d, values), { onSuccess: onClose })
+            supplementary.mutate(toSupplementaryPayload(d, values), {
+              onSuccess: async (saved) => {
+                await uploadReceiptPhotos(saved.materialReceiptId, values.photos);
+                onClose();
+              },
+            })
           }
           disabled={supplementary.isPending}
         >
           <DetailDescriptions style={{ marginBottom: 16 }}>
             <Descriptions.Item label={LABELS.receiptCode}>{d.receiptCode}</Descriptions.Item>
             <Descriptions.Item label={LABELS.purchaseOrder}>{d.poCode ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label={LABELS.order}><OrderCodeLink orderId={d.orderId} code={d.orderCode} /></Descriptions.Item>
+            <Descriptions.Item label={LABELS.order}>
+              <OrderCodeLink orderId={d.orderId} code={d.orderCode} />
+            </Descriptions.Item>
             {!!d.expectedDeliveryCount && (
               <Descriptions.Item label={LABELS.replenishPlan}>
                 {fill(
@@ -116,6 +126,15 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
               <Input.TextArea rows={1} maxLength={1000} style={{ width: 420 }} />
             </Form.Item>
           </Space>
+          <Form.Item
+            name="photos"
+            required
+            label={LABELS.documentPhotos}
+            extra={LABELS.documentPhotosHint}
+            rules={[photoRequiredRule]}
+          >
+            <ReceiptPhotoPicker />
+          </Form.Item>
         </Form>
       )}
     </Modal>

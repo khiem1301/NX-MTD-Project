@@ -1,0 +1,7 @@
+{
+  "TestCaseId": "TC-PERF-013",
+  "Actual": "Blocked: chưa có khóa Agent",
+  "Status": "Blocked",
+  "Notes": "Server đích (http://125.253.114.82) không cung cấp khóa Agent cho runner (NFR_AGENT_KEY trống); probe với khóa giả → HTTP 401: {\"success\":false,\"errorCode\":\"AUTH_UNAUTHORIZED\",\"message\":\"Khóa truy cập của agent không hợp lệ.\"}. Server đã cấu hình khóa (thông báo \"không hợp lệ\", khác \"chưa được cấu hình\") nhưng runner không có giá trị khóa. Cần khóa Attendance:AgentApiKey của server và biến NFR_AGENT_KEY rồi chạy lại.",
+  "DefectHint": ""
+}
