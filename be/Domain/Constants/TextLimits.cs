@@ -12,6 +12,16 @@ public static class TextLimits
     public const int Password = 50;
 }
 
+/// <summary>
+/// DEV-ALL-240: mức cao nhất hệ thống nhận khi tạo / sửa đơn hàng; trần Admin đặt không được vượt, chưa đặt thì áp đúng
+/// mức này. FE giữ cùng giá trị ở <c>features/orders/utils/orderValidation.ts</c>.
+/// </summary>
+public static class OrderInputCeiling
+{
+    public const int MaxQtyPerSize = 1_000_000;
+    public const decimal MaxUnitPrice = 100_000_000m;
+}
+
 /// <summary>Giá trị lớn nhất cột số lưu được; vượt quá thì SQL báo tràn (500) nên validator chặn trước.</summary>
 public static class NumericLimits
 {

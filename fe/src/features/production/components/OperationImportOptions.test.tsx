@@ -12,10 +12,10 @@ const data = {
   productHasFinalStep: true,
 } as OperationImportPreview;
 
-const open = (totalPrice: number | null) =>
+const open = (totalPrice: number | null, preview: OperationImportPreview = data) =>
   render(
     <OperationImportOptions
-      data={data}
+      data={preview}
       productId={1}
       totalPrice={totalPrice}
       effectiveDate={dayjs('2026-12-01')}
@@ -36,6 +36,12 @@ describe('OperationImportOptions', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Bắt buộc nhập giá tổng lớn hơn 0.');
     expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('mã hàng chưa có công đoạn cuối thì bắt buộc chọn', () => {
+    open(32727, { ...data, productHasFinalStep: false });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Bắt buộc chọn công đoạn cuối.');
   });
 
   it('đã nhập giá tổng hợp lệ thì hết báo lỗi', () => {

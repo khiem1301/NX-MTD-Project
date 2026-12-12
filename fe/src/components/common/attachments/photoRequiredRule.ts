@@ -6,5 +6,5 @@ export const photoRequiredRule = {
   validator: (_: unknown, files?: UploadFile[]) =>
     files && files.length > 0
       ? Promise.resolve()
-      : Promise.reject(new Error(MESSAGES.warehouse.documentPhotoRequired)),
+      : Promise.reject(new Error(MESSAGES.attachments.required)),
 };

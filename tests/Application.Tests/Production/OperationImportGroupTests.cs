@@ -158,7 +158,7 @@ public class OperationImportGroupTests : ProductionTestBase
         using var stream = Workbook(
             [1, "Ráp vai", 2, 18, null, "", null],
             [2, "Lộn tay", 1, 15, "May tay", "Tay", null],
-            [3, "Tra tay", 3, 40, "May tay", "Tay; Thân", null]);
+            [3, "Tra tay", 3, 40, "May tay", "Tay; Thân", "x"]);
 
         var result = await _sut.ImportAsync(1, stream, null, null, null, false, default, totalPrice: 1000m);
 

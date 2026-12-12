@@ -100,7 +100,7 @@ public sealed class B3DeltaTests(ITestOutputHelper output) : B3TestBase(output)
 
     private static string Q(int productId, string extra) => $"productId={productId}&effectiveDate={Dated(Eff)}{extra}";
     private Task<Api> Preview(int productId, object[] rows, string extra) => Acc(Post, AC + $"operations/import/preview-data?{Q(productId, extra)}", Sheet(rows));
-    private Task<Api> Import(int productId, object[] rows, string extra) => Acc(Post, AC + $"operations/import-data?{Q(productId, extra)}", Sheet(rows));
+    private Task<Api> Import(int productId, object[] rows, string extra) => Acc(Post, AC + $"operations/import-data?{Q(productId, "&finalStt=3" + extra)}", Sheet(rows));
 
     private async Task<(int Ops, int Groups, int Rates)> CountsAsync(int productId)
     {
@@ -310,7 +310,7 @@ public sealed class B3DeltaTests(ITestOutputHelper output) : B3TestBase(output)
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
 
-        var r = await UploadXlsxAsync(AC + $"operations/import?{Q(pid, "&totalPrice=11000&submitRates=false")}", await TkAcc(), ms.ToArray(), "ops.xlsx");
+        var r = await UploadXlsxAsync(AC + $"operations/import?{Q(pid, "&totalPrice=11000&submitRates=false&finalStt=3")}", await TkAcc(), ms.ToArray(), "ops.xlsx");
 
         await AssertImportedAsync(pid, r, "DRAFT");
     }

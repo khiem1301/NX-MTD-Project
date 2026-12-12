@@ -12,17 +12,19 @@ public static class AttachmentOwnerTypes
     public const string Payroll = "PAYROLL";
     public const string AccountingPeriod = "ACCOUNTING_PERIOD";
     public const string AttendanceImport = "ATTENDANCE_IMPORT";
+    public const string OrderPayment = "ORDER_PAYMENT";
 
     /// <summary>Loại chứng từ có tệp lưu ở IFileStorage. Tệp bảng lương và file chấm công nhập có kho riêng nên job dọn tệp không đụng tới.</summary>
     public static readonly IReadOnlyList<string> InFileStorage = new[]
     {
         Request, PurchaseOrder, MaterialReceipt, MaterialReturn, DefectRecord, DispatchNote, VehicleTrip, AccountingPeriod,
+        OrderPayment,
     };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Request, PurchaseOrder, MaterialReceipt, MaterialReturn, DefectRecord,
-        DispatchNote, VehicleTrip, Payroll, AccountingPeriod, AttendanceImport,
+        DispatchNote, VehicleTrip, Payroll, AccountingPeriod, AttendanceImport, OrderPayment,
     };
 }
 

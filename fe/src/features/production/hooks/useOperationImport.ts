@@ -19,6 +19,7 @@ import {
   sheetBodyOf,
   type OperationDraftRow,
 } from '../utils/operationImportDraft';
+import { resolveFinalStep } from '../utils/operationImportFinal';
 
 const text = PRODUCTION_TEXT.operations.import;
 
@@ -42,7 +43,7 @@ const showResult = (result: OperationImportResult) => {
  */
 export function useOperationImport(productId: number, onClose: () => void) {
   const [file, setFile] = useState<File | null>(null);
-  const [finalStt, setFinalStt] = useState<number | undefined>(undefined);
+  const [pickedFinalStt, setFinalStt] = useState<number | undefined>(undefined);
   const [effectiveDate, setEffectiveDate] = useState<Dayjs>(dayjs());
   const [totalPrice, setTotalPrice] = useState<number | null>(null);
   // Giá tổng bắt buộc và phải lớn hơn 0; chưa hợp lệ thì coi như chưa nhập (không gửi lên máy chủ).
@@ -87,17 +88,14 @@ export function useOperationImport(productId: number, onClose: () => void) {
   const runPreview = (nextFile: File, sheetName?: string) => {
     setFinalStt(undefined);
     clearChecked();
-    preview.mutate(
-      { file: nextFile, productId, sheetName },
-      {
-        // DEV-ALL-116: chọn sẵn công đoạn cuối theo cột CUỐI (khi mã hàng chưa có công đoạn cuối).
-        onSuccess: (result) =>
-          setFinalStt(
-            result.productHasFinalStep ? undefined : (result.finalSttInFile ?? undefined),
-          ),
-      },
-    );
+    preview.mutate({ file: nextFile, productId, sheetName });
   };
+
+  const rowOptions = (data?.rows ?? [])
+    .filter((r) => r.action !== 'Error')
+    .map((r) => ({ value: r.stt, label: `${r.stt}. ${r.operationName ?? ''}` }));
+  const final = resolveFinalStep(data, base?.finalSttInFile ?? null, pickedFinalStt, rowOptions);
+  const hasFinalStep = data?.productHasFinalStep === true || final.stt !== undefined;
 
   const handleConfirm = () => {
     if (!file || !data || !base || price === null) return;
@@ -105,7 +103,8 @@ export function useOperationImport(productId: number, onClose: () => void) {
     const params: OperationImportParams = {
       productId,
       sheetName: data.sheetName,
-      finalStt,
+      finalStt: final.stt,
+      moveFinal: final.isMoved || undefined,
       effectiveDate: toApiDate(effectiveDate),
       totalPrice: price,
       submitRates,
@@ -113,10 +112,13 @@ export function useOperationImport(productId: number, onClose: () => void) {
     };
     confirmDialog({
       title: text.confirmTitle,
-      content:
-        removed > 0
-          ? `${text.confirmContent} ${fill(MESSAGES.common.importReplace.confirmExtra, removed)}`
-          : text.confirmContent,
+      content: [
+        text.confirmContent,
+        removed > 0 ? fill(MESSAGES.common.importReplace.confirmExtra, removed) : '',
+        final.isMoved ? final.notice : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
       okText: MESSAGES.common.confirm,
       cancelText: MESSAGES.common.cancel,
       onOk: () =>
@@ -136,7 +138,7 @@ export function useOperationImport(productId: number, onClose: () => void) {
     (data?.rateNewCount ?? 0) +
     (data?.rateUpdateCount ?? 0) +
     (replace ? (data?.removeCount ?? 0) : 0) +
-    (finalStt !== undefined ? 1 : 0);
+    (final.stt !== undefined ? 1 : 0);
   // Còn dòng lỗi thì không nhập: giá tổng được chia cho tất cả công đoạn.
   const canImport =
     data !== undefined &&
@@ -144,16 +146,15 @@ export function useOperationImport(productId: number, onClose: () => void) {
     !stale &&
     data.errorCount === 0 &&
     !data.rateProblem &&
+    hasFinalStep &&
     changes > 0;
-  const finalOptions = (data?.rows ?? [])
-    .filter((r) => r.action !== 'Error')
-    .map((r) => ({ value: r.stt, label: `${r.stt}. ${r.operationName ?? ''}` }));
 
   return {
     originalRows,
     file,
     setFile,
-    finalStt,
+    finalStt: final.shownStt,
+    finalNotice: final.notice,
     setFinalStt,
     effectiveDate,
     setEffectiveDate,
@@ -169,7 +170,7 @@ export function useOperationImport(productId: number, onClose: () => void) {
     runPreview,
     handleConfirm,
     canImport,
-    finalOptions,
+    finalOptions: final.options,
     // Sửa bảng (DEV-ALL-179)
     rows,
     checking,

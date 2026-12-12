@@ -30,17 +30,18 @@ export const dailyBoardColumns = (
   {
     title: PM_LABELS.allocated,
     key: 'allocated',
-    width: 190,
+    width: 240,
     align: 'right',
     render: (_, w) => (
-      <>
+      // Số và thẻ chờ luôn nằm trên một dòng để các dòng cao bằng nhau.
+      <span style={{ whiteSpace: 'nowrap' }}>
         {w.allocatedQty}
         {w.pendingQty > 0 && (
           <Tag color="gold" style={{ marginInlineStart: 8, marginInlineEnd: 0 }}>
             {fill(PM_LABELS.pendingConfirm, w.pendingQty)}
           </Tag>
         )}
-      </>
+      </span>
     ),
   },
   { title: PM_LABELS.output, dataIndex: 'outputQty', width: 100, align: 'right' },

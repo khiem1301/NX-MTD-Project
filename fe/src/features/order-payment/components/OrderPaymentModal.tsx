@@ -1,32 +1,31 @@
 import { useState } from 'react';
 import { Button, Descriptions, Divider, Result, Space, Spin, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { EditOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import { AuditHistoryTable } from '@/components/common/AuditHistoryTable';
 import { DataTable } from '@/components/common/DataTable';
 import { DetailModal } from '@/components/common/DetailModal';
-import { IconAction } from '@/components/common/IconAction';
 import { QueryError } from '@/components/common/QueryError';
 import { StatusTag } from '@/components/common/StatusTag';
 import { ERROR_CODES } from '@/constants/errorCodes';
 import { MESSAGES } from '@/constants/messages';
 import type { ApiError } from '@/types/api';
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
-import {
-  ORDER_PAYMENT_METHOD_LABEL,
-  ORDER_PAYMENT_STATE_LABEL,
-  ORDER_PAYMENT_TEXT,
-} from '../constants';
+import { formatCurrency } from '@/utils/format';
+import { ORDER_PAYMENT_STATE_LABEL, ORDER_PAYMENT_TEXT } from '../constants';
 import { useOrderPaymentDetail } from '../hooks/useOrderPayment';
 import type { OrderPaymentLine } from '../types';
 import { remainingLabel } from '../utils/remaining';
 import { FinalAmountModal } from './FinalAmountModal';
+import { paymentColumns } from './paymentColumns';
 import { PaymentFormModal } from './PaymentFormModal';
+import { PaymentPhotosModal } from './PaymentPhotosModal';
 
 const text = ORDER_PAYMENT_TEXT.detail;
 
-type Dialog = { kind: 'final' } | { kind: 'payment'; editing: OrderPaymentLine | null } | null;
+type Dialog =
+  | { kind: 'final' }
+  | { kind: 'payment'; editing: OrderPaymentLine | null }
+  | { kind: 'photos'; payment: OrderPaymentLine }
+  | null;
 
 /**
  * Chi tiết thanh toán một đơn hàng, mở theo ?id=<orderId>: giá trị chốt, tổng đã thanh toán, số còn lại (có dấu) và các lần
@@ -41,50 +40,10 @@ export function OrderPaymentModal() {
   const closeDialog = () => setDialog(null);
   const notFound = (error as ApiError | null)?.errorCode === ERROR_CODES.CommonNotFound;
 
-  const columns: ColumnsType<OrderPaymentLine> = [
-    {
-      title: ORDER_PAYMENT_TEXT.pay.date,
-      dataIndex: 'paymentDate',
-      render: (v: string) => formatDate(v),
-    },
-    {
-      title: ORDER_PAYMENT_TEXT.pay.amount,
-      dataIndex: 'amount',
-      align: 'right',
-      render: (v: number) => (
-        <Typography.Text type={v < 0 ? 'danger' : undefined}>{formatCurrency(v)}</Typography.Text>
-      ),
-    },
-    {
-      title: ORDER_PAYMENT_TEXT.pay.method,
-      dataIndex: 'paymentMethod',
-      render: (v: OrderPaymentLine['paymentMethod']) => ORDER_PAYMENT_METHOD_LABEL[v],
-    },
-    {
-      title: ORDER_PAYMENT_TEXT.pay.note,
-      dataIndex: 'paymentNote',
-      render: (v: string | null) => v ?? '—',
-    },
-    { title: text.enteredAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
-    {
-      title: text.edited,
-      key: 'edited',
-      render: (_, p) =>
-        p.updatedAt ? `${formatDateTime(p.updatedAt)}: ${p.editReason ?? ''}` : '—',
-    },
-    {
-      title: MESSAGES.common.actions,
-      key: 'action',
-      render: (_, p) =>
-        p.canEdit ? (
-          <IconAction
-            title={ORDER_PAYMENT_TEXT.actions.editPayment}
-            icon={<EditOutlined />}
-            onClick={() => setDialog({ kind: 'payment', editing: p })}
-          />
-        ) : null,
-    },
-  ];
+  const columns = paymentColumns(
+    (p) => setDialog({ kind: 'payment', editing: p }),
+    (p) => setDialog({ kind: 'photos', payment: p }),
+  );
 
   const actions = data && (
     <Space wrap>
@@ -167,6 +126,9 @@ export function OrderPaymentModal() {
             editing={dialog?.kind === 'payment' ? dialog.editing : null}
             onClose={closeDialog}
           />
+          {dialog?.kind === 'photos' && (
+            <PaymentPhotosModal payment={dialog.payment} onClose={closeDialog} />
+          )}
         </>
       )}
     </DetailModal>

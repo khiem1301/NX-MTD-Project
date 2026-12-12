@@ -50,10 +50,9 @@ export const workerOutputColumns = ({
   {
     title: text.columns.operation,
     key: 'operation',
-    ellipsis: true,
     render: (_, r) =>
       r.kind === 'group' ? (
-        <Space size={8} aria-expanded={r.isOpen}>
+        <Space size={8} wrap aria-expanded={r.isOpen}>
           {r.isOpen ? <DownOutlined /> : <RightOutlined />}
           <Typography.Text strong>
             {fill(t.groupRow, r.name ?? t.noGroup, r.rows.filter(canFill).length, r.rows.length)}
