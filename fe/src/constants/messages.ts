@@ -90,7 +90,8 @@ export const MESSAGES = {
       'Phiếu có hàng thiếu / lỗi, hệ thống đã tạo yêu cầu xử lý thiếu NVL cho Quản đốc.',
     shortageResolved: 'Đã ghi nhận cách xử lý hàng thiếu.',
     confirmNoReplenish:
-      'Chốt không bù? Yêu cầu sẽ hoàn thành. Hàng từ đơn mua: phần thiếu được ghi "không bù". NVL khách cấp: số khách cấp giảm bằng số đã nhận, phần thiếu chuyển thành số phải mua.',
+      'Chốt không bù? Đơn mua: phần thiếu ghi "không bù". NVL khách cấp: giảm số khách cấp, phần thiếu chuyển sang số phải mua.',
+    documentPhotoRequired: 'Cần ít nhất 1 ảnh chứng từ.',
     supplementarySaved: 'Đã gửi phiếu bổ sung cho Quản đốc xác nhận.',
     issueCreated: 'Đã lập phiếu cấp, số lượng đã được giữ chỗ.',
     confirmIssue: 'Xác nhận đã nhận đủ số trên phiếu? Tồn kho sẽ giảm theo số xác nhận.',

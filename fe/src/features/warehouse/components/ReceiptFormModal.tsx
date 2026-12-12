@@ -1,9 +1,9 @@
-import { Button, Form, Input, Modal, Radio, Select, Space, Upload, message } from 'antd';
+import { Button, Form, Input, Modal, Radio, Select, Space } from 'antd';
 import { useFormErrors } from '@/hooks/useFormErrors';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined } from '@ant-design/icons';
 import { AttachmentGallery } from '@/components/common/attachments';
 import { OptionalNoteField } from '@/components/common/OptionalNoteField';
-import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from '@/constants/attachments';
+import { ReceiptPhotoPicker } from './ReceiptPhotoPicker';
 import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
 import { OrderSelect } from '@/components/common/OrderSelect';
 import { MESSAGES } from '@/constants/messages';
@@ -45,9 +45,8 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
     purchaseOrderOptions,
     addableOptions,
     handleClose,
-    photos,
-    setPhotos,
     required,
+    photoRule,
     form,
   } = useReceiptForm({ open, receipt, preset, onClose });
   const formErrors = useFormErrors(form);
@@ -159,8 +158,11 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
           )}
         </Form.List>
         <Form.Item
+          name="photos"
+          required
           label={LABELS.documentPhotos}
           extra={LABELS.documentPhotosHint}
+          rules={[photoRule]}
           style={{ marginTop: 16 }}
         >
           {receipt ? (
@@ -172,26 +174,7 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
               purpose={ATTACHMENT_PURPOSE.DocumentPhoto}
             />
           ) : (
-            <Upload
-              listType="picture-card"
-              accept={ATTACHMENT_ACCEPT}
-              fileList={photos}
-              beforeUpload={(f) => {
-                if (f.size > MAX_ATTACHMENT_BYTES) {
-                  void message.error(MESSAGES.attachments.tooLarge);
-                  return Upload.LIST_IGNORE;
-                }
-                return false; // giữ file ở client, tải lên sau khi lưu phiếu
-              }}
-              onChange={({ fileList }) => setPhotos(fileList.slice(0, MAX_RECEIPT_PHOTOS))}
-            >
-              {photos.length < MAX_RECEIPT_PHOTOS && (
-                <div>
-                  <PlusOutlined />
-                  <div style={{ marginTop: 4 }}>{MESSAGES.attachments.add}</div>
-                </div>
-              )}
-            </Upload>
+            <ReceiptPhotoPicker />
           )}
         </Form.Item>
         <OptionalNoteField label={optionalLabel(LABELS.note)}>

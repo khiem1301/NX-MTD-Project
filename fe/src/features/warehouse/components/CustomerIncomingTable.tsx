@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DataTable } from '@/components/common/DataTable';
 import { INCOMING_TEXT } from '../constants';
+import type { IncomingMarks } from '../hooks/useIncomingMarks';
 import type { IncomingCustomerMaterial, ReceiptPreset } from '../types';
 import type { OrderGroup } from '../utils/groupByOrder';
 import { IncomingCustomerDetailModal } from './IncomingCustomerDetailModal';
@@ -11,6 +12,7 @@ type CustomerIncomingTableProps = {
   loading: boolean;
   emptyText: string | undefined;
   onReceive: (preset: ReceiptPreset) => void;
+  marks: IncomingMarks;
 };
 
 /** Bảng NVL khách cấp chờ nhận: mỗi đơn hàng một dòng, nút Xem mở Modal chi tiết các NVL của đơn. */
@@ -19,6 +21,7 @@ export function CustomerIncomingTable({
   loading,
   emptyText,
   onReceive,
+  marks,
 }: CustomerIncomingTableProps) {
   const [viewingId, setViewingId] = useState<number | null>(null);
   const viewing = rows.find((r) => r.orderId === viewingId) ?? null;
@@ -27,7 +30,7 @@ export function CustomerIncomingTable({
     <>
       <DataTable
         rowKey="orderId"
-        columns={customerColumns(onReceive, setViewingId)}
+        columns={customerColumns(onReceive, setViewingId, marks)}
         dataSource={rows}
         loading={loading}
         locale={{ emptyText: emptyText ?? INCOMING_TEXT.customerEmpty }}

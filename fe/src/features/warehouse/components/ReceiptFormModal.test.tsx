@@ -4,8 +4,10 @@ import { ReceiptFormModal } from './ReceiptFormModal';
 const upload = jest.fn().mockResolvedValue({});
 const mutate = jest.fn();
 
+const mockSavedPhotos = { data: undefined };
 jest.mock('@/hooks/useAttachments', () => ({
   attachmentApi: { upload: (...args: unknown[]) => upload(...args) },
+  useAttachments: () => mockSavedPhotos,
 }));
 jest.mock('../hooks/useReceipts', () => ({
   useSaveReceipt: () => ({ mutate, isPending: false }),
@@ -59,11 +61,31 @@ describe('ReceiptFormModal: ảnh chứng từ khi lập phiếu mới', () => {
       type: 'image/jpeg',
     });
     fireEvent.change(input, { target: { files: [file] } });
+    // antd xử lý file chọn bất đồng bộ: đợi ảnh vào danh sách rồi mới lưu (kiểm tra bắt buộc có ảnh).
+    await waitFor(() =>
+      expect(container.ownerDocument.querySelector('.ant-upload-list-item')).not.toBeNull(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
     expect(upload.mock.calls[0]?.[1]).toBe(9);
     expect(upload.mock.calls[0]?.[2]).toBeInstanceOf(File);
+  });
+
+  it('chưa chọn ảnh thì báo thiếu và không lưu phiếu', async () => {
+    mutate.mockClear();
+    render(
+      <ReceiptFormModal
+        open
+        receipt={null}
+        preset={{ source: 'CUSTOMER', orderId: 1, orderMaterialId: 5, acceptedQty: 3 }}
+        onClose={jest.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText('Cần ít nhất 1 ảnh chứng từ.')).toBeInTheDocument();
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import type { UploadFile } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { API_DATE } from '@/utils/format';
 import type { SaveSupplementaryPayload, ShortDelivery, ShortDeliveryLine } from '../types';
@@ -7,6 +8,8 @@ export type SupplementaryValues = {
   receiptDate: Dayjs;
   note?: string;
   lines: Record<number, { acceptedQty: number }>;
+  /** Ảnh chứng từ chọn trước khi lưu, tải lên sau khi phiếu bổ sung được tạo. */
+  photos?: UploadFile[];
 };
 
 /** Số còn phải nhận bù của một dòng: số giao bù Quản đốc chọn trừ số đã nhận bù. */
