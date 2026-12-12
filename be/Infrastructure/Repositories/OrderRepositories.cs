@@ -205,9 +205,9 @@ public sealed class CustomerOrderRepository : GenericRepository<CustomerOrder>, 
             query = query.Where(o => o.OrderCode.Contains(k) || o.Customer.CustomerName.Contains(k));
         }
         var page = await query.OrderBy(o => o.DueDate).ThenBy(o => o.OrderId)
-            .ToPagedAsync(o => new { o.OrderId, o.OrderCode, o.Customer.CustomerName, o.DueDate, o.Status, o.MaterialStatus }, q, ct);
+            .ToPagedAsync(o => new { o.OrderId, o.OrderCode, o.Customer.CustomerName, o.DueDate, o.Status, o.MaterialStatus, o.CreatedAt }, q, ct);
         var items = page.Items.Select(o => new OrderLookupDto(o.OrderId, o.OrderCode, o.CustomerName, o.DueDate,
-            CodeText.ToPascal(o.Status), CodeText.ToPascal(o.MaterialStatus))).ToList();
+            CodeText.ToPascal(o.Status), CodeText.ToPascal(o.MaterialStatus), o.CreatedAt)).ToList();
         return new PagedResult<OrderLookupDto>(items, page.Page, page.PageSize, page.TotalItems);
     }
 

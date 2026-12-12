@@ -69,7 +69,11 @@ export function useKpiTargetForm(props: Pick<Props, 'open' | 'target' | 'onClose
   }, [open, target, form]);
 
   const orderOptions = useMemo(() => {
-    const options = (orders.data?.items ?? []).map((o) => ({
+    // Đơn tạo sau lên đầu; cùng thời điểm thì theo Id giảm dần.
+    const newestFirst = [...(orders.data?.items ?? [])].sort(
+      (a, b) => b.createdAt.localeCompare(a.createdAt) || b.orderId - a.orderId,
+    );
+    const options = newestFirst.map((o) => ({
       value: o.orderId,
       label: fill(text.orderOption, o.orderCode, formatDate(o.dueDate)),
     }));

@@ -28,7 +28,7 @@ public partial class Product
 
     public virtual ICollection<MonthlyCost> MonthlyCosts { get; set; } = new List<MonthlyCost>();
 
-    public virtual Operation? Operation { get; set; }
+    public virtual ICollection<Operation> Operations { get; set; } = new List<Operation>();
 
     public virtual ICollection<OperationGroup> OperationGroups { get; set; } = new List<OperationGroup>();
 
