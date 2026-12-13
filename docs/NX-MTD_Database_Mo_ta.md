@@ -1086,7 +1086,6 @@ Index: `IX_OP_Order (OrderId)`.
 | `MaterialReceiptId` | INT |  | FK → `MaterialReceipt.MaterialReceiptId` |  |
 | `OrderMaterialId` | INT | ✓ | FK → `OrderMaterial.OrderMaterialId` | NVL + màu của đơn; NULL = dòng dùng chung |
 | `PurchaseOrderLineId` | INT | ✓ | FK → `PurchaseOrderLine.PurchaseOrderLineId` |  |
-| `OriginalReceiptLineId` | INT | ✓ | FK → `MaterialReceiptLine.MaterialReceiptLineId` |  |
 | `AcceptedQty` | DECIMAL(18,3) |  | Mặc định `0` | số đạt nhập kho; thiếu so với đơn mua xem vw_PurchaseOrderLineStatus (23/10 bỏ ShortQty, DefectiveQty) |
 | `MaterialId` | INT | ✓ | FK → `Material.MaterialId` | chỉ khi OrderMaterialId NULL |
 

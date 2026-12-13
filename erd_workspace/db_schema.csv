@@ -344,7 +344,6 @@ MaterialReceiptLine,MaterialReceiptLineId,0,NULL
 MaterialReceiptLine,MaterialReceiptId,0,MaterialReceipt
 MaterialReceiptLine,OrderMaterialId,1,OrderMaterial
 MaterialReceiptLine,PurchaseOrderLineId,1,PurchaseOrderLine
-MaterialReceiptLine,OriginalReceiptLineId,1,MaterialReceiptLine
 MaterialReceiptLine,AcceptedQty,0,NULL
 MaterialReceiptLine,MaterialId,1,Material
 MaterialReturn,MaterialReturnId,0,NULL

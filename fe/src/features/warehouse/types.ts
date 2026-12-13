@@ -148,7 +148,6 @@ export type MaterialReceiptLine = {
   materialReceiptLineId: number;
   orderMaterialId: number | null;
   purchaseOrderLineId: number | null;
-  originalReceiptLineId: number | null;
   materialId: number;
   materialCode: string;
   materialName: string;

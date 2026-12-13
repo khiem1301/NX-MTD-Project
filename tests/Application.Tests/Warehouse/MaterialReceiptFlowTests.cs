@@ -696,8 +696,7 @@ public class MaterialReceiptFlowTests
         var (request, line) = OpenShortDelivery(original);
         request.ShortageResolution = ShortageResolutions.Replenish;
         line.ReplenishQty = 20;
-        PendingSupplierReceipt(po, pol, om, accepted: 12, id: 60, shortageRequestId: 900);
-        _receiptLines.Last().OriginalReceiptLineId = 501;   // đã có phiếu bổ sung chờ xác nhận 12
+        PendingSupplierReceipt(po, pol, om, accepted: 12, id: 60, shortageRequestId: 900);   // đã có phiếu bổ sung chờ xác nhận 12
 
         var result = await Receipts().CreateSupplementaryAsync(new SaveSupplementaryReceiptDto(900, Today, null,
             new[] { new SupplementaryLineDto(901, 9) }), default);   // chỉ còn 8
@@ -717,12 +716,10 @@ public class MaterialReceiptFlowTests
         line.ReplenishQty = 20;
 
         PendingSupplierReceipt(po, pol, om, accepted: 12, id: 60, shortageRequestId: 900);
-        _receiptLines.Last().OriginalReceiptLineId = 501;
         await Receipts().ConfirmAsync(60, 3, default);
         await _requests.DidNotReceive().MarkCompletedAsync(Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
         PendingSupplierReceipt(po, pol, om, accepted: 8, id: 61, shortageRequestId: 900);
-        _receiptLines.Last().OriginalReceiptLineId = 501;
         await Receipts().ConfirmAsync(61, 3, default);
 
         await _requests.Received(1).MarkCompletedAsync(900, Arg.Any<string?>(), Arg.Any<CancellationToken>());
@@ -896,7 +893,6 @@ public class MaterialReceiptFlowTests
         result.IsSuccess.Should().BeTrue();
         var supplementary = added.Single().MaterialReceiptLines.Single();
         supplementary.PurchaseOrderLineId.Should().Be(12);
-        supplementary.OriginalReceiptLineId.Should().BeNull();
         supplementary.MaterialId.Should().Be(2);
     }
 
@@ -978,7 +974,6 @@ public class MaterialReceiptFlowTests
         request.ExpectedDeliveryCount = 1;
         line.ReplenishQty = 20;
         PendingSupplierReceipt(po, pol, om, accepted: 12, id: 60, shortageRequestId: 900).Status = ReceiptStatuses.Confirmed;
-        _receiptLines.Last().OriginalReceiptLineId = 501;
         return (po, pol, om, request, line);
     }
 
@@ -999,7 +994,6 @@ public class MaterialReceiptFlowTests
         var (po, pol, om, request, _) = ReplenishedOnce();
         request.ExpectedDeliveryCount = 2;
         PendingSupplierReceipt(po, pol, om, accepted: 5, id: 61, shortageRequestId: 900);
-        _receiptLines.Last().OriginalReceiptLineId = 501;
 
         var result = await Receipts().ConfirmAsync(61, 3, default);
 

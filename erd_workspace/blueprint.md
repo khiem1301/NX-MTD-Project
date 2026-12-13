@@ -347,7 +347,6 @@ Format: `Child.Column` → `Parent` (parent cardinality). `User` lines show the 
 | `MaterialReceiptLine.MaterialReceiptId` | `MaterialReceipt` | 1 | listing |
 | `MaterialReceiptLine.OrderMaterialId` | `OrderMaterial` | 0..1 | fulfilling |
 | `MaterialReceiptLine.PurchaseOrderLineId` | `PurchaseOrderLine` | 0..1 | settling |
-| `MaterialReceiptLine.OriginalReceiptLineId` | `MaterialReceiptLine` | 0..1 | replenishing |
 | `MaterialReceiptLine.MaterialId` | `Material` | 0..1 | identifying |
 | `Request.OrderId` | `CustomerOrder` | 0..1 | prompting |
 | `Request.WorkOrderId` | `WorkOrder` | 0..1 | raising |

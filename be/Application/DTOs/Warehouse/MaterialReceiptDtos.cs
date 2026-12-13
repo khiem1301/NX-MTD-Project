@@ -12,7 +12,7 @@ public sealed record MaterialReceiptListItemDto(
 /// <param name="DeliveryNo">Phiếu này là lần nhận thứ mấy của NVL (dòng đơn mua hoặc NVL khách cấp).</param>
 /// <param name="ExpectedDeliveryCount">Số lần giao dự kiến của nguồn (đơn mua hoặc NVL khách cấp), mặc định 1.</param>
 public sealed record MaterialReceiptLineDto(
-    int MaterialReceiptLineId, int? OrderMaterialId, int? PurchaseOrderLineId, int? OriginalReceiptLineId,
+    int MaterialReceiptLineId, int? OrderMaterialId, int? PurchaseOrderLineId,
     int MaterialId, string MaterialCode, string MaterialName, string Unit, string MaterialColor,
     decimal? UnitPrice, decimal? ToReplenishQty, decimal AcceptedQty, int? DeliveryNo = null, int? ExpectedDeliveryCount = null);
 
