@@ -984,7 +984,6 @@ CREATE TABLE dbo.MaterialReceiptLine (
     MaterialReceiptId     INT           NOT NULL CONSTRAINT FK_MRL_Receipt REFERENCES dbo.MaterialReceipt(MaterialReceiptId),
     OrderMaterialId       INT           NULL CONSTRAINT FK_MRL_OrderMaterial REFERENCES dbo.OrderMaterial(OrderMaterialId), -- NVL + màu của đơn; NULL = dòng dùng chung
     PurchaseOrderLineId   INT           NULL CONSTRAINT FK_MRL_POL REFERENCES dbo.PurchaseOrderLine(PurchaseOrderLineId),
-    OriginalReceiptLineId INT           NULL CONSTRAINT FK_MRL_OrigLine REFERENCES dbo.MaterialReceiptLine(MaterialReceiptLineId),
     AcceptedQty           DECIMAL(18,3) NOT NULL CONSTRAINT DF_MRL_Accepted DEFAULT 0,  -- số đạt nhập kho; thiếu so với đơn mua xem vw_PurchaseOrderLineStatus
     MaterialId            INT           NULL CONSTRAINT FK_MRL_Material REFERENCES dbo.Material(MaterialId), -- chỉ khi OrderMaterialId NULL
     CONSTRAINT CK_MRL_Qty CHECK (AcceptedQty >= 0),   -- 0 = cả lô lỗi / không giao, vẫn có dòng để gắn yêu cầu thiếu

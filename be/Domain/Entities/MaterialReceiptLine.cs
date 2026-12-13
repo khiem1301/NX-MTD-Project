@@ -16,21 +16,15 @@ public partial class MaterialReceiptLine
 
     public int? PurchaseOrderLineId { get; set; }
 
-    public int? OriginalReceiptLineId { get; set; }
-
     public decimal AcceptedQty { get; set; }
 
     public int? MaterialId { get; set; }
-
-    public virtual ICollection<MaterialReceiptLine> InverseOriginalReceiptLine { get; set; } = new List<MaterialReceiptLine>();
 
     public virtual Material? Material { get; set; }
 
     public virtual MaterialReceipt MaterialReceipt { get; set; } = null!;
 
     public virtual OrderMaterial? OrderMaterial { get; set; }
-
-    public virtual MaterialReceiptLine? OriginalReceiptLine { get; set; }
 
     public virtual PurchaseOrderLine? PurchaseOrderLine { get; set; }
 

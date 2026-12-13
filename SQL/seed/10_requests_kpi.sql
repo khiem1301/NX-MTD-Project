@@ -175,8 +175,8 @@ SELECT CONCAT('PN-', FORMAT(@today, 'yyyyMMdd'), '-902'), q.RequestId, po.OrderI
 FROM #Rq q JOIN dbo.RequestLine rl ON rl.RequestId = q.RequestId
 JOIN dbo.PurchaseOrderLine pol ON pol.PurchaseOrderLineId = rl.PurchaseOrderLineId JOIN dbo.PurchaseOrder po ON po.PurchaseOrderId = pol.PurchaseOrderId
 WHERE q.K = 'SD1';
-INSERT dbo.MaterialReceiptLine (MaterialReceiptId, OrderMaterialId, PurchaseOrderLineId, OriginalReceiptLineId, AcceptedQty)
-SELECT mr.MaterialReceiptId, pol.OrderMaterialId, pol.PurchaseOrderLineId, rl.MaterialReceiptLineId, 80
+INSERT dbo.MaterialReceiptLine (MaterialReceiptId, OrderMaterialId, PurchaseOrderLineId, AcceptedQty)
+SELECT mr.MaterialReceiptId, pol.OrderMaterialId, pol.PurchaseOrderLineId, 80
 FROM #Rq q JOIN dbo.MaterialReceipt mr ON mr.ShortageRequestId = q.RequestId
 JOIN dbo.RequestLine rl ON rl.RequestId = q.RequestId JOIN dbo.PurchaseOrderLine pol ON pol.PurchaseOrderLineId = rl.PurchaseOrderLineId
 WHERE q.K = 'SD1';

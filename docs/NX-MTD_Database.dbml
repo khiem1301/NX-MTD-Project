@@ -313,7 +313,6 @@ Table MaterialReceiptLine [note: 'Dòng phiếu nhập NVL'] {
   MaterialReceiptId int [not null, note: 'Phiếu nhập NVL']
   OrderMaterialId int [note: 'NVL + màu của đơn; NULL = dòng dùng chung']
   PurchaseOrderLineId int [note: 'Dòng đơn mua']
-  OriginalReceiptLineId int [note: 'Dòng phiếu nhập gốc']
   AcceptedQty decimal(18,3) [not null, default: 0, check: `AcceptedQty >= 0`, note: 'Số đạt nhập kho; thiếu so với đơn mua xem vw_PurchaseOrderLineStatus, số thiếu / lỗi báo NCC ghi ở RequestLine.Quantity (SHORT_DELIVERY)']
   MaterialId int [note: 'Chỉ khi OrderMaterialId NULL']
   checks {
@@ -1480,7 +1479,6 @@ Ref FK_RequestLine_PCM: RequestLine.ProductComponentMaterialId > ProductComponen
 Ref FK_CHL_PCM: CutHandoverLine.ProductComponentMaterialId > ProductComponentMaterial.ProductComponentMaterialId
 Ref FK_DT_Adjustment: DailyTimesheet.AttendanceAdjustmentId > AttendanceAdjustment.AttendanceAdjustmentId
 Ref FK_RequestLine_ReceiptLine: RequestLine.MaterialReceiptLineId > MaterialReceiptLine.MaterialReceiptLineId
-Ref FK_MRL_OrigLine: MaterialReceiptLine.OriginalReceiptLineId > MaterialReceiptLine.MaterialReceiptLineId
 Ref FK_OA_Order: OperationAssignment.OrderId > CustomerOrder.OrderId
 Ref FK_KpiDaily_Kpi: KpiDailyTarget.KpiTargetId > KpiTarget.KpiTargetId
 Ref FK_GradeLevel_Code: GradeLevel.GradeCode > GradeLevelCode.GradeCode

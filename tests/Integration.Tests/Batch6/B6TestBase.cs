@@ -48,7 +48,7 @@ public abstract class B6TestBase : B5TestBase
             x.SubmittedAt, x.ConfirmedBy, x.ConfirmedAt, x.RowVer,
         }).ToListAsync();
         var mrl = await db.MaterialReceiptLines.AsNoTracking().OrderBy(x => x.MaterialReceiptLineId).Select(x => new
-            { x.MaterialReceiptLineId, x.MaterialReceiptId, x.OrderMaterialId, x.PurchaseOrderLineId, x.OriginalReceiptLineId, x.AcceptedQty, x.MaterialId }).ToListAsync();
+            { x.MaterialReceiptLineId, x.MaterialReceiptId, x.OrderMaterialId, x.PurchaseOrderLineId, x.AcceptedQty, x.MaterialId }).ToListAsync();
         var sb = await db.StockBalances.AsNoTracking().OrderBy(x => x.StockBalanceId).Select(x => new
             { x.StockBalanceId, x.WarehouseType, x.MaterialId, x.OrderLineId, x.ProductComponentMaterialId, x.OnHandQty, x.UpdatedAt }).ToListAsync();
         var st = await db.StockTransactions.AsNoTracking().OrderBy(x => x.StockTransactionId).Select(x => new

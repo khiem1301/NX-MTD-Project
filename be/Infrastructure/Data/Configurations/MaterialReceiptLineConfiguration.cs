@@ -37,10 +37,6 @@ public sealed class MaterialReceiptLineConfiguration : IEntityTypeConfiguration<
             .HasForeignKey(d => d.OrderMaterialId)
             .HasConstraintName("FK_MRL_OrderMaterial");
 
-        entity.HasOne(d => d.OriginalReceiptLine).WithMany(p => p.InverseOriginalReceiptLine)
-            .HasForeignKey(d => d.OriginalReceiptLineId)
-            .HasConstraintName("FK_MRL_OrigLine");
-
         entity.HasOne(d => d.PurchaseOrderLine).WithMany(p => p.MaterialReceiptLines)
             .HasForeignKey(d => d.PurchaseOrderLineId)
             .HasConstraintName("FK_MRL_POL");

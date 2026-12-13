@@ -286,6 +286,7 @@
 | DEV-ALL-239 | 12/12/2026 | AI | Thanh toán đơn hàng, `Attachment` | Ghi nhận thanh toán bắt buộc có ảnh chứng từ | Mở |
 | DEV-ALL-240 | 12/12/2026 | AI | UC09, UC25, trần nhập liệu đơn hàng | Chưa cấu hình thì áp trần hệ thống (không còn "không giới hạn"); Admin chỉ đặt được số > 0 và không quá mức hệ thống | Mở |
 | DEV-ALL-238 | 12/12/2026 | AI | UC25, nhập công đoạn từ Excel | Luôn xem và đổi được công đoạn cuối khi nhập, cảnh báo khi file không đánh dấu | Mở |
+| DEV-ALL-241 | 13/12/2026 | AI | `MaterialReceiptLine`, phiếu bổ sung | Bỏ cột `OriginalReceiptLineId` (liên kết dòng bù với dòng gốc) | Mở |
 
 ---
 
@@ -4242,4 +4243,17 @@
 - **Ảnh hưởng người khác:** Admin, người tạo / sửa đơn. Không đổi DB.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: cấu hình trần nhập liệu
+- **Trạng thái:** Mở
+
+### DEV-ALL-241 · Bỏ cột MaterialReceiptLine.OriginalReceiptLineId
+
+- **Ngày / Người / Task:** 13/12/2026 · AI · DEV-ALL-241
+- **Ảnh hưởng tới:** bảng `MaterialReceiptLine`, ERD, phiếu nhập bổ sung
+- **Tài liệu gốc ghi:** `NX-MTD_Database.sql` có cột `OriginalReceiptLineId` (FK tự tham chiếu `FK_MRL_OrigLine`) trỏ về dòng phiếu gốc.
+- **Code làm:** bỏ cột, khóa ngoại và field `originalReceiptLineId` trong DTO dòng phiếu nhập. Dòng gốc suy ra qua `MaterialReceipt.ShortageRequestId` → `RequestLine.MaterialReceiptLineId`. Cách tính số đã nhận / còn phải bù không đổi. Patch: `SQL/patches/2026-12-13_drop_mrl_original_line.sql`.
+- **Lý do:** cột thừa, không chỗ nào dùng để tính hay hiển thị; người dùng yêu cầu bỏ.
+- **Ảnh hưởng người khác:** DB đang chạy phải chạy patch (BE mới vẫn chạy được trên DB cũ; BE cũ không chạy được trên DB đã patch).
+- **Cần sửa trong tài liệu:**
+  - [ ] `NX-MTD_Database_Giai_thich.md`, ERD trong Report-3: bỏ quan hệ tự tham chiếu của `MaterialReceiptLine`
+  - [ ] Report-5.1 (UTCID104), Report-5.2 và `IT_B6_TestCases`: bỏ kỳ vọng về `OriginalReceiptLine`
 - **Trạng thái:** Mở

@@ -36,7 +36,7 @@ public class WarehouseDocumentExportTests
         SubmittedAt: new DateTime(2026, 10, 20, 8, 0, 0), ConfirmedAt: null, ConfirmedByName: "Nguyễn Quản Đốc",
         Lines: new[]
         {
-            new MaterialReceiptLineDto(1, 10, 7, null, 2, "VAI01", "Vải cotton", "m", "Đen", 15000m, null, 95m),
+            new MaterialReceiptLineDto(1, 10, 7, 2, "VAI01", "Vải cotton", "m", "Đen", 15000m, null, 95m),
         });
 
     [Fact]

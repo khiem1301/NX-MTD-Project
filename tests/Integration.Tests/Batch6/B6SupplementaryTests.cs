@@ -28,7 +28,7 @@ public sealed class B6SupplementaryTests(ITestOutputHelper output) : B6TestBase(
         mr.Status.Should().Be(ReceiptStatuses.Pending);
         var line = (await MrlAsync(mr.MaterialReceiptId)).Should().ContainSingle().Subject;
         line.AcceptedQty.Should().Be(40m);
-        Note($"Source={mr.Source}, PO={mr.PurchaseOrderId}, OriginalReceiptLineId={line.OriginalReceiptLineId}, OriginalReceiptId={B1Json.Int(r.Data, "originalReceiptId")}");
+        Note($"Source={mr.Source}, PO={mr.PurchaseOrderId}, OriginalReceiptId={B1Json.Int(r.Data, "originalReceiptId")}");
         (await OnHandAsync(B.Ma1.MaterialId)).Should().Be(onHand);
         (await MaxStAsync()).Should().Be(stMax);
     }
