@@ -287,6 +287,7 @@
 | DEV-ALL-240 | 12/12/2026 | AI | UC09, UC25, trần nhập liệu đơn hàng | Chưa cấu hình thì áp trần hệ thống (không còn "không giới hạn"); Admin chỉ đặt được số > 0 và không quá mức hệ thống | Mở |
 | DEV-ALL-238 | 12/12/2026 | AI | UC25, nhập công đoạn từ Excel | Luôn xem và đổi được công đoạn cuối khi nhập, cảnh báo khi file không đánh dấu | Mở |
 | DEV-ALL-241 | 13/12/2026 | AI | `MaterialReceiptLine`, phiếu bổ sung | Bỏ cột `OriginalReceiptLineId` (liên kết dòng bù với dòng gốc) | Mở |
+| DEV-ALL-242 | 14/12/2026 | AI | NFR, MSG28, toàn bộ màn hình | Thêm cảnh báo mất mạng và màn lỗi tải trang; mất mạng thì thao tác ghi báo lỗi ngay | Mở |
 
 ---
 
@@ -4256,4 +4257,17 @@
 - **Cần sửa trong tài liệu:**
   - [ ] `NX-MTD_Database_Giai_thich.md`, ERD trong Report-3: bỏ quan hệ tự tham chiếu của `MaterialReceiptLine`
   - [ ] Report-5.1 (UTCID104), Report-5.2 và `IT_B6_TestCases`: bỏ kỳ vọng về `OriginalReceiptLine`
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-242 · Cảnh báo mất mạng và màn lỗi tải trang
+
+- **Ngày / Người / Task:** 14/12/2026 · AI · DEV-ALL-242
+- **Ảnh hưởng tới:** MSG28, mọi màn hình web. Không đổi API, DB.
+- **Tài liệu gốc ghi:** chỉ có thông báo MSG28 khi mất kết nối; không mô tả cảnh báo mất mạng hay màn lỗi tải trang.
+- **Code đang làm:** (1) máy mất mạng thì hiện cảnh báo nổi ở đầu trang; (2) không tải được trang (mất mạng, vừa deploy bản mới) thì hiện màn lỗi có nút "Tải lại", có mạng thì tự tải lại một lần; (3) mất mạng thì thao tác ghi báo MSG28 ngay, không tự gửi khi có mạng lại.
+- **Lý do:** người dùng gặp màn "Unexpected Application Error" tiếng Anh trên bản deploy.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: bổ sung màn lỗi và cảnh báo mất mạng vào phần yêu cầu phi chức năng / MSG
 - **Trạng thái:** Mở

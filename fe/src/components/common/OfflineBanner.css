@@ -1,0 +1,10 @@
+/* Nằm trên cả modal (z-index 1000) và không chặn bấm vào phần còn lại của màn hình. */
+.offline-banner {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}

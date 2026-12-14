@@ -1,4 +1,5 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { RouteErrorScreen } from '@/components/common/RouteErrorScreen';
 import { ProtectedRoute } from '@/components/guards/ProtectedRoute';
 import { systemSettingsRoutes } from './systemSettings';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -69,7 +70,7 @@ const featureRoutes = [
   ...accountingReportRoutes, // Minh (MI-19, UC36)
 ];
 
-export const router = createBrowserRouter([
+const appRoutes: RouteObject[] = [
   {
     path: ROUTES.login,
     lazy: async () => ({ Component: (await import('@/features/auth')).LoginPage }),
@@ -79,9 +80,19 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <MainLayout />,
-        children: [{ index: true, element: <HomePage /> }, ...featureRoutes],
+        children: [
+          // Lỗi ở một trang thì vẫn giữ menu và thanh trên.
+          {
+            errorElement: <RouteErrorScreen />,
+            children: [{ index: true, element: <HomePage /> }, ...featureRoutes],
+          },
+        ],
       },
     ],
   },
   { path: '*', element: <Navigate to={ROUTES.home} replace /> },
+];
+
+export const router = createBrowserRouter([
+  { errorElement: <RouteErrorScreen />, children: appRoutes },
 ]);

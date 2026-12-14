@@ -23,6 +23,16 @@ export const MESSAGES = {
     },
     networkError: 'Mất kết nối. Dữ liệu đang nhập vẫn được giữ, vui lòng thử lại.', // MSG28
     unknownError: 'Có lỗi xảy ra. Vui lòng thử lại.',
+    offlineBanner: 'Mất kết nối mạng. Dữ liệu đang nhập vẫn được giữ, chưa lưu được lúc này.',
+    routeError: {
+      offline: { title: 'Mất kết nối mạng', body: 'Trang sẽ tự tải lại khi có mạng.' },
+      stale: {
+        title: 'Không tải được trang',
+        body: 'Có thể hệ thống vừa cập nhật phiên bản mới. Vui lòng tải lại.',
+      },
+      unknown: { title: 'Có lỗi xảy ra', body: 'Vui lòng tải lại trang.' },
+      reload: 'Tải lại',
+    },
     loading: 'Đang tải...',
     retry: 'Thử lại',
     confirm: 'Xác nhận',
