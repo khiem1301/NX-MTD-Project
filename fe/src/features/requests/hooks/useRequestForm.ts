@@ -42,6 +42,7 @@ export function useRequestForm(props: Pick<RequestFormModalProps, 'editing' | 'o
     const apply = () => {
       form.setFieldsValue({
         requestType: next,
+        handlerRole: undefined,
         lines: [EMPTY_LINE],
         workOrderId: undefined,
         orderId: undefined,
@@ -82,7 +83,7 @@ export function useRequestForm(props: Pick<RequestFormModalProps, 'editing' | 'o
         const newId = await create.mutateAsync({
           ...body,
           requestType: values.requestType,
-          handlerRole: noLines ? values.handlerRole : null,
+          handlerRole: values.handlerRole ?? null,
           workOrderId: values.workOrderId ?? null,
           // Đơn theo lệnh cắt lấy đơn hàng từ lệnh; Xin BTP / Xin NVL của tổ may chọn đơn hàng (DEV-ALL-110).
           orderId: values.orderId ?? null,

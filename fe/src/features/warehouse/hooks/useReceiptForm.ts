@@ -167,6 +167,8 @@ export function useReceiptForm(
     : customerLineOptions(orderMaterials.data ?? []);
   const chosen = (lines ?? []).map((l) => (isSupplier ? l.purchaseOrderLineId : l.orderMaterialId));
   const rowOptions = (rowIndex: number) => optionsForRow(lineOptions, chosen, rowIndex);
+  /** Dòng NVL đang chọn ở dòng `rowIndex` (để hiện số cần nhận và đơn vị); undefined khi chưa chọn. */
+  const optionOfRow = (rowIndex: number) => lineOptions.find((o) => o.value === chosen[rowIndex]);
   // Dòng NVL còn phải nhận mà phiếu chưa có: chọn thêm từ danh sách thay vì thêm dòng trống.
   const addableOptions = addableLineOptions(lineOptions, chosen);
 
@@ -182,6 +184,7 @@ export function useReceiptForm(
     resetLines,
     handleFinish,
     rowOptions,
+    optionOfRow,
     purchaseOrderOptions,
     required,
     photoRule,

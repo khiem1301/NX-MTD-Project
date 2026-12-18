@@ -1,4 +1,4 @@
-import { Button, Form, Input, Modal, Radio, Select, Space } from 'antd';
+import { Button, Col, Form, Input, Modal, Radio, Row, Select, Space, Typography } from 'antd';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { DeleteOutlined } from '@ant-design/icons';
 import { AttachmentGallery } from '@/components/common/attachments';
@@ -15,6 +15,8 @@ import { QtyInput } from '@/components/common/QtyInput';
 import { MATERIAL_QTY_DECIMALS, MAX_MATERIAL_QTY } from '@/constants/quantity';
 import { useReceiptForm } from '../hooks/useReceiptForm';
 import { optionalLabel } from '@/utils/optionalLabel';
+import { formatQty } from '@/utils/format';
+import { maxQtyRule } from '@/utils/qtyLimit';
 
 export type ReceiptFormModalProps = {
   open: boolean;
@@ -22,6 +24,14 @@ export type ReceiptFormModalProps = {
   /** Điền sẵn khi lập từ màn NVL chờ nhận (bỏ qua khi sửa phiếu). */
   preset?: ReceiptPreset | null;
   onClose: () => void;
+};
+
+/** Bề rộng các cột của dòng NVL (lưới 24 phần); nút xóa ở cột cuối tự co theo nội dung. */
+const COL = {
+  material: { flex: '1 1 0', style: { minWidth: 0 } },
+  outstanding: { flex: '0 0 120px' },
+  accepted: { flex: '0 0 150px' },
+  unit: { flex: '0 0 80px' },
 };
 
 const SOURCE_OPTIONS = [MATERIAL_SOURCE.CUSTOMER, MATERIAL_SOURCE.SUPPLIER].map((value) => ({
@@ -44,6 +54,7 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
     rowOptions,
     purchaseOrderOptions,
     addableOptions,
+    optionOfRow,
     handleClose,
     required,
     photoRule,
@@ -104,41 +115,81 @@ export function ReceiptFormModal({ open, receipt, preset = null, onClose }: Rece
         <Form.List name="lines">
           {(fields, { add, remove }) => (
             <>
-              {fields.map((field) => (
-                <Space key={field.key} align="start" wrap style={{ display: 'flex' }}>
-                  {isSupplier ? (
-                    <Form.Item name={[field.name, 'purchaseOrderLineId']} rules={required}>
-                      <Select
-                        placeholder={LABELS.purchaseLine}
-                        options={rowOptions(field.name)}
-                        style={{ width: 420 }}
+              <Row gutter={8} style={{ marginBottom: 4 }}>
+                <Col {...COL.material}>
+                  <Typography.Text strong>{LABELS.receiptLineMaterial}</Typography.Text>
+                </Col>
+                <Col {...COL.outstanding}>
+                  <Typography.Text strong>{LABELS.receiptLineOutstanding}</Typography.Text>
+                </Col>
+                <Col {...COL.accepted}>
+                  <Typography.Text strong>{LABELS.acceptedQty}</Typography.Text>
+                </Col>
+                <Col {...COL.unit}>
+                  <Typography.Text strong>{LABELS.receiptLineUnit}</Typography.Text>
+                </Col>
+              </Row>
+              {fields.map((field) => {
+                const option = optionOfRow(field.name);
+                return (
+                  <Row key={field.key} gutter={8} align="top">
+                    <Col {...COL.material}>
+                      <Form.Item
+                        name={[field.name, isSupplier ? 'purchaseOrderLineId' : 'orderMaterialId']}
+                        rules={required}
+                      >
+                        {/* Ô chọn chỉ hiện NVL; tình trạng nhận (còn phải nhận / đã đủ) nằm trong danh sách thả xuống. */}
+                        <Select
+                          placeholder={isSupplier ? LABELS.purchaseLine : LABELS.material}
+                          options={rowOptions(field.name).map((o) => ({ ...o, text: o.material }))}
+                          optionLabelProp="text"
+                          showSearch
+                          optionFilterProp="label"
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col {...COL.outstanding}>
+                      <Input
+                        readOnly
+                        aria-label={LABELS.receiptLineOutstanding}
+                        value={option ? formatQty(Math.max(0, option.outstanding)) : ''}
+                        style={{ textAlign: 'right' }}
                       />
-                    </Form.Item>
-                  ) : (
-                    <Form.Item name={[field.name, 'orderMaterialId']} rules={required}>
-                      <Select
-                        placeholder={LABELS.material}
-                        options={rowOptions(field.name)}
-                        style={{ width: 360 }}
+                    </Col>
+                    <Col {...COL.accepted}>
+                      {/* Vượt số còn phải nhận chỉ cảnh báo, không chặn lưu (BE vẫn kiểm khi lưu / xác nhận). */}
+                      <Form.Item
+                        name={[field.name, 'acceptedQty']}
+                        rules={[
+                          ...required,
+                          maxQtyRule(option ? Math.max(0, option.outstanding) : undefined, {
+                            message: LABELS.overOutstandingQty,
+                            warningOnly: true,
+                          }),
+                        ]}
+                      >
+                        <QtyInput
+                          decimals={MATERIAL_QTY_DECIMALS}
+                          max={MAX_MATERIAL_QTY}
+                          min={0}
+                          style={{ width: '100%' }}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col {...COL.unit}>
+                      <Input readOnly aria-label={LABELS.receiptLineUnit} value={option?.unit ?? ''} />
+                    </Col>
+                    <Col flex="none">
+                      <Button
+                        icon={<DeleteOutlined />}
+                        aria-label={MESSAGES.common.delete}
+                        onClick={() => remove(field.name)}
+                        disabled={fields.length === 1}
                       />
-                    </Form.Item>
-                  )}
-                  <Form.Item name={[field.name, 'acceptedQty']} rules={required}>
-                    <QtyInput
-                      decimals={MATERIAL_QTY_DECIMALS}
-                      max={MAX_MATERIAL_QTY}
-                      addonBefore={LABELS.acceptedQty}
-                      min={0}
-                      style={{ width: 160 }}
-                    />
-                  </Form.Item>
-                  <Button
-                    icon={<DeleteOutlined />}
-                    onClick={() => remove(field.name)}
-                    disabled={fields.length === 1}
-                  />
-                </Space>
-              ))}
+                    </Col>
+                  </Row>
+                );
+              })}
               <Select
                 placeholder={LABELS.addReceiptLine}
                 value={null}

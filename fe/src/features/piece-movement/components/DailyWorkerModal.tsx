@@ -15,6 +15,7 @@ import {
   fillGive,
   groupDailyRows,
   isOverGive,
+  isUnderGive,
   matchesOperation,
   previousEdits,
   rowKeyOf,
@@ -60,6 +61,8 @@ export function DailyWorkerModal({
   const hasDecrease = changed.some((r) => valueOf(r) < r.allocatedQty);
   // Ô vượt số giao tối đa đã báo lỗi tại dòng; còn dòng vượt thì không cho lưu.
   const over = changed.filter((r) => isOverGive(r, valueOf(r)));
+  // Ô nhỏ hơn số công nhân đã làm cũng báo lỗi tại dòng (không tự sửa số) và không cho lưu.
+  const under = changed.filter((r) => isUnderGive(r, valueOf(r)));
   const multiLine = new Set(rows.map((r) => r.orderLineId)).size > 1;
 
   const accordion = useGroupAccordion(groupDailyRows(rows), matchesOperation);
@@ -74,6 +77,7 @@ export function DailyWorkerModal({
         isOpen,
         changedCount: g.rows.filter((r) => changed.includes(r)).length,
         overCount: g.rows.filter((r) => over.includes(r)).length,
+        underCount: g.rows.filter((r) => under.includes(r)).length,
       },
       ...(isOpen
         ? shownRows.map((row): DailyTableRow => ({ kind: 'operation', key: rowKeyOf(row), row }))
@@ -129,7 +133,11 @@ export function DailyWorkerModal({
       cancelText={MESSAGES.common.cancel}
       okButtonProps={{
         disabled:
-          !canEdit || changed.length === 0 || over.length > 0 || (hasDecrease && !reason.trim()),
+          !canEdit ||
+          changed.length === 0 ||
+          over.length > 0 ||
+          under.length > 0 ||
+          (hasDecrease && !reason.trim()),
       }}
       confirmLoading={save.isPending}
       onOk={handleSave}

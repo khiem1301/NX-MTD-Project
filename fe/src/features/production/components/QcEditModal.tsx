@@ -13,7 +13,7 @@ const required = [{ required: true, message: PRODUCTION_TEXT.required }];
 
 type EditValues = { finishedQty: number; reason?: string };
 
-/** Sửa số hàng đạt của một đợt. Sau hết ca chỉ Quản đốc sửa và phải ghi lý do (BE kiểm). */
+/** Sửa số hàng đạt của một đợt: luôn phải ghi lý do. QA/QC sửa trong 24 giờ kể từ lúc tạo đợt, sau đó chỉ Quản đốc (BE kiểm). */
 export function QcEditModal({
   role,
   batch,
@@ -26,7 +26,6 @@ export function QcEditModal({
   const [form] = Form.useForm<EditValues>();
   const formErrors = useFormErrors(form);
   const update = useUpdateQcBatch(role);
-  const needReason = role === 'manager' || (batch !== null && !batch.canEdit);
 
   useEffect(() => {
     if (batch) form.setFieldsValue({ finishedQty: batch.finishedQty, reason: undefined });
@@ -75,15 +74,13 @@ export function QcEditModal({
         >
           <QtyInput min={1} max={OUTPUT_MAX_QTY} style={{ width: 180 }} />
         </Form.Item>
-        {needReason && (
-          <Form.Item
-            name="reason"
-            label={text.form.reason}
-            rules={[{ required: true, whitespace: true, message: MESSAGES.common.reasonRequired }]}
-          >
-            <Input.TextArea rows={2} maxLength={REASON_MAX_LENGTH} showCount />
-          </Form.Item>
-        )}
+        <Form.Item
+          name="reason"
+          label={text.form.reason}
+          rules={[{ required: true, whitespace: true, message: MESSAGES.common.reasonRequired }]}
+        >
+          <Input.TextArea rows={2} maxLength={REASON_MAX_LENGTH} showCount />
+        </Form.Item>
       </Form>
     </Modal>
   );

@@ -31,9 +31,14 @@ public sealed record RequestHeader(int RequestId, string RequestType, string Sta
 
 /// <param name="RequestTypes">Mã DB; null = không lọc.</param>
 /// <param name="OtherHandlerRoleCodes">Lấy thêm đơn Khác gửi các vai trò này; OtherHandlerTeamId: gửi tổ trưởng của tổ này.</param>
+/// <param name="ExcludeHandled">Bỏ các đơn thuộc tập này (đơn người dùng tự xử lý): hộp đơn của Admin lọc "đơn người khác xử lý".</param>
 public sealed record RequestListFilter(PageQuery Page, int? CreatedBy, int? CreatedByTeamId,
     IReadOnlyCollection<string>? RequestTypes, IReadOnlyCollection<string>? Statuses,
-    IReadOnlyCollection<string>? OtherHandlerRoleCodes = null, int? OtherHandlerTeamId = null);
+    IReadOnlyCollection<string>? OtherHandlerRoleCodes = null, int? OtherHandlerTeamId = null,
+    HandledSet? ExcludeHandled = null);
+
+/// <summary>Các đơn một người xử lý: mọi đơn thuộc loại <see cref="Types"/>, cùng đơn Khác gửi vai trò <see cref="OtherRoleCodes"/> (hoặc tổ trưởng của tổ <see cref="OtherTeamId"/>).</summary>
+public sealed record HandledSet(IReadOnlyCollection<string> Types, IReadOnlyCollection<string> OtherRoleCodes, int? OtherTeamId);
 
 public interface IRequestRepository : IGenericRepository<Request>
 {

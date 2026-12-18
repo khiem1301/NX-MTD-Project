@@ -21,10 +21,14 @@ export const lookupApi = {
   orderLines: async (orderId: number): Promise<OrderLineOption[]> =>
     (await apiClient.get<ApiResponse<OrderLineOption[]>>(API.lookups.orderLines(orderId))).data
       .data,
-  orderLineComponents: async (orderLineId: number): Promise<ComponentOption[]> =>
+  orderLineComponents: async (
+    orderLineId: number,
+    operationId?: number | null,
+  ): Promise<ComponentOption[]> =>
     (
       await apiClient.get<ApiResponse<ComponentOption[]>>(
         API.lookups.orderLineComponents(orderLineId),
+        { params: { operationId: operationId ?? undefined } },
       )
     ).data.data,
   teams: async (teamType?: string): Promise<TeamOption[]> =>

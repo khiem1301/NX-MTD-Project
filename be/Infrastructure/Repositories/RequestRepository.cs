@@ -51,6 +51,16 @@ public sealed class RequestRepository : GenericRepository<Request>, IRequestRepo
                                  && (roles.Contains(r.HandlerRoleCode!)
                                      || (handlerTeam != null && r.HandlerRoleCode == RoleCodes.TeamLeader && r.HandlerTeamId == handlerTeam))));
         }
+        if (f.ExcludeHandled is { } mine)
+        {
+            var mineTypes = mine.Types;
+            var mineRoles = mine.OtherRoleCodes;
+            var mineTeam = mine.OtherTeamId;
+            q = q.Where(r => !(mineTypes.Contains(r.RequestTypeCode)
+                               || (r.RequestTypeCode == RequestTypes.Other
+                                   && ((r.HandlerRoleCode != null && mineRoles.Contains(r.HandlerRoleCode))
+                                       || (mineTeam != null && r.HandlerRoleCode == RoleCodes.TeamLeader && r.HandlerTeamId == mineTeam)))));
+        }
         if (f.Statuses is { } statuses) q = q.Where(r => statuses.Contains(r.Status));
         if (!string.IsNullOrWhiteSpace(f.Page.Keyword))
         {

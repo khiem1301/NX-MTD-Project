@@ -21,6 +21,9 @@ export const API = {
     timesheets: '/api/v1/accountant/attendance/timesheets',
     timesheetSummary: '/api/v1/accountant/attendance/timesheets/summary',
     adjustments: '/api/v1/accountant/attendance/adjustments',
+    adjustmentsBatch: '/api/v1/accountant/attendance/adjustments/batch',
+    correctionRequest: (requestId: number) =>
+      `/api/v1/accountant/attendance/correction-requests/${requestId}`,
     importPreview: '/api/v1/accountant/attendance/import/preview',
     import: '/api/v1/accountant/attendance/import',
   },

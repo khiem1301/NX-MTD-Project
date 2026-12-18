@@ -28,7 +28,13 @@ export function RequestInboxPage() {
         {isAdmin && (
           <Typography.Text type="secondary">{MESSAGES.requests.adminViewHint}</Typography.Text>
         )}
-        <RequestFilters inbox value={table.filters} onChange={table.setFilters} counts={counts} />
+        <RequestFilters
+          inbox
+          adminHandledBy={isAdmin}
+          value={table.filters}
+          onChange={table.setFilters}
+          counts={counts}
+        />
         <QueryError error={requests.error} onRetry={() => void requests.refetch()} />
         <RequestTable
           data={requests.data}

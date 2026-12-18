@@ -20,11 +20,12 @@ const TYPES = [
   'MaterialRequisition',
   'AttendanceCorrection',
   'Other',
+  'MachineRepair',
 ].map((t) => ({
   requestType: t,
   label: t,
   needsApproval: true,
-  handlerRole: t === 'Other' ? '' : 'Admin',
+  handlerRole: t === 'Other' ? '' : t === 'MachineRepair' ? 'Electrician' : 'Admin',
   handlerRoleOptions: t === 'Other' ? ['Accountant', 'TeamLeader'] : null,
 }));
 
@@ -58,7 +59,7 @@ describe('RequestFormModal', () => {
     renderModal();
     await openTypeSelect();
 
-    expect(typeOptions()).toHaveLength(5);
+    expect(typeOptions()).toHaveLength(6);
     expect(document.querySelector('[title="AttendanceCorrection"]')).toBeNull();
   });
 
@@ -77,6 +78,24 @@ describe('RequestFormModal', () => {
 
     expect(await screen.findByText(MESSAGES.requests.handlerRole)).toBeInTheDocument();
     expect(screen.queryByText(MESSAGES.requests.addLine)).not.toBeInTheDocument();
+  });
+
+  it('đơn Sửa máy: không có ô chọn người xử lý (Cơ điện xử lý cố định), gửi không kèm vai trò', async () => {
+    (requestApi.create as jest.Mock).mockResolvedValue(3);
+    renderModal();
+    await openTypeSelect();
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="MachineRepair"]') as Element);
+    fireEvent.change(screen.getByPlaceholderText(MESSAGES.requests.contentPlaceholder), {
+      target: { value: 'Máy 12 hỏng kim' },
+    });
+
+    expect(screen.queryByText(MESSAGES.requests.handlerRole)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(MESSAGES.common.save));
+
+    await waitFor(() => expect(requestApi.create).toHaveBeenCalledTimes(1));
+    expect(requestApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ requestType: 'MachineRepair', handlerRole: null }),
+    );
   });
 
   it('đơn Khác thiếu người xử lý thì không gửi', async () => {

@@ -36,6 +36,20 @@ public static class Messages
     public const string AttendanceAdjustmentNoTime = "Vui lòng nhập giờ vào hoặc giờ ra.";
     public const string AttendanceAdjustmentRequestRequired = "Chấm bù theo đơn phải chọn đơn xin chấm công.";
     public const string AttendanceRequestInvalid = "Đơn xin chấm công bù phải ở trạng thái đã duyệt.";
+    // Đơn Chấm công bù nhiều nhân viên (DEV-ALL-249).
+    public const string AttendanceCorrectionNoLines = "Đơn chấm công bù không có dòng chi tiết, chọn nhân viên ở phần nội dung.";
+    public const string AttendanceCorrectionDateInvalid = "Chọn ngày cần chấm bù, không được sau hôm nay.";
+    public const string AttendanceCorrectionNoEmployee = "Vui lòng chọn ít nhất một nhân viên.";
+    public const string AttendanceCorrectionTooMany = "Một đơn chấm bù tối đa {0} nhân viên.";
+    public const string AttendanceCorrectionTimeOrder = "Giờ ra phải sau giờ vào.";
+    public const string AttendanceCorrectionEmployeeInvalid =
+        "Nhân viên không hợp lệ (không tồn tại, không thuộc tổ của bạn hoặc đã nghỉ việc): {0}.";
+    public const string AttendanceAdjustmentEmployeesRequired = "Vui lòng chọn ít nhất một nhân viên.";
+    public const string AttendanceAdjustmentBatchFailed = "Chưa chấm công hộ cho ai. Cần xử lý trước: {0}.";
+    public const string AttendanceAdjustmentBatchExists = "{0} (đã có chấm bù ngày này)";
+    public const string AttendanceAdjustmentBatchInactive = "{0} (đã nghỉ việc)";
+    public const string AttendanceAdjustmentBatchNotFound = "mã nhân viên số {0} (không tồn tại)";
+    public const string AttendanceAdjustmentBatchSaved = "Đã chấm công hộ cho {0} nhân viên.";
     public const string AttendancePeriodLockedMessage = "Tháng {0} đã khóa, không thể thay đổi dữ liệu.";   // MSG21
     public const string AttendanceExcelInvalid = "File Excel không đúng định dạng (cần cột: mã chấm công, ngày, giờ vào, giờ ra).";
     public const string AttendanceExcelEmpty = "File Excel không có dòng dữ liệu nào.";
@@ -273,6 +287,8 @@ public static class Messages
     public const string MealCountInvalid = "Số suất ăn phải lớn hơn hoặc bằng 0.";
     public const string MealCountExceedsMembers = "Số suất ăn ({0}) không được vượt quá số người trong tổ ({1}).";
     public const string MealPriceInvalid = "Đơn giá suất ăn phải lớn hơn hoặc bằng 0.";
+    public const string MealCountTooLarge = "Số suất ăn tối đa {0} suất.";
+    public const string MealPriceTooLarge = "Đơn giá suất ăn tối đa {0} đồng.";
     public const string MealNoAttendance =
         "Chưa có chấm công hôm nay nên chưa có suất ăn. Chỉ người đã quẹt vân tay mới được tick.";
     public const string EmployeeFloorRoleWebCreateForbidden =
@@ -682,6 +698,7 @@ public static class Messages
     public const string OutputNoAttendanceWarning = "{0} chưa có giờ chấm công ngày {1}.";
     public const string OutputSaved = "Đã lưu sản lượng.";
     /// <summary>MSG20: quá hạn sửa của tổ trưởng / QA-QC, chỉ Quản đốc sửa có lý do.</summary>
+    public const string QcUpdateReasonRequired = "Sửa số hàng đạt phải nhập lý do.";
     public const string ProductionEditDeadlinePassed = "Đã quá hạn sửa. Chỉ Quản đốc được sửa và phải nhập lý do.";
     public const string ProductionPeriodLocked = "Tháng {0} đã khóa, không thể thay đổi sản lượng.";
     public const string QcDateFuture = "Không nhập QC cho ngày chưa tới.";

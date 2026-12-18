@@ -11,6 +11,8 @@ import {
 } from './useOperations';
 import { useOperationImportCheck } from './useOperationImportCheck';
 import { confirmDialog } from '@/utils/confirmDialog';
+import { withExcelEdits } from '@/utils/confirmExcelEdits';
+import { diffExcelRows } from '@/components/common/excelEdits';
 import { PRODUCTION_TEXT } from '../constants';
 import type { OperationImportParams, OperationImportResult } from '../types';
 import {
@@ -112,13 +114,17 @@ export function useOperationImport(productId: number, onClose: () => void) {
     };
     confirmDialog({
       title: text.confirmTitle,
-      content: [
-        text.confirmContent,
-        removed > 0 ? fill(MESSAGES.common.importReplace.confirmExtra, removed) : '',
-        final.isMoved ? final.notice : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
+      // DEV-ALL-251: dòng đã sửa / thêm / xóa so với file Excel thì cảnh báo ngay trong hộp xác nhận.
+      content: withExcelEdits(
+        diffExcelRows(originalRows, rows),
+        [
+          text.confirmContent,
+          removed > 0 ? fill(MESSAGES.common.importReplace.confirmExtra, removed) : '',
+          final.isMoved ? final.notice : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      ),
       okText: MESSAGES.common.confirm,
       cancelText: MESSAGES.common.cancel,
       onOk: () =>

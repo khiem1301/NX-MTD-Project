@@ -21,10 +21,14 @@ export const useOrderLineOptions = (orderId: number | undefined) =>
     staleTime: LOOKUP_STALE_MS,
   });
 
-export const useOrderLineComponents = (orderLineId: number | undefined) =>
+/** operationId: đánh dấu chi tiết thuộc công đoạn đó (ofOperation) để tự điền khi cắt bù từ phiếu lỗi. */
+export const useOrderLineComponents = (
+  orderLineId: number | undefined,
+  operationId?: number | null,
+) =>
   useQuery({
-    queryKey: ['lookups', 'order-line-components', orderLineId],
-    queryFn: () => lookupApi.orderLineComponents(orderLineId ?? 0),
+    queryKey: ['lookups', 'order-line-components', orderLineId, operationId ?? null],
+    queryFn: () => lookupApi.orderLineComponents(orderLineId ?? 0, operationId),
     enabled: orderLineId !== undefined,
     staleTime: LOOKUP_STALE_MS,
   });

@@ -37,6 +37,8 @@ import {
   type ProductBlock,
 } from '../utils/orderGrid';
 import { validateBlocks } from '../utils/orderValidation';
+import { countImportEdits } from '../utils/orderImport';
+import { confirmIfExcelEdited } from '@/utils/confirmExcelEdits';
 import type { OrderFormProps } from '../components/OrderForm';
 import type { OrderSaveResult, SaveProductPayload, StagedProductInput } from '../types';
 
@@ -276,6 +278,11 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
       void message.error(MESSAGES.orders.orderExcel.materialsRequired);
       return;
     }
+    // DEV-ALL-251: số liệu đã sửa khác file Excel thì cảnh báo và chỉ lưu khi người dùng xác nhận.
+    confirmIfExcelEdited(countImportEdits(blocks, importBaseline), () => submitOrder(values, lines));
+  };
+
+  const submitOrder = (values: HeaderValues, lines: ReturnType<typeof toLines>) => {
     const used = new Set(blocks.map((b) => b.productId));
     const stagedProducts: StagedProductInput[] = staged
       .filter((s) => used.has(s.tempId))

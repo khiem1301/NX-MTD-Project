@@ -51,6 +51,8 @@ export function RequestFormModal({
   const requestType = Form.useWatch('requestType', form) as RequestType | undefined;
   const noLines = requestType !== undefined && NO_LINE_TYPES.includes(requestType);
   const handlerRoles = options.find((o) => o.requestType === requestType)?.handlerRoleOptions;
+  // Chỉ đơn Khác cho người tạo chọn người xử lý; loại khác (vd. Sửa máy → Cơ điện) có người xử lý cố định nên không hiện ô này.
+  const choosesHandler = !editing && (handlerRoles?.length ?? 0) > 0;
   const mode = useRequisitionMode(requestType, editing);
   const byWorkOrder = mode.kind === 'requisition' && mode.byWorkOrder;
   const workOrderId = Form.useWatch('workOrderId', form) as number | undefined;
@@ -82,7 +84,7 @@ export function RequestFormModal({
         initialValues={initialValues}
       >
         <Row gutter={12}>
-          <Col xs={24} sm={noLines && !editing ? 12 : 24}>
+          <Col xs={24} sm={choosesHandler ? 12 : 24}>
             {/* Ô chọn không gắn thẳng vào form để hỏi trước khi đổi loại (xóa dòng đã nhập). */}
             <Form.Item label={MESSAGES.requests.type} required>
               <Select
@@ -98,7 +100,7 @@ export function RequestFormModal({
               </Form.Item>
             </Form.Item>
           </Col>
-          {noLines && !editing && (
+          {choosesHandler && (
             <Col xs={24} sm={12}>
               <Form.Item
                 name="handlerRole"

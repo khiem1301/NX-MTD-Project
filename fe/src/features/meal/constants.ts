@@ -1,3 +1,7 @@
+/** Trần đầu vào suất ăn, khớp `MealInputLimits` ở BE (DEV-ALL-252): số suất tối đa và đơn giá tối đa (đồng) mỗi suất. */
+export const MAX_MEAL_COUNT = 100_000;
+export const MAX_MEAL_PRICE = 10_000_000;
+
 /** Chuỗi hiển thị của luồng suất ăn (UC30). Thông báo kết quả thao tác nằm ở constants/messages.ts. */
 export const MEAL_TEXT = {
   teamPageTitle: 'Suất ăn của tổ',

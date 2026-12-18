@@ -50,8 +50,9 @@ public sealed class LookupService : ILookupService
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<ComponentOptionDto>> GetPanelsOfOrderLineAsync(int orderLineId, CancellationToken ct)
+    public async Task<IReadOnlyList<ComponentOptionDto>> GetPanelsOfOrderLineAsync(int orderLineId, int? operationId, CancellationToken ct)
     {
+        var operation = operationId ?? 0;
         var colorId = await _uow.Repository<OrderLine>().Query().AsNoTracking()
             .Where(l => l.OrderLineId == orderLineId).Select(l => (int?)l.ProductVariant.ProductColorId).FirstOrDefaultAsync(ct);
         if (colorId is null) return [];
@@ -62,7 +63,8 @@ public sealed class LookupService : ILookupService
             .OrderBy(p => p.ProductComponentId).ThenBy(p => p.ProductComponentMaterialId)
             .Select(p => new ComponentOptionDto(p.ProductComponentMaterialId,
                 p.ProductComponent.ComponentName + " – " + p.Material.MaterialName + (p.Material.Color == "" ? "" : " " + p.Material.Color),
-                p.ProductComponent.PiecesPerGarment))
+                p.ProductComponent.PiecesPerGarment,
+                p.ProductComponent.OperationComponents.Any(oc => oc.OperationId == operation)))
             .ToListAsync(ct);
     }
 

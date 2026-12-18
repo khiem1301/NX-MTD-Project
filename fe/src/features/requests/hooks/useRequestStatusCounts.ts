@@ -8,7 +8,7 @@ import { WAITING_STATUSES } from '../constants';
 /** Số đơn từng trạng thái đang chờ (theo bộ lọc hiện tại) để hiện trên tab; chỉ lấy tổng, không lấy dòng. */
 export function useRequestStatusCounts(
   scope: 'mine' | 'inbox',
-  filters: Pick<RequestListQuery, 'keyword' | 'requestType'>,
+  filters: Pick<RequestListQuery, 'keyword' | 'requestType' | 'handledBy'>,
 ): Partial<Record<RequestStatus, number>> {
   const results = useQueries({
     queries: WAITING_STATUSES.map((status) => {

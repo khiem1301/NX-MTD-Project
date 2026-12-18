@@ -140,6 +140,43 @@ public sealed class CreateAttendanceAdjustmentDtoValidator : AbstractValidator<C
     }
 }
 
+public sealed class CreateAttendanceAdjustmentBatchDtoValidator : AbstractValidator<CreateAttendanceAdjustmentBatchDto>
+{
+    public CreateAttendanceAdjustmentBatchDtoValidator()
+    {
+        RuleFor(x => x.EmployeeIds)
+            .NotEmpty().WithMessage(Messages.AttendanceAdjustmentEmployeesRequired)
+            .Must(ids => ids.Count <= AttendanceCorrectionContent.MaxEmployees)
+            .WithMessage(string.Format(Messages.AttendanceCorrectionTooMany, AttendanceCorrectionContent.MaxEmployees));
+        RuleForEach(x => x.EmployeeIds).GreaterThan(0).WithMessage("Vui lòng chọn nhân viên.");
+
+        RuleFor(x => x.WorkDate).NotEmpty().WithMessage("Vui lòng chọn ngày công.");
+
+        RuleFor(x => x.AdjustmentType)
+            .Must(AdjustmentType.All.Contains)
+            .WithMessage("Loại chấm bù không hợp lệ.");
+
+        RuleFor(x => x.Reason)
+            .NotEmpty().WithMessage(Messages.ReasonRequired)              // GBR-25, MSG09
+            .MaximumLength(TextLimits.Reason).WithMessage($"Lý do tối đa {TextLimits.Reason} ký tự.");
+
+        RuleFor(x => x.RequestId).GreaterThan(0).When(x => x.RequestId.HasValue);
+
+        RuleFor(x => x.RequestId)
+            .NotNull().When(x => x.AdjustmentType == AdjustmentType.ApprovedRequest)
+            .WithMessage(Messages.AttendanceAdjustmentRequestRequired);
+
+        RuleFor(x => x)
+            .Must(x => x.CheckIn.HasValue || x.CheckOut.HasValue)
+            .WithMessage(Messages.AttendanceAdjustmentNoTime);
+
+        RuleFor(x => x.CheckOut)
+            .Must((dto, checkOut) => checkOut > dto.CheckIn)
+            .When(x => x.CheckIn.HasValue && x.CheckOut.HasValue)
+            .WithMessage("Giờ ra phải sau giờ vào.");
+    }
+}
+
 public sealed class AdjustmentQueryValidator : AbstractValidator<AdjustmentQuery>
 {
     /// <summary>Một lần xem tối đa khoảng một năm chấm bù.</summary>

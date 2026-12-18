@@ -95,3 +95,30 @@ describe('purchaseLineOptions theo số lần giao của cả đơn mua (DEV-ALL
     expect(purchaseLineOptions([line(1)], 2, 1).map((o) => o.disabled)).toEqual([false]);
   });
 });
+
+describe('cột NVL và đơn vị riêng (DEV-ALL-252)', () => {
+  it('NVL khách cấp có tên NVL (kèm màu) và đơn vị tách khỏi nhãn danh sách', () => {
+    const [o] = customerLineOptions([om(1, { materialColor: 'Đen' })]);
+    expect(o?.material).toBe('V1 Vải - Đen');
+    expect(o?.unit).toBe('m');
+    expect(o?.label).toContain('(m)');
+  });
+
+  it('dòng đơn mua có tên NVL và đơn vị', () => {
+    const [o] = purchaseLineOptions([
+      {
+        purchaseOrderLineId: 7,
+        materialCode: 'DA-PU-01',
+        materialName: 'Da PU đen',
+        materialColor: null,
+        unit: 'm',
+        orderedQty: 100,
+        receivedQty: 0,
+        notReplenishedQty: 0,
+      } as unknown as PurchaseOrderLine,
+    ]);
+    expect(o?.material).toBe('DA-PU-01 Da PU đen');
+    expect(o?.unit).toBe('m');
+    expect(o?.outstanding).toBe(100);
+  });
+});

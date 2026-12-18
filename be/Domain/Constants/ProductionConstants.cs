@@ -64,6 +64,12 @@ public static class DefectEditWindow
     public const int Hours = 24;
 }
 
+/// <summary>QA/QC chỉ được sửa, xóa đợt kiểm hoàn thiện trong số giờ này kể từ lúc tạo đợt (DEV-ALL-248); sửa phải ghi lý do. Quá hạn chỉ Quản đốc / Admin.</summary>
+public static class QcEditWindow
+{
+    public const int Hours = 24;
+}
+
 /// <summary>DefectRecord.DefectReasonCode. OTHER bắt buộc ghi chú (CK_DR_Other).</summary>
 public static class DefectReasons
 {

@@ -292,6 +292,12 @@
 | DEV-ALL-244 | 18/12/2026 | AI theo yêu cầu của người dùng | UC25, `OperationService`, thông báo | Kế toán đổi bậc, TGCT hoặc công đoạn cuối của công đoạn đã có thì Admin nhận thông báo | Mở |
 | DEV-ALL-245 | 18/12/2026 | AI theo yêu cầu của người dùng | UC08, `RequestAccess`, hộp đơn cần xử lý | Admin xem được mọi đơn (kể cả đơn vai trò khác xử lý), chỉ xử lý được đơn gửi Quản đốc | Mở |
 | DEV-ALL-246 | 18/12/2026 | AI theo yêu cầu của người dùng | UC09, form đơn hàng (tạo / sửa), DEV-ALL-221 | Ô màu / số lượng sau khi Áp dụng file Excel vào form đơn mà sửa tiếp ngoài popup vẫn được đánh dấu tím so với Excel | Mở |
+| DEV-ALL-247 | 19/12/2026 | AI theo yêu cầu của người dùng | UC giao sản lượng theo ngày, khung giao việc một công nhân, DEV-ALL-108 | Hạ số giao xuống dưới số công nhân đã làm thì ô báo lỗi và khóa nút Lưu, không tự nhảy về số đã làm | Mở |
+| DEV-ALL-248 | 19/12/2026 | AI theo yêu cầu của người dùng | UC57 / UC22, GBR-09, `QcBatchService`, màn Hàng hoàn thiện (QC) | QA/QC sửa / xóa đợt kiểm trong 24 giờ kể từ lúc tạo đợt (thay cho hết ca); sửa số hàng đạt luôn bắt buộc lý do | Mở |
+| DEV-ALL-249 | 19/12/2026 | AI theo yêu cầu của người dùng | UC07, UC29, GBR-25, `AttendanceService`, màn Đơn từ của tổ trưởng, tab Chấm công hộ | Đơn Chấm công bù có form riêng chọn nhiều nhân viên (mã lưu trong nội dung đơn), Kế toán chấm hộ nhiều người một lần và tự điền từ đơn | Mở |
+| DEV-ALL-250 | 19/12/2026 | AI theo yêu cầu của người dùng | UC56, UC07 "cắt bù" (KI-09), `ReplacementCuttingModal`, `LookupService`, form đơn Sửa máy | Đơn cắt bù không còn ngày cần, tự điền chi tiết thuộc công đoạn bị lỗi; đơn Sửa máy bỏ ô chọn người xử lý | Mở |
+| DEV-ALL-251 | 19/12/2026 | AI theo yêu cầu của người dùng | Mọi nơi nhập Excel cho sửa trước khi lưu (popup kiểm tra Excel mã hàng / định mức / NVL, nhập công đoạn, nhập chi phí tháng, form đơn hàng), DEV-ALL-221 | Dữ liệu đã sửa khác file Excel thì cảnh báo nêu số ô / dòng khác và phải xác nhận khi bấm lưu | Mở |
+| DEV-ALL-252 | 19/12/2026 | AI theo yêu cầu của người dùng | Hộp đơn từ của Admin (UC08), phiếu nhập NVL (UC37), thanh toán đơn hàng, suất ăn (UC30) | Admin lọc đơn mình xử lý / đơn vai trò khác xử lý; dòng phiếu nhập tách cột NVL – cần nhận – số đạt – đơn vị và cảnh báo vượt số còn phải nhận; chặn số quá lớn ở thanh toán đơn hàng và suất ăn | Mở |
 
 ---
 
@@ -4326,4 +4332,102 @@
 - **Lý do:** người dùng sửa số liệu ngoài popup rồi không còn thấy chỗ nào khác với Excel.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3 (UC09): bổ sung đánh dấu ô khác Excel trên form đơn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-247 · Giao việc theo ngày: báo lỗi khi hạ số giao dưới số công nhân đã làm
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** màn Giao sản lượng theo ngày, khung "Giao việc" của một công nhân (`DailyWorkerModal`, `dailyModalColumns`, `dailyBoard`). Không đổi API, DB.
+- **Tài liệu gốc ghi:** DEV-ALL-108: nhập sai trần phải báo lỗi thay vì âm thầm sửa số; chỉ áp cho trần (số giao tối đa). Số giao tối thiểu vẫn dùng `min` của `InputNumber` nên tự kéo số về mức tối thiểu khi rời ô.
+- **Code đang làm:** số giao tối thiểu của công đoạn = số đã làm trừ tồn từ hôm trước (không âm). Gõ nhỏ hơn thì giữ nguyên số gõ, ô viền đỏ, báo "Tối thiểu {n}: tồn từ hôm trước cộng số giao phải đủ {m} công nhân đã làm.", dòng nhóm hiện thẻ "{k} dưới số đã làm" (kể cả khi nhóm đang đóng) và nút Lưu bị khóa. Ô của dòng nhóm vẫn chỉ nâng lên mức tối thiểu như DEV-ALL-108. BE vẫn kiểm (`DailyBelowOutput`).
+- **Lý do:** tổ trưởng thu lại phần chưa làm của công nhân làm chậm, gõ số thấp hơn số đã làm thì ô tự nhảy về số đã làm mà không có lời giải thích; phía vượt trần đã báo lỗi nên hai phía khác nhau.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (giao việc theo ngày): ghi số giao không được nhỏ hơn số đã làm và cách báo lỗi
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-248 · Đợt kiểm hoàn thiện (QC): hạn sửa 24 giờ từ lúc tạo, sửa phải ghi lý do
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC57, UC22, GBR-09; `QcBatchService` (`ListAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`), hộp "Sửa số hàng đạt" và cột "Hạn sửa" ở màn Hàng hoàn thiện (QC). Không đổi API, DB (cột `QcBatch.EditDeadline` vẫn có, ghi = `CreatedAt` + 24 giờ).
+- **Tài liệu gốc ghi:** `QcBatch.EditDeadline` = hết ca (sáng đến đầu nghỉ trưa, chiều đến hết giờ làm, tăng ca đến hết ngày); QA/QC sửa tự do trong hạn, chỉ Quản đốc sửa sau hạn và phải ghi lý do.
+- **Code đang làm:** hạn sửa / xóa đợt kiểm = 24 giờ kể từ lúc tạo đợt (`CreatedAt`, hằng `QcEditWindow.Hours`). BE tính hạn từ `CreatedAt` nên đợt tạo trước khi đổi quy tắc cũng theo hạn mới, không cần patch dữ liệu. Sửa số hàng đạt luôn bắt buộc lý do (QA/QC trong hạn, Quản đốc / Admin mọi lúc), thiếu lý do trả 400 `COMMON_VALIDATION` và lý do ghi vào AuditLog. Xóa đợt giữ nguyên: chỉ bắt lý do khi quá hạn (hộp xóa ở FE vẫn đòi lý do). Các kiểm tra khác giữ nguyên: trần hàng trên chuyền (MSG19), không thấp hơn số đã bàn giao kho, kỳ khóa, đợt QC_LOSS không sửa tay, đúng tổ.
+- **Lý do:** người dùng yêu cầu: QA/QC được sửa trong 24 giờ từ lúc tạo đợt kiểm và phải nêu lý do khi sửa.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC57, UC22) và `NX-MTD_Database_Mo_ta.md` (`QcBatch.EditDeadline`): đổi "hết ca" thành "24 giờ kể từ lúc tạo"
+  - [ ] `Rules/NX-MTD_AI_Context.md` mục 9 (GBR-09): `QcBatch` 24 giờ từ lúc tạo, sửa bắt buộc lý do
+  - [ ] Report-5.1 / 5.2 (QcBatchService, IT_B9_146, 154a, 155): kỳ vọng hạn sửa mới
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-249 · Đơn Chấm công bù nhiều nhân viên và chấm hộ nhiều người một lần
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC07 (đơn từ của tổ trưởng), UC29 (chấm bù), GBR-25. BE: `AttendanceCorrectionContent`, `AttendanceCorrectionRequestHandler`, `AttendanceService.CreateAdjustmentsAsync` / `GetCorrectionRequestAsync`, `AttendanceController` (POST `adjustments/batch`, GET `correction-requests/{id}`). FE: `AttendanceCorrectionFormModal` (Đơn từ của tôi), `AdjustmentFormModal` + `EmployeeMultiPicker` (tab Chấm công hộ). **Không đổi DB.**
+- **Tài liệu gốc ghi:** tổ trưởng gửi đơn `ATTENDANCE_CORRECTION` (chỉ có ngày, tiêu đề, nội dung); Kế toán chấm hộ từng nhân viên một (`CreateAttendanceAdjustmentDto` có `EmployeeId`), bảng `Request` không lưu nhân viên được bù.
+- **Code đang làm:**
+  1. Màn Đơn từ của tổ trưởng / tổ phó có nút **Tạo đơn chấm công bù** (form riêng, `GENERIC_FORM_TYPES` vẫn không có loại này): chọn ngày (không sau hôm nay), nhiều nhân viên của tổ (có "Chọn cả tổ"), giờ vào / ra **dùng chung** cho cả danh sách, lý do bắt buộc. Sửa đơn (còn chờ duyệt) cũng mở form này.
+  2. Không thêm cột / bảng: mã nhân viên, giờ vào / ra và ghi chú ghi thành các dòng có nhãn trong `Request.Content` (`Nhân viên: CN001, CN002` / `Giờ vào: 07:30` / `Giờ ra: 16:30` / `Ghi chú: ...`). BE và FE dùng cùng một định dạng (`AttendanceCorrectionContent` ↔ `attendanceCorrection.ts`); tối đa 100 nhân viên một đơn.
+  3. `AttendanceCorrectionRequestHandler` kiểm khi tạo / sửa: không có dòng chi tiết, ngày bắt buộc và không sau hôm nay, có ít nhất một nhân viên, có giờ vào hoặc giờ ra (ra sau vào), mọi mã phải là nhân viên **còn làm việc và thuộc tổ của người tạo**. Nội dung viết tay không có dòng "Nhân viên:" (đơn cũ, hoặc đơn do luồng khác tạo như bộ dữ liệu test hệ thống) vẫn được nhận, không kiểm gì thêm; Kế toán chọn nhân viên tay cho đơn đó.
+  4. Tab Chấm công hộ của Kế toán: chọn được **nhiều nhân viên** (chọn theo tổ, "Thêm cả tổ", thẻ nhân viên bỏ được). Chọn một đơn Chấm công bù đã duyệt thì BE đọc nội dung đơn (`GET correction-requests/{id}`) và form tự điền ngày, giờ vào / ra, lý do và danh sách; người đã nghỉ việc, đã có chấm bù ngày đó hoặc mã không còn nhân viên được nêu rõ và chưa đưa vào danh sách.
+  5. `POST adjustments/batch` (`CreateAttendanceAdjustmentBatchDto`: `EmployeeIds`, ngày, loại, lý do, đơn, giờ vào / ra chung): kiểm tháng khóa, đơn đã duyệt và **từng** nhân viên trước, rồi ghi tất cả trong một transaction. Một người không hợp lệ thì **không lưu ai** và thông báo nêu từng người. Điểm cần lưu ý: khác với chấm từng người, một lô không cho lưu "một phần". `POST adjustments` (một nhân viên) vẫn còn nhưng FE không dùng nữa. Mỗi người vẫn có một dòng `AttendanceAdjustment` riêng (UNIQUE EmployeeId + WorkDate) gắn cùng `RequestId`; đơn vẫn do Kế toán bấm Hoàn thành tay như cũ.
+- **Lý do:** người dùng yêu cầu thêm giao diện đơn điều chỉnh chấm công cho tổ trưởng và cho chấm nhiều người một lúc trong đơn; chốt không sửa DB, mã nhân viên lưu trong nội dung đơn để hệ thống tự đọc và điền cho Kế toán, mọi nhân viên dùng chung giờ vào / ra.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC07 đơn Chấm công bù, UC29 chấm bù): thêm danh sách nhân viên, giờ vào / ra chung và chấm hộ nhiều người một lần
+  - [ ] `Rules/NX-MTD_AI_Context.md` mục 4.8 / GBR-25 và `NX-MTD_Database_Mo_ta.md` (`Request.Content` của `ATTENDANCE_CORRECTION`: định dạng các dòng có nhãn; `TargetDate` = ngày cần chấm bù)
+  - [ ] Report-5.1 / 5.2: ca kiểm thử `AttendanceCorrectionTests`, `AttendanceServiceTests` (`CreateAdjustmentsAsync`, `GetCorrectionRequestAsync`) và API `adjustments/batch`
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-250 · Đơn cắt bù tự điền chi tiết theo công đoạn lỗi, bỏ ngày cần; đơn Sửa máy bỏ ô người xử lý
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** FE `ReplacementCuttingModal`, `RequestFormModal`, `useOrderLineComponents`; BE `GET common/lookups/order-lines/{id}/components` (thêm tham số `operationId`, `ComponentOptionDto.OfOperation`). Không đổi DB, không đổi luật kiểm của `ReplacementCuttingRequestHandler`.
+- **Tài liệu gốc ghi:** đơn cắt bù có `TargetDate` (ngày cần, không bắt buộc); tổ trưởng tự chọn từng chi tiết cắt bù.
+- **Code đang làm:**
+  1. Form đơn cắt bù **không còn ô "Ngày cần"** (đơn tạo mới có `TargetDate` = null). Đơn cũ đã có ngày vẫn giữ nguyên.
+  2. Chi tiết cắt bù được **điền sẵn** theo công đoạn của phiếu hàng hỏng: các chi tiết (PANEL) gắn với công đoạn đó qua `OperationComponent` (DEV-ALL-86), số lượng mỗi dòng = số hàng đã hủy. Tổ trưởng bỏ bớt, đổi số lượng hoặc chọn thêm chi tiết khác như cũ. Công đoạn chưa gắn chi tiết nào (hoặc phiếu QC_LOSS không có công đoạn) thì để một dòng trống như trước. Lưu ý: chi tiết có nhiều dòng định mức vải (nhiều NVL) sẽ được điền sẵn đủ các dòng đó.
+  3. Đơn **Sửa máy** không còn ô chọn "Người xử lý" (người xử lý cố định là Cơ điện); chỉ đơn Khác (DEV-ALL-91) còn cho chọn.
+- **Lý do:** người dùng yêu cầu. Ô người xử lý của đơn Sửa máy trước đó trống vì loại đơn này không có danh sách vai trò chọn được.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC56 cắt bù): bỏ "ngày cần", thêm "chi tiết tự điền theo công đoạn lỗi"
+  - [ ] Report-3 (đơn Sửa máy, DEV-ALL-169): bỏ bước chọn người xử lý
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-251 · Cảnh báo và xác nhận khi lưu dữ liệu đã sửa khác file Excel
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** chỉ phía giao diện. `excelEdits.ts` (so dòng với file), `ExcelEditsAlert`, `confirmExcelEdits.tsx`; `ExcelReviewModal` (UC09 / UC10 mã hàng, định mức, NVL, bìa, NVL của đơn), `useOperationImport` (UC25), `useMonthlyCostImport` (DEV-ALL-187), `useOrderForm` + `countImportEdits` (form đơn hàng, DEV-ALL-246). Không đổi API, DB.
+- **Tài liệu gốc ghi:** DEV-ALL-221 / 225 / 246 chỉ đánh dấu ô sửa (nền tím), dòng thêm / xóa và ô khác Excel trên form đơn; bấm lưu vẫn lưu thẳng, người dùng không bị nhắc.
+- **Code đang làm:** ở bước lưu của các luồng nhập Excel cho sửa được, so dữ liệu đang giữ với dòng gốc đọc từ file: mỗi trường khác gốc là **một ô sửa**, dòng không có trong file là **dòng thêm**, dòng của file không còn là **dòng xóa** (rỗng / null coi như nhau, lỗi đọc file không tính). Có chỗ khác thì hiện hộp xác nhận nêu "bạn đã sửa N ô, thêm M dòng, xóa K dòng… Dữ liệu sẽ lưu theo bản đã sửa, không còn khớp với file" với nút **Vẫn lưu** / **Quay lại kiểm tra**; không khác gì thì lưu như cũ.
+  - Popup kiểm tra Excel nhiều sheet: hộp hiện khi bấm **Xác nhận**, sau các kiểm tra lỗi / NVL mới. Chỉ so các bảng có trong file; dòng nạp từ hệ thống bằng nút "Nạp dữ liệu đang có" ở bảng không có trong file không tính. Mã hàng dùng popup này trong form mã hàng / form đơn chỉ được hỏi một lần, ở **Xác nhận** của popup (lúc ghi thật sau Lưu mã hàng / Lưu đơn không hỏi lại).
+  - Nhập công đoạn và nhập chi phí tháng: khung cảnh báo nằm trong hộp xác nhận nhập có sẵn (luôn hiện, thêm cảnh báo khi có chỗ khác file).
+  - Form đơn hàng: bấm **Lưu** sau khi Áp dụng file dòng hàng mà ô màu / số lượng đã khác file hoặc dòng màu của file bị xóa khỏi form thì hỏi trước khi gửi (so theo gốc của DEV-ALL-246; dòng màu thêm tay không tính vì không có gốc). Sửa trong popup nhập dòng hàng trước khi Áp dụng cũng được tính ở đây vì gốc là giá trị trong file.
+  - Không áp dụng cho các popup chỉ xem trước, không cho sửa (nhập nhân viên, bảng lương, NVL của đơn kho, chấm công Excel dự phòng).
+- **Lý do:** người dùng yêu cầu mọi chỗ nhập Excel mà dữ liệu bị sửa khác file thì phải cảnh báo và xác nhận khi lưu.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: mockup các popup nhập Excel và form đơn hàng (hộp xác nhận "Dữ liệu đã sửa khác với file Excel")
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-252 · Lọc hộp đơn Admin theo người xử lý, cột phiếu nhập NVL, trần đầu vào thanh toán / suất ăn
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** BE `RequestQuery.HandledBy`, `RequestListFilter.ExcludeHandled`, `RequestQueryService.ListInboxAsync`, `RequestRepository.ListAsync`; `MealInputLimits`, `MealDtoValidators`, `OrderPaymentDtoValidators`; FE `RequestFilters` / `RequestInboxPage`, `ReceiptFormModal` / `receiptLineOptions`, `GuestMealForm`, `MealPriceForm`. Không đổi DB.
+- **Tài liệu gốc ghi:** (1) UC08 / DEV-ALL-245: Admin thấy mọi đơn, bộ lọc chỉ có từ khóa, loại đơn, trạng thái. (2) UC37: dòng phiếu nhập là một ô chọn NVL (kèm tình trạng nhận) và một ô số đạt. (3) Số thanh toán đơn hàng chỉ kiểm khác 0; suất ăn / đơn giá chỉ kiểm ≥ 0, không nêu trần.
+- **Code đang làm:**
+  - **Lọc hộp đơn của Admin:** tham số `handledBy` của `GET /request-inbox`: `Me` = đơn Admin được xử lý (loại đơn gửi Quản đốc và đơn Khác gửi Quản đốc, như cách tính của vai trò khác), `Others` = các đơn còn lại (do Kế toán, Thủ kho, Cơ điện, tổ trưởng… xử lý), bỏ trống = tất cả; giá trị lạ trả 400. Chỉ Admin dùng tham số này, vai trò khác bị bỏ qua vì hộp của họ vốn chỉ có đơn mình xử lý. Ô lọc "Người xử lý" chỉ hiện với Admin; số đơn trên tab trạng thái tính theo cùng bộ lọc.
+  - **Phiếu nhập NVL:** mỗi dòng tách các cột NVL | Cần nhận (số còn phải nhận, chỉ đọc) | Số đạt | Đơn vị (chỉ đọc); ô chọn NVL chỉ hiện tên NVL, tình trạng nhận nằm trong danh sách thả xuống. Số đạt lớn hơn số cần nhận thì hiện cảnh báo vàng "Vượt số còn phải nhận (N)", nút Lưu **không** bị khóa. Server vẫn từ chối khi lưu / xác nhận phiếu vượt số còn phải nhận (UC37, DEV-ALL-94), không đổi.
+  - **Trần đầu vào:** số tiền một lần thanh toán đơn hàng phải trong ±`NumericLimits.MaxMoney` như ô đặt số tiền cuối (trước đây vượt cột DECIMAL(18,2) gây lỗi 500). Suất ăn: số suất tối đa 100.000 (`ConfirmTeamMealDto.MealCount`, `SetGuestMealDto.GuestCount`), đơn giá tối đa 10.000.000 đồng / suất (`SetMealPriceDto.MealPrice`); FE giữ cùng giá trị ở `features/meal/constants.ts` và báo lỗi dưới ô. Hai trần suất ăn do nhóm chọn vì tài liệu không nêu; thành tiền tối đa vẫn nằm trong DECIMAL(18,2).
+- **Lý do:** Admin cần tách việc của mình khỏi việc của người khác; Thủ kho cần thấy rõ số còn phải nhận và đơn vị từng dòng, vẫn tự quyết định khi nhập vượt; chặn lỗi 500 do số quá lớn.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: màn Đơn cần xử lý của Admin (ô lọc "Người xử lý"), form Phiếu nhập NVL (các cột), form Suất khách / Đơn giá suất ăn (trần), SRS UC30 / UC37 và API `GET /request-inbox?handledBy=`
 - **Trạng thái:** Mở
