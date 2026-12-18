@@ -1,0 +1,7 @@
+mã bậc b-1 phải báo 'Chỉ gồm chữ và số, tối đa 5 ký tự.' [Locator expected to be visible]
+mã bậc b-1 phải báo 'Chỉ gồm chữ và số, tối đa 5 ký tự.' [Locator expected to be visible]
+tạo bậc mã 5 ký tự và chữ thường rồi xóa [Timeout 15000ms exceeded while waiting for event "Response"]
+mã bậc b-1 phải báo 'Chỉ gồm chữ và số, tối đa 5 ký tự.' [Locator expected to be visible]
+tạo bậc mã 5 ký tự và chữ thường rồi xóa [Timeout 15000ms exceeded.]
+mã bậc b-1 phải báo 'Chỉ gồm chữ và số, tối đa 5 ký tự.' [Locator expected to be visible]
+tạo bậc mã 5 ký tự và chữ thường rồi xóa [Timeout 15000ms exceeded.]

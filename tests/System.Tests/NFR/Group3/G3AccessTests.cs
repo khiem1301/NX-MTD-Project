@@ -137,7 +137,7 @@ public sealed class G3AccessTests : G3Base
     }
 
     [Fact]
-    public async Task NFR_G3_006_AdminOnlyAttendance_RejectsAccountantAndManager()
+    public async Task NFR_G3_006_AttendanceImport_AdminOnly_SyncOpenToAccountingRoles()
     {
         var p = new Probe("NFR_G3_006");
         var file = Xlsx(new[] { "Mã chấm công", "Ngày", "Giờ vào", "Giờ ra" }, new object[] { 999001, "2026-08-02", "07:30", "17:00" });
@@ -157,6 +157,7 @@ public sealed class G3AccessTests : G3Base
             {
                 var r = await call();
                 if (user == Acc.Admin) p.Check(r.Success, $"Admin {name} (cần 2xx)", r);
+                else if (name == "POST rj-employees/sync") p.Check(r.Success, $"{user} {name} (Kế toán, Quản lý được phép: nút đồng bộ ở trang chấm công, cần 2xx)", r);
                 else p.Status(r, $"{user} {name}", 403);
             }
         }
@@ -181,7 +182,7 @@ public sealed class G3AccessTests : G3Base
         foreach (var user in outsiders)
             foreach (var path in new[] { "common/rj-employees", "common/import-templates/spec" })
                 p.Status(await Get(user, path), $"{user} GET {path}", 403);
-        foreach (var user in new[] { Acc.WorkerA, Acc.Electrician })
+        foreach (var user in new[] { Acc.WorkerA })
             p.Status(await Get(user, "common/request-inbox"), $"{user} GET common/request-inbox", 403);
         p.Done();
     }

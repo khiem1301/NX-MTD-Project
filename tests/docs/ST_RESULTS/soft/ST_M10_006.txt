@@ -1,1 +1,2 @@
-km âm: thiếu 'Nhập km lúc đi (từ 0 trở lên).'
+km âm: thiếu 'Nhập km lúc đi (từ 0 trở lên).' [Locator expected to be visible]
+km 10.000.000 (MAX_ODOMETER+1) không bị chặn [Locator expected to be visible]

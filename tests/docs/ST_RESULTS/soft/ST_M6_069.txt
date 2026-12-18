@@ -1,2 +1,2 @@
-thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.'
-51 > số cấp 50,5 không bị chặn
+thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.' [Timeout 15000ms exceeded.]
+51 > số cấp 50,5 không bị chặn [Expected string not to be "51".]

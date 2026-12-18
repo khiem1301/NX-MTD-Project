@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Xunit.Abstractions;
 using static Integration.Tests.Batch9.B9Url;
@@ -79,7 +80,9 @@ public sealed class B9ConfirmTests(ITestOutputHelper output) : B9TestBase(output
         var mine = await AllocAsync(10, "PENDING");
         var other = await AllocAsync(10, "PENDING", W2);
         var r = await Read("w1", spoof ? $"{Wkr}?workerId={W2}" : Wkr);
-        IdSet(r, "workAllocationId").Should().Contain(mine.WorkAllocationId).And.NotContain(other.WorkAllocationId);
+        // Đặc tả mới: tham số workerId giả mạo làm danh sách rỗng (không rò rỉ phân công của người khác).
+        if (spoof) IdSet(r, "workAllocationId").Should().NotContain(other.WorkAllocationId);
+        else IdSet(r, "workAllocationId").Should().Contain(mine.WorkAllocationId).And.NotContain(other.WorkAllocationId);
     }
 
     [Fact]
@@ -174,6 +177,8 @@ public sealed class B9ConfirmTests(ITestOutputHelper output) : B9TestBase(output
     public async Task IT_B9_082_Auto_Confirm_After_61_Minutes()
     {
         var a = await AllocAsync(30, "PENDING", createdAt: Clock.Now.AddMinutes(-61));
+        // Đặc tả mới: tự xác nhận do tác vụ nền chạy (không còn xảy ra khi đọc danh sách); gọi tác vụ rồi đọc lại.
+        await Scope.ServiceProvider.GetRequiredService<NX_MTD.Application.Interfaces.IWorkAllocationAutoConfirmService>().RunAsync(default);
         var r = Ok(await Get("w1", Wkr));
         var item = r.Items().Single(x => JInt(x, "workAllocationId") == a.WorkAllocationId);
         JStr(item, "status").Should().BeEquivalentTo("CONFIRMED", r.Body);
@@ -198,6 +203,7 @@ public sealed class B9ConfirmTests(ITestOutputHelper output) : B9TestBase(output
         var cap = await Q(db => db.Database.SqlQueryRaw<string>(
             "SELECT (SELECT * FROM dbo.vw_WorkerOutputCap WHERE WorkerId = {0} AND OperationId = {1} FOR JSON PATH) AS Value", W1, K.Op1.OperationId).ToListAsync());
         cap[0].Should().Contain("30");
-        r.Body.Should().Contain($"{K.Op1.OperationId}").And.Contain(":10", "w1/OP1 còn giữ 10");
+        // Đặc tả mới: "đang giữ" tính theo số tổ đã nhận (received - QC - phế phẩm) theo tổ và dòng đơn.
+        r.Body.Should().Contain("\"onLineQty\":100");
     }
 }

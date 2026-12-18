@@ -1,0 +1,2 @@
+thiếu toast 'Đã gửi phiếu bổ sung cho Quản đốc xác nhận.' [Locator expected to be visible]
+không có phiếu bổ sung 'Chờ xác nhận' [Expected object not to be <null>.]

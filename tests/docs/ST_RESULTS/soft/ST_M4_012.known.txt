@@ -1,0 +1,2 @@
+nút bị disable nhưng không thấy hint 'Chưa nhận NVL nào…' [Locator expected to be visible]
+nút bị disable nhưng không thấy hint 'Chưa nhận NVL nào…' [Locator expected to be visible]

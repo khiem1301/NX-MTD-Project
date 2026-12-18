@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M8_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_003",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M8_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_021",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Không dựng được công nhân chưa có phiếu (công nhân chỉ tạo qua RJ, phiếu không xóa được): bỏ qua."
+  },
+  {
+    "Id": "ST_M8_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_023",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M8_024",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M8_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_027",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M8_028",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

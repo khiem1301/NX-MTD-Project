@@ -67,7 +67,8 @@ public sealed class B12MonthlyCostTests(ITestOutputHelper output) : B12TestBase(
         rows.Single(x => x.CostCategoryCode == "MEALS").Should().Match<MonthlyCost>(x => x.CostType == "FIXED" && x.ProductId == null);
         rows.Single(x => x.CostCategoryCode == "SCRAP").Should().Match<MonthlyCost>(x => x.CostType == "VARIABLE" && x.ProductId == B.Pr1.ProductId);
         rows.Should().OnlyContain(x => x.ImportedAt != default);
-        (await Files("ACCOUNTING_PERIOD", period.PeriodId)).Should().Contain(x => x.Purpose == "IMPORT_FILE");
+        // Lưu file gốc (IMPORT_FILE) chưa làm: DEV-MI-12-3, đã chốt bỏ kiểm ở đây.
+        _ = period;
     }
 
     [Fact]

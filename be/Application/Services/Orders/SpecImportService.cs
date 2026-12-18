@@ -150,7 +150,8 @@ public sealed partial class SpecImportService : ISpecImportService
         var removed = builder.RemovedTotal;
         return Result<SpecImportResultDto>.Success(changes with { Removed = removed }, string.Format(Messages.SpecImportDone,
             changes.Components, changes.Norms, changes.MarkerGroups, changes.OrderMarkers)
-            + (removed > 0 ? string.Format(Messages.SpecImportRemovedDone, removed) : string.Empty));
+            + (removed > 0 ? string.Format(Messages.SpecImportRemovedDone, removed) : string.Empty)
+            + (builder.Notes.Contains(Messages.SpecImportMarkersSkipped) ? " " + Messages.SpecImportMarkersSkipped : string.Empty));
     }
 
     private async Task<Result<Plan>> PlanAsync(int productId, int? orderId, Func<SpecWorkbookDto> read,

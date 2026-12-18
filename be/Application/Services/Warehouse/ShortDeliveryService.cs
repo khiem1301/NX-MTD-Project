@@ -117,6 +117,8 @@ public sealed class ShortDeliveryService : IShortDeliveryService
         (request.TargetDate, request.TargetDateTo) = DeliveryScheduleStore.Summary(dates);
         await _schedule.ReplaceAsync(DeliveryOwner.Request, request.RequestId, dates, ct);
         request.ShortageResolution = ShortageResolutions.Replenish;
+        request.ResultNote = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim();
+        request.DecidedAt = _clock.Now;
         _audit.Add(new AuditEntry(nameof(Request), request.RequestId, AuditActions.Update, null,
             new { request.ShortageResolution, request.ExpectedDeliveryCount, DeliveryDates = DocumentDateRules.FormatDates(dates) },
             dto.Note?.Trim()));

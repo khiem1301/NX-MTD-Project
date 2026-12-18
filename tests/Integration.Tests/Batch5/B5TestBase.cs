@@ -264,6 +264,7 @@ public abstract class B5TestBase : B4TestBase
     /// <summary>Đổi Note của PO trực tiếp bằng DB để RowVer client đang giữ trở nên cũ.</summary>
     protected async Task BumpAsync(int poId)
     {
+        Db.ChangeTracker.Clear();   // thực thể đang theo dõi có RowVer cũ sau khi API đã sửa PO
         var p = await Db.PurchaseOrders.SingleAsync(x => x.PurchaseOrderId == poId);
         p.Note = "bump " + Guid.NewGuid().ToString("N")[..6];
         await Db.SaveChangesAsync();

@@ -75,7 +75,7 @@ public sealed class B9ConcurrencyTests(ITestOutputHelper output) : ItConcurrentT
             await AllocAsync(40);
             var res = await Race(("tl_s", P, Wa, body), ("tl_s", P, Wa, body));
             AssertRaceNoServerError(res);
-            res.Where(r => !IsSuccess(r)).Should().OnlyContain(r => r.Code == 409 && r.ErrorCode == "COMMON_DB_RULE", Summary(res));
+            res.Where(r => !IsSuccess(r)).Should().OnlyContain(r => r.Code == 409 && (r.ErrorCode == "COMMON_DB_RULE" || r.ErrorCode == "ALLOCATION_EXCEEDS_REQUIRED"), Summary(res));
             var total = await Q(db => db.WorkAllocations.Where(x => x.OrderLineId == _k.Ol1.OrderLineId && x.MovementType == "HANDOVER").SumAsync(x => x.Quantity));
             total.Should().BeLessThanOrEqualTo(100, $"vòng {round}: {Summary(res)}");
         }

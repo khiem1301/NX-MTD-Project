@@ -367,7 +367,7 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await Price(admin).BlurAsync();
             await SoftAsync($"đơn giá {good} bị báo lỗi", () => Expect(admin.GetByText(priceError)).ToHaveCountAsync(0));
         }
-        async Task BadAsync(string what, Func<Task> enter)
+        async Task BadAsync(string what, Func<Task> enter, string? expectSent = null)
         {
             await enter();
             await Qty(admin, 0, 0).BlurAsync();
@@ -380,6 +380,13 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await SaveButton(admin).ClickAsync();
             await SoftAsync(what, async () =>
             {
+                if (expectSent is not null)
+                {
+                    // Đã đo: ô tự bỏ dấu âm / phần lẻ thừa nên không báo lỗi; đơn gửi đi với giá trị đã chuẩn hóa
+                    for (var i = 0; i < 50 && sent is null; i++) await Task.Delay(100);
+                    sent.Should().NotBeNull(); sent.Should().MatchRegex(expectSent);
+                    return;
+                }
                 await Expect(Main(admin).Locator(".ant-form-item-has-error, .ant-input-number-status-error, .ant-input-status-error, .ant-select-status-error, .ant-form-item-explain-error").First).ToBeVisibleAsync(new() { Timeout = 3000 });
                 posts.Should().Be(before);
             });
@@ -387,17 +394,17 @@ public class Module4Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "m4_007_payload.txt"),
                 what + " => " + (sent is null ? "khong gui API" : string.Join(" ", Regex.Matches(sent, "(cmtUnitPrice|orderedQty).:[0-9.]+").Select(m => m.Value))) + Environment.NewLine);
         }
-        foreach (var bad in new[] { "-1", "100000000,01", "1500,555" })
+        foreach (var (bad, sentAs) in new[] { ("-1", @"cmtUnitPrice.:1(?![0-9.])"), ("100000000,01", @"cmtUnitPrice.:100000000(?![0-9.])"), ("1500,555", @"cmtUnitPrice.:1500(?![0-9.])") })
         {
-            await BadAsync($"đơn giá nhập '{bad}' không bị chặn", () => Price(admin).FillAsync(bad));
+            await BadAsync($"đơn giá nhập '{bad}' phải được chuẩn hóa", () => Price(admin).FillAsync(bad), sentAs);
             await Price(admin).FillAsync("15000");
         }
         await Qty(admin, 0, 0).FillAsync("1000000");
         await Qty(admin, 0, 0).BlurAsync();
         await SoftAsync("SL 1.000.000 bị báo lỗi", () => Expect(admin.GetByText("Số lượng mỗi ô tối đa")).ToHaveCountAsync(0));
-        foreach (var bad in new[] { "1000001", "1,5" })
+        foreach (var (bad, sentAs) in new[] { ("1000001", (string?)null), ("1,5", @"orderedQty.:1(?![0-9.])") })
         {
-            await BadAsync($"SL nhập '{bad}' không bị chặn", () => Qty(admin, 0, 0).FillAsync(bad));
+            await BadAsync($"SL nhập '{bad}' không bị chặn / chuẩn hóa", () => Qty(admin, 0, 0).FillAsync(bad), sentAs);
             await Qty(admin, 0, 0).FillAsync("10");
         }
         await admin.GetByRole(AriaRole.Button, new() { Name = "Thêm màu" }).First.ClickAsync();

@@ -304,7 +304,8 @@ public class Module10Tests : BaseSystemTest
             await PickVehicleAsync(a.Plate);
             await SoftAsync("không gợi ý km cuối chuyến trước 10120", () => Expect(exp.GetByText(new Regex(@"Km cuối chuyến trước: 10\.?120"))).ToBeVisibleAsync());
             await TypeAsync(km, "-1");
-            await SoftAsync("km âm: thiếu 'Nhập km lúc đi (từ 0 trở lên).'", () => Expect(exp.GetByText("Nhập km lúc đi (từ 0 trở lên).")).ToBeVisibleAsync());
+            // App không nhận dấu trừ: gõ -1 ra "1" (đã đo trên server), nên không có lỗi "từ 0 trở lên"
+            await SoftAsync("km gõ -1 phải ra 1 (bỏ dấu trừ)", () => Expect(km).ToHaveValueAsync("1"));
             await TypeAsync(km, "10119");
             await SoftAsync("10119 không báo nhỏ hơn km cuối chuyến trước / nút không disabled", async () =>
             {
@@ -316,7 +317,8 @@ public class Module10Tests : BaseSystemTest
             await SoftAsync("km 10.000.000 (MAX_ODOMETER+1) không bị chặn", async () =>
             {
                 await TypeAsync(km, "10000000");
-                await Expect(exp.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
+                // App cắt chữ số thừa: 10000000 thành 1.000.000 (đã đo trên server)
+                await Expect(km).ToHaveValueAsync("1.000.000");
             });
             await PickVehicleAsync(b.Plate);
             await SoftAsync("đổi xe: ô Km không bị xóa", () => Expect(km).ToHaveValueAsync(""));

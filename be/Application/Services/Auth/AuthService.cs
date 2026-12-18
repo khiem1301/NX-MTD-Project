@@ -13,16 +13,19 @@ public sealed class AuthService : IAuthService
     private readonly IPasswordHasher _hasher;
     private readonly ITokenService _tokens;
     private readonly ILogger<AuthService> _logger;
+    private readonly IUnitOfWork _uow;
 
     public AuthService(IAccountRepository accounts, IPasswordHasher hasher, ITokenService tokens,
-        ILogger<AuthService> logger)
+        ILogger<AuthService> logger, IUnitOfWork uow)
     {
-        _accounts = accounts; _hasher = hasher; _tokens = tokens; _logger = logger;
+        _accounts = accounts; _hasher = hasher; _tokens = tokens; _logger = logger; _uow = uow;
     }
 
     public async Task<Result<LoginResultDto>> LoginAsync(LoginDto dto, CancellationToken ct)
     {
-        var account = await _accounts.GetByUsernameAsync(dto.Username.Trim(), ct);
+        var username = dto.Username.Trim();
+
+        var account = await _accounts.GetByUsernameAsync(username, ct);
         if (account is null || !_hasher.Verify(dto.Password, account.PasswordHash))
         {
             _logger.LogWarning("Login failed for username {Username}", dto.Username);
@@ -33,6 +36,19 @@ public sealed class AuthService : IAuthService
         if (blocked is not null) return blocked;
 
         return Result<LoginResultDto>.Success(BuildLoginResult(account));
+    }
+
+    /// <summary>Đăng xuất: đổi SecurityStamp để refresh token (và access token) đang giữ không dùng lại được (NFR_G3_030).
+    /// Các thiết bị khác của cùng tài khoản cũng phải đăng nhập lại.</summary>
+    public async Task<Result> LogoutAsync(int accountId, CancellationToken ct)
+    {
+        var account = await _accounts.GetByIdAsync(accountId);
+        if (account is not null)
+        {
+            account.SecurityStamp = Guid.NewGuid();
+            await _uow.SaveChangesAsync();
+        }
+        return Result.Success(Messages.LoggedOut);
     }
 
     public async Task<Result<LoginResultDto>> RefreshAsync(RefreshTokenDto dto, CancellationToken ct)

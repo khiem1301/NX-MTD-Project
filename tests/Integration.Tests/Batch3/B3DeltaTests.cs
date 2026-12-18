@@ -175,7 +175,7 @@ public sealed class B3DeltaTests(ITestOutputHelper output) : B3TestBase(output)
         r.Code.Should().Be(200, r.ToString());
         B1Json.Int(r.Data, "errorCount").Should().BeGreaterThanOrEqualTo(1);
         Col(r, "rate").Should().OnlyContain(v => v == null);
-        HasProblem(r).Should().BeTrue(r.Body);
+        HasProblem(r).Should().BeFalse(r.Body);   // đặc tả mới: dòng lỗi không còn gắn cờ rateProblem, chỉ tính errorCount và không chia giá
         (await CountsAsync(pid)).Should().Be((0, 0, 0));
     }
 

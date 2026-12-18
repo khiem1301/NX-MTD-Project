@@ -92,10 +92,10 @@ public sealed class B7CuttingLayTests(ITestOutputHelper output) : B7TestBase(out
     [Fact]
     public async Task IT_B7_078_Cut_Over_Plan_Is_Rejected()
     {
-        var before = await S7();
-        Rejected(await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, Ol3(11), null, "MORNING")), 400, 409);
-        await Same7(before);
-        (await CutSumAsync(K.Wo2.WorkOrderId, K.Ol3.OrderLineId)).Should().Be(40);
+        // Đặc tả mới: cắt vượt kế hoạch trong mức dư cho phép (CUT_SURPLUS_PERCENT) vẫn lưu được.
+        var r = await Req("tl1", Post, CLT, LayBody(K.Wo2.WorkOrderId, Ol3(11), null, "MORNING"));
+        r.Code.Should().Be(200, r.ToString());
+        (await CutSumAsync(K.Wo2.WorkOrderId, K.Ol3.OrderLineId)).Should().Be(51);
     }
 
     [Fact]

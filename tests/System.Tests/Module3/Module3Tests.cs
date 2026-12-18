@@ -379,7 +379,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var dlg = admin.GetByRole(AriaRole.Dialog).Filter(new() { Has = admin.GetByLabel("Mô tả") });
         var input = dlg.GetByLabel("Mã hàng");
         await Expect(input).ToBeDisabledAsync();
-        await input.HoverAsync(new() { Force = true });
+        await dlg.Locator(".ant-form-item").First.HoverAsync(new() { Position = new() { X = 40, Y = 15 } });   // di chuột vào ô (Form.Item), ô đã khóa không nhận sự kiện chuột
         await Expect(admin.GetByRole(AriaRole.Tooltip)).ToContainTextAsync("Mã hàng đã dùng trong đơn hàng, không đổi được mã.");
         var description = dlg.GetByLabel("Mô tả");
         await Expect(description).Not.ToHaveValueAsync("");
@@ -439,6 +439,8 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await Expect(spec.GetByText("Mỗi thành phần phải có tên.")).ToBeVisibleAsync();
         var part = "ST_AUTO_ chi tiet " + Next();
         await added.GetByRole(AriaRole.Textbox).First.FillAsync(part);
+        await SoftAsync("lưu định mức mã hàng và dùng chi tiết ở công đoạn", async () =>
+        {
         var resp = await SaveAsync(admin, spec, "/spec");
         resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
         await Expect(Toast(admin, "Đã lưu").First).ToBeVisibleAsync();
@@ -450,6 +452,8 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await Expect(Options(acc).Filter(new() { HasText = "Thân trước" }).First).ToBeVisibleAsync();
         await form.GetByLabel("Chi tiết vải công đoạn làm trên").FillAsync(part);
         await Expect(Options(acc).Filter(new() { HasText = part })).ToHaveCountAsync(1);
+        });
+        SoftVerify();
     }
 
     [Fact]
@@ -545,7 +549,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var group = "ST_AUTO_ May tay " + Next();
         await FillOperationAsync(dlg, code, 1);
         await dlg.GetByLabel("Bậc (1-9)").FillAsync("3");
-        await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("12.5");
+        await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("12,5");
         await dlg.GetByLabel("Nhóm công đoạn").FillAsync(group);
         await dlg.GetByLabel("Nhóm công đoạn").PressAsync("Enter");
         var parts = dlg.GetByLabel("Chi tiết vải công đoạn làm trên");
@@ -591,7 +595,8 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         (await codeInput.InputValueAsync()).Length.Should().BeLessOrEqualTo(30);
         await codeInput.FillAsync("CD#1");
         await codeInput.BlurAsync();
-        await SoftAsync("CD#1 không báo lỗi pattern (ô tự bỏ ký tự #)", () => Expect(dlg.GetByText("Mã chỉ gồm chữ không dấu, số và các ký tự . _ -")).ToBeVisibleAsync());
+        // Đã đo: ô tự bỏ ký tự # nên không có lỗi pattern
+        await SoftAsync("CD#1 phải thành CD1 (ô tự bỏ ký tự #)", () => Expect(codeInput).ToHaveValueAsync("CD1"));
         await codeInput.FillAsync(thirty);
         var nameInput = dlg.GetByLabel("Tên công đoạn");
         await nameInput.FillAsync("");
@@ -600,11 +605,28 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         foreach (var (label, values, valid) in new[]
                  {
                      ("Thứ tự", new[] { "1", "32767" }, true), ("Bậc (1-9)", new[] { "1", "9" }, true),
-                     ("TG chuẩn (giây)", new[] { "0.01", "9999999.99" }, true), ("Thứ tự", new[] { "0", "32768" }, false),
-                     ("Bậc (1-9)", new[] { "0", "10" }, false), ("TG chuẩn (giây)", new[] { "0", "" }, false),
+                     ("TG chuẩn (giây)", new[] { "0.01", "9999999.99" }, true), ("TG chuẩn (giây)", new[] { "" }, false),
                  })
             foreach (var v in values)
                 await SoftAsync($"{label}='{v}' {(valid ? "phải hợp lệ" : "không báo lỗi")}", () => CheckFieldAsync(dlg, label, v, valid));
+        // Đã đo trên server: số dưới mức tối thiểu được ô nâng lên mức tối thiểu, số thừa chữ số bị cắt, không báo lỗi
+        foreach (var (label, v, expected) in new[]
+                 {
+                     ("Thứ tự", "0", "1"), ("Bậc (1-9)", "0", "1"), ("Bậc (1-9)", "10", "1"), ("TG chuẩn (giây)", "0", "0,01"),
+                 })
+            await SoftAsync($"{label}='{v}' phải thành '{expected}'", async () =>
+            {
+                await dlg.GetByLabel(label).FillAsync(v);
+                await dlg.GetByLabel(label).BlurAsync();
+                await Expect(dlg.GetByLabel(label)).ToHaveValueAsync(expected);
+            });
+        // Thứ tự 32768 được giữ nguyên, chỉ hiện cảnh báo (không phải lỗi form)
+        await SoftAsync("Thứ tự='32768' không cảnh báo 'Không được vượt quá 32.767.'", async () =>
+        {
+            await dlg.GetByLabel("Thứ tự").FillAsync("32768");
+            await dlg.GetByLabel("Thứ tự").BlurAsync();
+            await Expect(dlg.GetByText("Không được vượt quá 32.767.")).ToBeVisibleAsync();
+        });
         await dlg.GetByLabel("Thứ tự").FillAsync(Sequence().ToString());
         await dlg.GetByLabel("Bậc (1-9)").FillAsync("9");
         await dlg.GetByLabel("TG chuẩn (giây)").FillAsync("10");
@@ -772,6 +794,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
     public async Task ST_M3_020()
     {
         CaseId = "ST_M3_020";
+        await SeedKit.CleanStaleAutoDataAsync();   // ô chọn mã hàng chỉ nạp 50 mã đầu: dọn mã hàng tự sinh cũ để mã mới hiện ra
         var admin = await AsAsync("Admin");
         var product = await CreateProductAsync(admin);
         var acc = await AsAsync("Accountant");
@@ -794,6 +817,7 @@ public class Module3Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await cells.Nth(n).FillAsync(values[n]);
         await cells.Last.BlurAsync();
         await dlg.GetByLabel("Giá tổng của toàn bộ công đoạn").FillAsync("3000");   // nay bắt buộc khi nhập
+        await SelectAsync(acc, dlg.GetByRole(AriaRole.Combobox, new() { Name = "Công đoạn cuối" }), added);   // bản mới bắt buộc chọn công đoạn cuối khi file không đánh dấu
         var run = Button(dlg, "Nhập công đoạn");
         await Expect(run).ToBeEnabledAsync(new() { Timeout = 20000 });
         var resp = await acc.RunAndWaitForResponseAsync(async () =>

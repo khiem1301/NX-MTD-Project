@@ -1,1 +1,1 @@
-thiếu toast 'Đã ghi nhận lần thanh toán.'
+thiếu toast 'Đã ghi nhận lần thanh toán.' [Locator expected to be visible]

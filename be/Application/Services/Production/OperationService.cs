@@ -191,6 +191,18 @@ public sealed class OperationService : IOperationService
     private async Task RemoveUnusedOperationsAsync(IReadOnlyList<Operation> removals, CancellationToken ct)
     {
         if (removals.Count == 0) return;
+        // Đơn giá đã duyệt là đơn giá khóa của sản lượng (trigger không cho xóa), đơn giá bị từ chối là lịch sử quyết định: công đoạn có đơn giá đã quyết định thì ngừng dùng, giữ nguyên đơn giá.
+        var allIds = removals.Select(o => o.OperationId).ToList();
+        var withApproved = (await _uow.Repository<PieceRate>().Query()
+            .Where(r => allIds.Contains(r.OperationId) && (r.Status == PieceRateStatuses.Approved || r.Status == PieceRateStatuses.Rejected))
+            .Select(r => r.OperationId).Distinct().ToListAsync(ct)).ToHashSet();
+        foreach (var operation in removals.Where(o => withApproved.Contains(o.OperationId)))
+        {
+            operation.Status = OperationStatuses.Discontinued;
+            _audit.Add(new AuditEntry(nameof(Operation), operation.OperationId, AuditActions.Update,
+                new { Status = OperationStatuses.Active }, new { Status = OperationStatuses.Discontinued }, Messages.OperationImportRemoveReason));
+        }
+        removals = removals.Where(o => !withApproved.Contains(o.OperationId)).ToList();
         var ids = removals.Select(o => o.OperationId).ToList();
         _uow.Repository<PieceRate>().RemoveRange(await _uow.Repository<PieceRate>().Query().Where(r => ids.Contains(r.OperationId)).ToListAsync(ct));
         _uow.Repository<OperationComponent>().RemoveRange(

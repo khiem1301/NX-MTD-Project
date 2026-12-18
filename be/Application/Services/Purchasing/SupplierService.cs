@@ -58,7 +58,7 @@ public sealed class SupplierService : ISupplierService
             return Fail.NotFound<PagedResult<SupplierPurchaseOrderDto>>();
 
         var page = await _uow.Repository<PurchaseOrder>().Query().AsNoTracking()
-            .Where(p => p.SupplierId == supplierId)
+            .Where(p => p.SupplierId == supplierId && p.GoodsStatus != PurchaseOrderStatuses.PendingFinalisation)
             .OrderByDescending(p => p.PurchaseOrderId)
             .ToPagedAsync(p => new SupplierPurchaseOrderDto(p.PurchaseOrderId, p.PoCode, p.OrderId,
                 p.Order == null ? null : p.Order.OrderCode, p.OrderDate, p.GoodsStatus, p.PaymentStatus,

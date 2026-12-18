@@ -1,3 +1,3 @@
-Accountant: không thấy đơn đã giao trong bảng doanh thu
-Admin: không thấy đơn đã giao trong bảng doanh thu
-số liệu Accountant và Admin không khớp
+Accountant: không thấy đơn đã giao trong bảng doanh thu [Timeout 15000ms exceeded.]
+Admin: không thấy đơn đã giao trong bảng doanh thu [Timeout 15000ms exceeded.]
+số liệu Accountant và Admin không khớp [Expected boolean to be True, but found False.]

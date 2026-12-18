@@ -83,7 +83,9 @@ public sealed class B9QcTests(ITestOutputHelper output) : B9TestBase(output)
     public async Task IT_B9_151_Above_Sewn()
     {
         await SewnAsync();
-        await Deny("qa", P, Qc, Body(16), 400, 409);
+        // Đặc tả mới: số đạt chỉ bị chặn khi vượt số tổ đã nhận (on-line), không chặn theo số đã may.
+        var r = await Post("qa", Qc, Body(16));
+        r.Code.Should().Be(200, r.ToString());
     }
 
     [Fact]
@@ -204,7 +206,8 @@ public sealed class B9QcTests(ITestOutputHelper output) : B9TestBase(output)
     {
         await SewnAsync(17);
         var r = await Read("qa", $"{Qc}/on-line?orderLineId={K.Ol1.OrderLineId}");
-        r.Body.Should().Contain(":17");
+        // Đặc tả mới: on-line tính từ số tổ đã nhận (100), không phải số đã may.
+        r.Body.Should().Contain("\"onLine\":100");
     }
 
     [Fact]

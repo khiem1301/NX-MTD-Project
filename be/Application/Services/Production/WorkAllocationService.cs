@@ -146,6 +146,7 @@ public sealed partial class WorkAllocationService : IWorkAllocationService
             OperationId = dto.OperationId,
             Quantity = dto.Quantity,
             RetrievalReason = dto.MovementType == PieceMovementTypes.Retrieval ? dto.RetrievalReason : null,
+            WorkDate = _clock.Today,   // ngày làm việc theo đồng hồ hệ thống, không dựa vào mặc định của DB
             ConfirmMode = ConfirmModes.Worker,
             Status = HandoverStatuses.Pending,
             CreatedAt = _clock.Now,

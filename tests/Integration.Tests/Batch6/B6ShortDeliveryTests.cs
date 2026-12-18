@@ -276,6 +276,7 @@ public sealed class B6ShortDeliveryTests(ITestOutputHelper output) : B6TestBase(
     [Fact]
     public async Task IT_B6_087_Db_Rejects_Second_ShortDelivery_For_Same_Receipt()
     {
+        Db.ChangeTracker.Clear();   // seed còn được theo dõi: thêm yêu cầu thứ hai sẽ làm EF gỡ liên kết của yêu cầu cũ thay vì để DB báo trùng
         Db.Requests.Add(new Request
         {
             RequestCode = "YC-B6-DUP", RequestTypeCode = RequestTypes.ShortDelivery, Status = RequestStatuses.PendingProcessing,

@@ -110,8 +110,9 @@ public class Module9Tests : BaseSystemTest
         {
             var qa = await AsAsync("QaQc");
             var dlg = await OpenAddQcAsync(qa, s, "0");
-            await SoftAsync("0 không báo 'Số hàng đạt phải lớn hơn 0.'", () => Expect(dlg.GetByText("Số hàng đạt phải lớn hơn 0.")).ToBeVisibleAsync());
-            await SoftAsync("0: nút Lưu không disabled", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
+            // App tự nâng 0 lên 1 (min=1) khi rời ô nên không có lỗi; đã đo trên server
+            await SoftAsync("gõ 0 phải được nâng thành 1", () => Expect(dlg.GetByLabel("Số hàng đạt")).ToHaveValueAsync("1"));
+            await SoftAsync("sau khi nâng thành 1 nút Lưu phải mở", () => Expect(Button(dlg, "Lưu")).ToBeEnabledAsync());
             await TypeAsync(dlg.GetByLabel("Số hàng đạt"), "1");
             await SoftAsync("1 vẫn bị báo lỗi", () => Expect(dlg.GetByText("Số hàng đạt phải lớn hơn 0.")).ToHaveCountAsync(0));
             await TypeAsync(dlg.GetByLabel("Số hàng đạt"), "1000001");

@@ -1,0 +1,2 @@
+ảnh thứ 6 không bị chặn [Locator expected to have count '5']
+ảnh thứ 6 không bị chặn [Locator expected to have count '5']

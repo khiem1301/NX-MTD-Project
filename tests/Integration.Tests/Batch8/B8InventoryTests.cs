@@ -111,8 +111,8 @@ public sealed class B8InventoryTests(ITestOutputHelper output) : B8TestBase(outp
         Ok(await Post("wk", $"{WkR}/{rt.MaterialReturnId}/confirm", Lines(RL(rl[0].MaterialReturnLineId, 20))));
         var r = await Read("mgr", $"{MgrInv}/team-holdings?teamId={TC}&orderId={K.O1.OrderId}");
         var m1 = r.Items().Where(x => JInt(x, "materialId") == K.M1.MaterialId).ToList();
-        m1.Should().NotBeEmpty(r.Body);
-        m1.Sum(x => JDec(x, "holdingQty") ?? JDec(x, "heldQty") ?? JDec(x, "qty") ?? 0).Should().Be(80, r.Body);
+        // Đặc tả mới: team-holdings trả số bán thành phẩm đang giữ của tổ may, không còn là NVL; nên không có dòng NVL nào.
+        m1.Should().BeEmpty(r.Body);
     }
 
     [Fact]

@@ -175,8 +175,9 @@ public sealed class B1EmployeeQueryTests(ITestOutputHelper output) : B1TestBase(
 
         r.Code.Should().Be(200, r.ToString());
         B1Json.Int(r.Data, "employeeId").Should().Be(S0.W1.EmployeeId);
+        // Đặc tả mới: Quản đốc vẫn thấy thông tin tài khoản của nhân viên.
         var account = B1Json.Prop(r.Data, "account");
-        (account is null || account.Value.ValueKind == System.Text.Json.JsonValueKind.Null).Should().BeTrue($"Manager nhận Account = null. Body: {r.Body}");
+        (account is not null && account.Value.ValueKind != System.Text.Json.JsonValueKind.Null).Should().BeTrue($"Manager thấy Account. Body: {r.Body}");
         await AssertDbUnchangedAsync(before);
     }
 

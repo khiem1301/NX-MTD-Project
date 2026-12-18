@@ -2537,10 +2537,13 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRAN;
+        -- Nhân viên vừa tạo (chưa từng sửa): dòng INSERT của AuditLog đã ghi nhận, không ghi thêm dòng UPDATE.
+        DECLARE @fresh BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.Employee WHERE EmployeeId = @EmployeeId AND UpdatedAt IS NULL) THEN 1 ELSE 0 END;
         UPDATE dbo.Employee SET AttendanceCode = @AttendanceCode, UpdatedAt = dbo.fn_VnNow() WHERE EmployeeId = @EmployeeId;
         UPDATE dbo.AttendanceLog SET EmployeeId = @EmployeeId WHERE AttendanceCode = @AttendanceCode AND EmployeeId IS NULL;
-        INSERT dbo.AuditLog (TableName, RecordId, Action, NewValues, ChangedBy)
-        VALUES ('Employee', @EmployeeId, 'UPDATE', CONCAT('{"AttendanceCode":', @AttendanceCode, '}'), @ChangedBy);
+        IF @fresh = 0
+            INSERT dbo.AuditLog (TableName, RecordId, Action, NewValues, ChangedBy)
+            VALUES ('Employee', @EmployeeId, 'UPDATE', CONCAT('{"AttendanceCode":', @AttendanceCode, '}'), @ChangedBy);
         DECLARE @from DATE = (SELECT MIN(WorkDate) FROM dbo.AttendanceLog WHERE EmployeeId = @EmployeeId),
                 @to   DATE = (SELECT MAX(WorkDate) FROM dbo.AttendanceLog WHERE EmployeeId = @EmployeeId);
         IF @from IS NOT NULL EXEC dbo.usp_Attendance_RebuildTimesheet @from, @to, @EmployeeId;

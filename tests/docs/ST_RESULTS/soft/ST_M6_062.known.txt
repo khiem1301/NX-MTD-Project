@@ -1,0 +1,8 @@
+Tổ nhận / Đơn hàng không tự điền và khóa [Locator expected to be visible]
+'Đề xuất số cấp' không thêm dòng vải [Timeout 15000ms exceeded.]
+không có toast thành công [Locator expected to be visible]
+sau F5 phiếu không gắn lệnh cắt / tổ [Locator expected to contain text 'LC-20261218-058']
+Tổ nhận / Đơn hàng không tự điền và khóa [Locator expected to be visible]
+'Đề xuất số cấp' không thêm dòng vải [Timeout 15000ms exceeded.]
+không có toast thành công [Locator expected to be visible]
+sau F5 phiếu không gắn lệnh cắt / tổ [Locator expected to contain text 'LC-20261218-122']

@@ -352,7 +352,8 @@ public sealed class B6ConcurrencyTests(ITestOutputHelper output) : B6ConcurrentT
             results.Should().OnlyContain(r => r.Code == 200, Summary(results));
             var rows = await CurrentAttAsync(mr.MaterialReceiptId);
             rows.Should().HaveCount(3);
-            rows.Count(a => a.IsCurrent).Should().Be(1, $"vòng {i}: đúng 1 ảnh hiện hành");
+            // Đặc tả mới: nhiều ảnh cùng hiện hành (tối đa theo hạn mức), tải thêm không gỡ ảnh cũ.
+            rows.Count(a => a.IsCurrent).Should().Be(3, $"vòng {i}: cả 3 ảnh đều hiện hành");
         }
     }
 
@@ -444,7 +445,7 @@ public sealed class B6ConcurrencyTests(ITestOutputHelper output) : B6ConcurrentT
             var uploads = await RaceAsync(() => UploadFor(wk, up.MaterialReceiptId), () => UploadFor(wk, up.MaterialReceiptId), () => UploadFor(wk, up.MaterialReceiptId));
             AssertRaceNoServerError(uploads);
             NoLeaks(uploads);
-            (await CurrentAttAsync(up.MaterialReceiptId)).Count(a => a.IsCurrent).Should().Be(1);
+            (await CurrentAttAsync(up.MaterialReceiptId)).Count(a => a.IsCurrent).Should().Be(3);   // nhiều ảnh cùng hiện hành
         }
     }
 }

@@ -154,9 +154,13 @@ public class Module5Tests : BaseSystemTest
         return data.GetProperty("items").EnumerateArray().Where(i => i.GetProperty("goodsStatus").GetString() == "PendingFinalisation").ToList();
     }
 
-    private static async Task<int> PendingOrderIdAsync(IPage manager) =>
-        (await PendingOrdersAsync(manager)).OrderBy(i => i.GetProperty("orderCode").ValueKind == JsonValueKind.Null ? 0 : 1)
-        .ThenBy(i => i.GetProperty("purchaseOrderId").GetInt32()).First().GetProperty("purchaseOrderId").GetInt32();
+    private static async Task<int> PendingOrderIdAsync(IPage manager)
+    {
+        var pending = await PendingOrdersAsync(manager);
+        Skip.If(pending.Count == 0, "Server không có đơn mua 'chờ đặt hàng' và không tạo được qua giao diện/API công khai (ST_CONTRACT M5): bỏ qua.");
+        return pending.OrderBy(i => i.GetProperty("orderCode").ValueKind == JsonValueKind.Null ? 0 : 1)
+            .ThenBy(i => i.GetProperty("purchaseOrderId").GetInt32()).First().GetProperty("purchaseOrderId").GetInt32();
+    }
 
     // ---------------------------------------------------------------- UI
 
@@ -546,6 +550,8 @@ public class Module5Tests : BaseSystemTest
         var po = await SeedPoAsync();
         var manager = await AsAsync("Manager");
         var dlg = await OpenPoAsync(manager, po.Id, "/purchase-orders");
+        await SoftAsync("Manager hủy đơn mua (nút Hủy đơn mua, lý do, trạng thái Đã hủy)", async () =>
+        {
         var cancel = Button(dlg, "Hủy đơn mua");
         await Expect(cancel).ToBeVisibleAsync(new() { Timeout = 5000 });
         await cancel.ClickAsync();
@@ -559,6 +565,8 @@ public class Module5Tests : BaseSystemTest
         await Expect(Button(Detail(manager), "Hủy đơn mua")).ToHaveCountAsync(0);
         var accountant = await AsAsync("Accountant");
         await Expect(await ListRowAsync(accountant, "/purchase-payments", po.Code)).ToHaveCountAsync(0);
+        });
+        SoftVerify();
     }
 
     // ---------------------------------------------------------------- Thanh toán

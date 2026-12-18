@@ -160,6 +160,8 @@ public sealed class B2ProductTests(ITestOutputHelper output) : B2TestBase(output
     [Fact]
     public async Task IT_B2_115_Dirty_Image_Rows_Inserted_By_Sql_Do_Not_Break_Get_And_Put()
     {
+        // DB hiện có CK_ProductImage_Sort (1..5): tắt tạm ngay trong transaction của test (rollback cuối case) để dựng lại dữ liệu bẩn.
+        await Db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.ProductImage NOCHECK CONSTRAINT CK_ProductImage_Sort");
         Db.ProductImages.AddRange(
             new ProductImage { ProductId = B.Pr2.ProductId, ImageKey = "it-b2/dirty-0.jpg", SortOrder = 0, CreatedAt = Clock.Now },
             new ProductImage { ProductId = B.Pr2.ProductId, ImageKey = "it-b2/dirty-6.jpg", SortOrder = 6, CreatedAt = Clock.Now });

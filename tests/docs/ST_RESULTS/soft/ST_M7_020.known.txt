@@ -1,0 +1,4 @@
+không hiện hộp 'Xác nhận số được giao?' [Locator expected to be visible]
+từ chối thiếu lý do: OK không disabled [Locator expected to be disabled]
+không hiện hộp 'Xác nhận số được giao?' [Locator expected to be visible]
+từ chối thiếu lý do: OK không disabled [Locator expected to be disabled]

@@ -440,8 +440,9 @@ public class Module8Tests : BaseSystemTest
             var tl = await AsAsync("TeamDeputy");
             var dlg = await OpenDefectFormAsync(tl);
             await FillDefectAsync(tl, dlg, s, "Sửa lại", qty: "0");
-            await SoftAsync("số lượng 0 không báo 'Số lượng phải lớn hơn 0.'", () => Assertions.Expect(dlg.GetByText("Số lượng phải lớn hơn 0.")).ToBeVisibleAsync());
-            await SoftAsync("số lượng 0: nút Lưu không disabled", () => Assertions.Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
+            // App tự nâng 0 lên 1 (min=1) khi rời ô; đã đo trên server
+            await SoftAsync("gõ 0 phải được nâng thành 1", () => Assertions.Expect(dlg.GetByLabel("Số lượng")).ToHaveValueAsync("1"));
+            await SoftAsync("sau khi nâng thành 1 nút Lưu phải mở", () => Assertions.Expect(Button(dlg, "Lưu")).ToBeEnabledAsync());
             await TypeAsync(dlg.GetByLabel("Số lượng"), "1000001");
             await SoftAsync("1.000.001 không bị chặn/ báo 'Số lượng tối đa 1.000.000.'", () => Assertions.Expect(dlg.GetByText("Số lượng tối đa 1.000.000.")).ToBeVisibleAsync());
             await PickAsync(tl, FormCombo(dlg, tl, "Loại phiếu"), "Hàng hủy");

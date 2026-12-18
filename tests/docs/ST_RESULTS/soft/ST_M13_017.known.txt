@@ -1,0 +1,2 @@
+tab 1 ghi nhận lần thanh toán phải có toast (M13_017) [Locator expected to be visible]
+tab 1 ghi nhận lần thanh toán phải có toast (M13_017) [Locator expected to be visible]

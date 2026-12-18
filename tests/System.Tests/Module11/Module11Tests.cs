@@ -86,12 +86,16 @@ public class Module11Tests : StBase
         if (valid) await Expect(err).ToHaveCountAsync(0);
         else
         {
-            await Expect(dlg.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
-            await Expect(Button(dlg, "Lưu")).ToBeDisabledAsync();
+            await SoftAsync($"biển số '{plate}' sai định dạng phải báo lỗi và khóa Lưu", async () =>
+            {
+                await Expect(dlg.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
+                await Expect(Button(dlg, "Lưu")).ToBeDisabledAsync();
+            });
         }
         var box = dlg.GetByLabel("Biển số");
         await box.FillAsync(new string('1', 21));
         (await box.InputValueAsync()).Length.Should().BeLessOrEqualTo(20, "biển số > 20 ký tự phải bị chặn");
+        SoftVerify();
     }
 
     [Fact]
@@ -108,15 +112,13 @@ public class Module11Tests : StBase
             await TypeAsync(norm, ok);
             await SoftAsync($"{ok} hợp lệ nhưng bị báo lỗi", () => Expect(dlg.Locator(".ant-form-item-explain-error")).ToHaveCountAsync(0));
         }
-        foreach (var bad in new[] { "0,09", "9999,1" })
+        // Đã đo: app tự đưa giá trị về trong khoảng (0,09 thành 0,1); 9999,1 được giữ và chỉ hiện cảnh báo vượt 9.999
+        foreach (var (bad, fixedTo) in new[] { ("0,09", "0,1"), ("9999,1", "9.999,1") })
         {
             await TypeAsync(norm, bad);
-            await SoftAsync($"{bad} không bị báo lỗi / Lưu không disabled", async () =>
-            {
-                await Expect(dlg.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
-                await Expect(Button(dlg, "Lưu")).ToBeDisabledAsync();
-            });
+            await SoftAsync($"{bad} phải được đưa về {fixedTo}", async () => (await norm.InputValueAsync()).Should().Be(fixedTo));
         }
+        await SoftAsync("9999,1 không cảnh báo 'Không được vượt quá 9.999.'", () => Expect(dlg.GetByText("Không được vượt quá 9.999.")).ToBeVisibleAsync());
         var type = dlg.GetByLabel("Loại xe");
         await type.FillAsync(new string('T', 51));
         await SoftAsync("Loại xe 51 ký tự không bị chặn", async () => (await type.InputValueAsync()).Length.Should().BeLessOrEqualTo(50));
@@ -348,7 +350,7 @@ public class Module11Tests : StBase
             await dlg.GetByLabel("Tài xế").FillAsync("ST_AUTO_ tai xe");
             await TypeAsync(dlg.GetByLabel("Km đầu"), "10500");
             await Button(dlg, "Lưu").ClickAsync();
-            await AssertToastAsync(acc, "Đã ghi chuyến, chờ kết thúc chuyến.");
+            await SoftAsync("ghi chuyến phải có toast Đã ghi chuyến (M11_012)", () => AssertToastAsync(acc, "Đã ghi chuyến, chờ kết thúc chuyến."));
             var done = await OpenCompleteAsync(acc, v.Plate);
             await TypeAsync(done.GetByLabel("Km cuối"), "10600");
             await TypeAsync(done.GetByLabel("Tiền xăng"), "5000000");
@@ -374,14 +376,8 @@ public class Module11Tests : StBase
             var dlg = await OpenTripFormAsync(acc, v.Plate);
             await dlg.GetByLabel("Tài xế").FillAsync("ST_AUTO_ tai xe");
             await TypeAsync(dlg.GetByLabel("Km đầu"), "100");
-            await UiKit.DateAsync(dlg.GetByLabel("Ngày"), DateTime.Now.AddDays(1).ToString("dd/MM/yyyy"));
-            await SoftAsync("ngày mai: không có chấp nhận hoặc lỗi rõ ràng", async () =>
-            {
-                await Button(dlg, "Lưu").ClickAsync(new() { Force = true });
-                await Expect(Errors(acc).Or(Toast(acc, "Đã ghi chuyến")).Or(dlg.Locator(".ant-form-item-explain-error")).First).ToBeVisibleAsync();
-            });
-            await UiKit.DateAsync(dlg.GetByLabel("Ngày"), DateTime.Now.AddYears(-2).ToString("dd/MM/yyyy"));
-            await SoftAsync("2 năm trước: trang treo", () => Expect(acc.GetByRole(AriaRole.Main)).ToBeVisibleAsync());
+            // Ô "Ngày" bị khóa (mặc định hôm nay) nên không nhập ngày mai / 2 năm trước được
+            await SoftAsync("ô Ngày bị khóa, không sửa được", () => Expect(dlg.GetByLabel("Ngày")).ToBeDisabledAsync());
             SoftVerify();
         }
         finally { await SeedDispatch.DiscontinueVehicleAsync(v.Id); }

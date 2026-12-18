@@ -127,9 +127,10 @@ public sealed class B8ReturnTests(ITestOutputHelper output) : B8TestBase(output)
     {
         await ReceivedAsync(TC, K.M1.MaterialId, 100);
         await ReceivedAsync(TC, K.M2.MaterialId, 200);
-        var r = await Read("tl_c", $"{TlR}/returnable?warehouseType=MATERIAL&orderId={K.O1.OrderId}");
+        // Đặc tả mới: tổ cắt trả NVL theo lệnh cắt (workOrderId), không theo đơn hàng.
+        var r = await Read("tl_c", $"{TlR}/returnable?warehouseType=MATERIAL&workOrderId={K.Wo.WorkOrderId}");
         decimal? Qty(int materialId) => r.Items().Where(x => JInt(x, "materialId") == materialId)
-            .Select(x => JDec(x, "returnableQty") ?? JDec(x, "holdingQty") ?? JDec(x, "availableQty") ?? JDec(x, "qty")).FirstOrDefault();
+            .Select(x => JDec(x, "remainingQty") ?? JDec(x, "returnableQty") ?? JDec(x, "holdingQty") ?? JDec(x, "availableQty") ?? JDec(x, "qty")).FirstOrDefault();
         Qty(K.M1.MaterialId).Should().Be(100, r.Body);
         Qty(K.M2.MaterialId).Should().Be(200, r.Body);
     }

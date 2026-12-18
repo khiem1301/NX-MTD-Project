@@ -1,0 +1,2 @@
+chưa tick: nút 'Xác nhận (0)' phải disabled [Locator expected to be disabled]
+chưa tick: nút 'Xác nhận (0)' phải disabled [Locator expected to be disabled]

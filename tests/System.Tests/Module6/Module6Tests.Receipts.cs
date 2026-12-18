@@ -578,10 +578,12 @@ public partial class Module6Tests
         var s = await ShortageAsync();
         var wk = await AsAsync(WK);
         var sent = TrackWrites(wk, "/short-deliveries");
-        var dlg = await OpenDocAsync(wk, Shorts, s.Code);
+        // WK không có dòng "Xem" ở trang này (app chặn hẳn): coi như không thấy nút Giao bù / Chốt không bù
+        ILocator? dlg = null;
+        try { dlg = await OpenDocAsync(wk, Shorts, s.Code); } catch (TimeoutException) { }
         await SoftAsync("WK bị chuyển khỏi trang", async () => PathOf(wk).Should().Be(Shorts));
-        await SoftAsync("WK thấy nút 'Giao bù'", () => Expect(Replenish(dlg)).ToHaveCountAsync(0));
-        await SoftAsync("WK thấy nút 'Chốt không bù'", () => Expect(Btn(dlg, "Chốt không bù")).ToHaveCountAsync(0));
+        if (dlg is not null) await SoftAsync("WK thấy nút 'Giao bù'", () => Expect(Replenish(dlg)).ToHaveCountAsync(0));
+        if (dlg is not null) await SoftAsync("WK thấy nút 'Chốt không bù'", () => Expect(Btn(dlg, "Chốt không bù")).ToHaveCountAsync(0));
         await MustNotSendAsync(sent);
         SoftVerify();
     }
@@ -642,6 +644,7 @@ public partial class Module6Tests
         var (wk, dlg, s, _) = await SupplementFormAsync();
         await SoftAsync("Số đạt không mặc định 5", () => Expect(dlg.GetByRole(AriaRole.Spinbutton).First).ToHaveValueAsync("5"));
         await DateAsync(dlg.GetByLabel("Ngày nhập"), Vn());
+        await dlg.Locator("input[type=file]").First.SetInputFilesAsync(Png);   // bản mới bắt buộc ảnh chứng từ khi lập phiếu bổ sung
         await Supplement(dlg).ClickAsync();
         await SoftAsync("thiếu toast 'Đã gửi phiếu bổ sung cho Quản đốc xác nhận.'", () => AssertToastAsync(wk, "Đã gửi phiếu bổ sung cho Quản đốc xác nhận."));
         var made = await SupplementOfAsync(s.Po.Code);

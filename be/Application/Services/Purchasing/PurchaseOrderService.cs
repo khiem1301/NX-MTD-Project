@@ -60,7 +60,7 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
                 p.CreatedAt,
                 p.PurchaseOrderLines.OrderBy(l => l.PurchaseOrderLineId).Select(l => new PurchaseOrderLineDto(
                     l.PurchaseOrderLineId, l.OrderMaterialId,
-                    l.OrderMaterial != null ? l.OrderMaterial.MaterialId : l.MaterialId!.Value,
+                    l.OrderMaterial != null ? l.OrderMaterial.MaterialId : (l.MaterialId ?? 0),
                     l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialCode : l.Material!.MaterialCode,
                     l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialName : l.Material!.MaterialName,
                     l.OrderMaterial != null ? l.OrderMaterial.Material.Unit : l.Material!.Unit,

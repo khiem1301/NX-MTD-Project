@@ -1,0 +1,4 @@
+Nhập sai sản lượng không ghi chú: không báo bắt buộc + Lưu không disabled [Locator expected to be visible]
+Lý do 'Khác' không ghi chú: không báo 'Lý do "Khác" bắt buộc ghi chú.' [Locator expected to be visible]
+Nhập sai sản lượng không ghi chú: không báo bắt buộc + Lưu không disabled [Locator expected to be visible]
+Lý do 'Khác' không ghi chú: không báo 'Lý do "Khác" bắt buộc ghi chú.' [Locator expected to be visible]

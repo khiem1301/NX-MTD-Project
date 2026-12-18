@@ -50,6 +50,12 @@ public sealed class EmployeeService : IEmployeeService
         var detail = await _employees.GetDetailAsync(employeeId, true, ct);
         if (detail is null || !_scope.CanSee(Roles.ToRoleCode(detail.Role))) return Fail.NotFound<EmployeeDetailDto>();
         var history = await _audit.GetHistoryAsync(nameof(Employee), employeeId, ct);
+        // Admin xem cả lịch sử thao tác tài khoản (khóa / mở khóa / đặt lại mật khẩu) gắn với nhân viên này.
+        if (detail.Account is { } account)
+        {
+            var accountHistory = await _audit.GetHistoryAsync(nameof(Account), account.AccountId, ct);
+            history = history.Concat(accountHistory).OrderBy(h => h.ChangedAt).ThenBy(h => h.AuditLogId).ToList();
+        }
         return Result<EmployeeDetailDto>.Success(detail with { History = history });
     }
 

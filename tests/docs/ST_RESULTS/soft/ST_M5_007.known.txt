@@ -1,0 +1,2 @@
+Manager hủy đơn mua (nút Hủy đơn mua, lý do, trạng thái Đã hủy) [Locator expected to be visible]
+Manager hủy đơn mua (nút Hủy đơn mua, lý do, trạng thái Đã hủy) [Locator expected to be visible]

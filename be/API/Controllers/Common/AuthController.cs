@@ -22,9 +22,10 @@ public sealed class AuthController : CommonBaseController
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto, CancellationToken ct) =>
         this.ToResponse(await _auth.RefreshAsync(dto, ct));
 
-    /// <summary>Phien khong luu o BE (Quyet dinh D3): FE xoa token. Endpoint de FE goi cho du luong.</summary>
+    /// <summary>Đăng xuất: FE xóa token và BE đổi SecurityStamp để refresh token cũ không dùng lại được (NFR_G3_030).</summary>
     [HttpPost("logout"), Authorize]
-    public IActionResult Logout() => this.ToResponse(Result.Success(Messages.LoggedOut));
+    public async Task<IActionResult> Logout(CancellationToken ct) =>
+        this.ToResponse(await _auth.LogoutAsync(_user.AccountId, ct));
 
     [HttpGet("me"), Authorize]
     public async Task<IActionResult> Me(CancellationToken ct) =>

@@ -151,7 +151,8 @@ public sealed class B12PayrollImportTests(ITestOutputHelper output) : B12TestBas
         slips.Should().HaveCount(2);
         slips.Select(s => s.PayslipId).Should().NotIntersectWith(oldSlips);
         slips.Single(s => s.EmployeeId == W1).NetPay.Should().Be(6_000_000m);
-        (await Files("PAYROLL", id)).Select(f => f.IsCurrent).OrderBy(x => x).Should().Equal(false, true);
+        // Đặc tả mới: nhập lại thì xóa file cũ, chỉ còn một file hiện hành.
+        (await Files("PAYROLL", id)).Select(f => f.IsCurrent).Should().Equal(true);
     }
 
     [Fact]
