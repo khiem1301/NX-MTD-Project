@@ -53,6 +53,8 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
     blockErrors,
     labels,
     setLabels,
+    importBaseline,
+    setImportBaseline,
     lineError,
     setDirty,
     customerOpen,
@@ -159,6 +161,7 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
                 block={block}
                 locked={locked}
                 productLabels={labels}
+                imported={importBaseline}
                 errors={blockErrors[block.key]}
                 usedProductIds={blocks
                   .filter((b) => b.key !== block.key && b.productId !== null)
@@ -195,8 +198,9 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
                   onStageProduct={(body, selection) => stageProduct(body, selection)}
                   stagedProducts={stagedProducts}
                   onUnstageProduct={unstageProduct}
-                  onApply={(next, newLabels) => {
+                  onApply={(next, newLabels, baseline) => {
                     setLabels((l) => ({ ...l, ...newLabels }));
+                    setImportBaseline((b) => ({ ...b, ...baseline }));
                     changeBlocks(next);
                   }}
                 />

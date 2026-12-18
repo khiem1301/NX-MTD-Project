@@ -25,6 +25,7 @@ export function OperationImportIssues({
   const outside = data.outsideFile ?? [];
   const warnings = [
     finalNotice,
+    data.newCount + data.updateCount > 0 ? text.priceChangeWarning : null,
     outside.length > 0 ? fill(text.outsideFile, outside.length, outside.join(', ')) : null,
     data.warningCount > 0 ? fill(text.componentWarning, data.warningCount) : null,
   ].filter((warning) => warning !== null);

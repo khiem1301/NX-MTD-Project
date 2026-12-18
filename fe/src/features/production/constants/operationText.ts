@@ -116,6 +116,8 @@ export const OPERATIONS_TEXT = {
     effectiveDate: 'Đơn giá hiệu lực từ',
     submitRates: 'Gửi Admin duyệt luôn (bỏ chọn thì lưu Nháp)',
     rateUnchanged: 'Giá không đổi so với giá đang có.',
+    priceChangeWarning:
+      'Có công đoạn thêm mới hoặc đổi bậc / thời gian chuẩn nên đơn giá được chia lại: nhập giá tổng và tick gửi Admin duyệt để bảng giá mới được duyệt, nếu không giá chỉ lưu Nháp.',
     columns: {
       stt: 'STT',
       name: 'Bước công việc',
@@ -158,7 +160,10 @@ export const OPERATIONS_TEXT = {
     sequence: 'Thứ tự',
     skill: 'Bậc (1-9)',
     standardTime: 'TG chuẩn (giây)',
-    lockedHint: 'Mã, thứ tự, bậc và thời gian chuẩn chỉ đổi được bằng nhập Excel.',
+    lockedHint:
+      'Mã, thứ tự, bậc và thời gian chuẩn chỉ đổi được bằng nhập Excel. Đổi bậc hoặc thời gian chuẩn làm đổi đơn giá: phải nhập lại giá tổng và gửi Admin duyệt.',
+    newPriceWarning:
+      'Công đoạn mới làm đổi cách chia giá của mã hàng. Sau khi lưu, hệ thống mở ô nhập giá tổng để bạn nhập giá và gửi Admin duyệt lại.',
     isFinal: 'Là công đoạn cuối (tính hàng hoàn thiện)',
     isFinalMoves: 'Công đoạn cuối hiện tại sẽ chuyển sang công đoạn này.',
     codeFormat: 'Mã chỉ gồm chữ không dấu, số và các ký tự . _ -',

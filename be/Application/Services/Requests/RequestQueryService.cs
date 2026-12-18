@@ -54,6 +54,10 @@ public sealed class RequestQueryService : IRequestQueryService
         var filter = BuildFilter(query, RequestStatuses.Open, out var invalid);
         if (invalid is not null) return Fail.As<PagedResult<RequestListItemDto>>(invalid);
 
+        // Admin xem mọi đơn (không lọc theo loại mình xử lý); nút duyệt / từ chối vẫn chỉ hiện ở đơn Admin được xử lý.
+        if (_access.CanViewAll)
+            return Result<PagedResult<RequestListItemDto>>.Success(await _requests.ListAsync(filter, ct));
+
         var types = filter.RequestTypes is null ? handled : handled.Intersect(filter.RequestTypes).ToList();
         var withOther = filter.RequestTypes is null || filter.RequestTypes.Contains(RequestTypes.Other);
         return Result<PagedResult<RequestListItemDto>>.Success(await _requests.ListAsync(filter with

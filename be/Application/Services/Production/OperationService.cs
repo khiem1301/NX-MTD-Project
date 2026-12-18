@@ -155,10 +155,15 @@ public sealed class OperationService : IOperationService
             if (dto.IsFinalStep && operation.Status == OperationStatuses.Active)
                 await MoveFinalStepAsync(operation.ProductId, operationId, ct);
             var before = Snapshot(operation);
+            var wasFinal = operation.IsFinalStep;
             ApplyEditable(operation, dto);
             var related = await ApplyGroupAndComponentsAsync(operation, dto, ct);
             if (related is not null) return related;
             _audit.Add(new AuditEntry(nameof(Operation), operationId, AuditActions.Update, before, Snapshot(operation)));
+            if (operation.IsFinalStep != wasFinal)
+                await NotifyOperationEditedAsync(operation.ProductId,
+                    [OperationEditText(operation.OperationCode, operation.OperationName,
+                        [operation.IsFinalStep ? Messages.OperationEditFinalSet : Messages.OperationEditFinalUnset])], ct);
             await _uow.SaveChangesAsync();
             return Result.Success(Messages.Saved);
         });
@@ -428,7 +433,7 @@ public sealed class OperationService : IOperationService
 
     private sealed record RowChanges(
         List<Operation> Created, List<(Operation Operation, object Before)> Updated,
-        Dictionary<int, Operation> OperationByStt, int Unchanged);
+        Dictionary<int, Operation> OperationByStt, int Unchanged, List<string> Edits);
 
     /// <summary>Áp các dòng hợp lệ lên công đoạn: dòng mới tạo thực thể, dòng đã có cập nhật nếu thay đổi (hoặc được chọn làm bước cuối).</summary>
     private RowChanges ApplyRows(int productId, IReadOnlyList<PlannedRow> valid, int? finalStt, ImportPlan plan)
@@ -481,6 +486,7 @@ public sealed class OperationService : IOperationService
         var created = new List<Operation>();
         var updated = new List<(Operation Operation, object Before)>();
         var operationByStt = new Dictionary<int, Operation>();
+        var edits = new List<string>();
         var unchanged = 0;
 
         foreach (var row in valid)
@@ -509,11 +515,13 @@ public sealed class OperationService : IOperationService
             }
 
             var before = Snapshot(existing);
+            var changes = ChangedPricingFields(existing, p, markFinal && !existing.IsFinalStep);
             ApplyImported(existing, p);
             if (markFinal) existing.IsFinalStep = true;
             updated.Add((existing, before));
+            if (changes.Count > 0) edits.Add(OperationEditText(existing.OperationCode, p.OperationName ?? existing.OperationName, changes));
         }
-        return new RowChanges(created, updated, operationByStt, unchanged);
+        return new RowChanges(created, updated, operationByStt, unchanged, edits);
     }
 
     private async Task<Result<OperationImportResultDto>> ApplyImportAsync(int productId, ImportPlan plan,
@@ -530,7 +538,7 @@ public sealed class OperationService : IOperationService
         if (request.MoveFinal && finalStt is not null)
             await MoveFinalStepAsync(productId, valid.First(r => r.Preview.Stt == finalStt).Existing?.OperationId, ct);
 
-        var (created, updated, operationByStt, unchanged) = ApplyRows(productId, valid, finalStt, plan);
+        var (created, updated, operationByStt, unchanged, edits) = ApplyRows(productId, valid, finalStt, plan);
         var newGroups = plan.Refs?.Groups.Values.Where(g => g.OperationGroupId == 0).ToList() ?? [];
         if (newGroups.Count > 0) await _uow.Repository<OperationGroup>().AddRangeAsync(newGroups);
         if (created.Count > 0) await _uow.Repository<Operation>().AddRangeAsync(created);
@@ -542,6 +550,7 @@ public sealed class OperationService : IOperationService
             _audit.Add(new AuditEntry(nameof(Operation), operation.OperationId, AuditActions.Update, before, Snapshot(operation)));
 
         var rateStats = await ApplyImportedRatesAsync(valid, operationByStt, plan.Rates, request.EffectiveDate, submitRates);
+        await NotifyOperationEditedAsync(productId, edits, ct);
         await _uow.SaveChangesAsync();
 
         if (rateStats.Submitted > 0)
@@ -939,6 +948,35 @@ public sealed class OperationService : IOperationService
         }
         if (others.Count > 0) await _uow.SaveChangesAsync();
         return others;
+    }
+
+    /// <summary>Phần đổi ảnh hưởng tới đơn giá của công đoạn đã có (bậc, TGCT) hoặc công đoạn cuối; rỗng nếu không đổi gì.</summary>
+    private static List<string> ChangedPricingFields(Operation existing, OperationImportRowDto row, bool becomesFinal)
+    {
+        var changes = new List<string>();
+        if (existing.SkillLevel != row.SkillLevel)
+            changes.Add(string.Format(Messages.OperationEditSkill,
+                existing.SkillLevel?.ToString() ?? Messages.OperationEditNone, row.SkillLevel?.ToString() ?? Messages.OperationEditNone));
+        if (existing.StandardTimeSec != row.StandardTimeSec)
+            changes.Add(string.Format(Messages.OperationEditTime,
+                existing.StandardTimeSec?.ToString("0.##") ?? Messages.OperationEditNone,
+                row.StandardTimeSec?.ToString("0.##") ?? Messages.OperationEditNone));
+        if (becomesFinal) changes.Add(Messages.OperationEditFinalSet);
+        return changes;
+    }
+
+    private static string OperationEditText(string code, string name, IEnumerable<string> changes) =>
+        $"{code} {name}: {string.Join(", ", changes)}";
+
+    /// <summary>Báo Admin kế toán vừa sửa công đoạn (bậc, TGCT, công đoạn cuối) để theo dõi bảng giá phải chia lại. Chỉ thêm thông báo, lưu cùng giao dịch.</summary>
+    private async Task NotifyOperationEditedAsync(int productId, IReadOnlyList<string> edits, CancellationToken ct)
+    {
+        if (edits.Count == 0) return;
+        var productCode = await _uow.Repository<Product>().Query().AsNoTracking()
+            .Where(p => p.ProductId == productId).Select(p => p.ProductCode).FirstOrDefaultAsync(ct) ?? string.Empty;
+        await _notifier.NotifyRoleAsync(RoleCodes.Admin, new NotificationMessage(NotificationSources.Production,
+            Messages.NotifyOperationEditedTitle,
+            string.Format(Messages.NotifyOperationEditedBody, productCode, string.Join("; ", edits)), null, null, null), ct);
     }
 
     /// <param name="alsoIgnore">Công đoạn sắp bị ngừng dùng trong cùng lần nhập (chế độ thay thế): không tính là công đoạn cuối đang có.</param>

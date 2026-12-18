@@ -237,6 +237,20 @@ public class OperationImportTests : ProductionTestBase
     }
 
     [Fact]
+    public async Task Import_ChangesSkillOrTimeOfExistingRow_NotifiesAdminOnce()
+    {
+        _operations.Add(new Operation { OperationId = 1, ProductId = 1, OperationCode = "OP02", OperationName = "Tên cũ",
+            StationSequence = 2, SkillLevel = 2, StandardTimeSec = 99, Status = OperationStatuses.Active, TeamType = TeamTypes.Sewing });
+
+        var result = await _sut.ImportAsync(1, Workbook(), null, FinalStt, null, false, default, totalPrice: Total);
+
+        result.IsSuccess.Should().BeTrue();
+        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Admin,
+            Arg.Is<NotificationMessage>(m => m.Title == Messages.NotifyOperationEditedTitle && m.Message.Contains("OP02")),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Import_WithFinalStt_MarksThatOperationAsFinal()
     {
         var result = await _sut.ImportAsync(1, Workbook(), null, 4, null, false, default, totalPrice: Total);

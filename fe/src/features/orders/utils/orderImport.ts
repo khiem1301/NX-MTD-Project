@@ -1,5 +1,11 @@
 import type { OrderImportPreview, OrderImportRow } from '../types';
-import { sortSizes, type GridCell, type GridRow, type ProductBlock } from './orderGrid';
+import {
+  sortSizes,
+  type GridCell,
+  type GridRow,
+  type ImportBaseline,
+  type ProductBlock,
+} from './orderGrid';
 
 let importSeq = 0;
 const nextKey = (prefix: string) => `${prefix}-${(importSeq += 1)}`;
@@ -30,14 +36,26 @@ const fillZeroSizes = (row: GridRow, sizes: string[]): GridRow => {
   return { ...row, cells };
 };
 
-const mergeIntoBlock = (block: ProductBlock, rows: OrderImportRow[]): ProductBlock => {
+const mergeIntoBlock = (
+  block: ProductBlock,
+  rows: OrderImportRow[],
+  baseline: ImportBaseline,
+): ProductBlock => {
   let gridRows = [...block.rows];
   const touched = new Set<string>();
+  /** Số lượng file ghi cho từng dòng màu (dòng file sau đè dòng trước, như applyRow). */
+  const fromFile = new Map<string, Record<string, number>>();
+  const remember = (key: string, source: OrderImportRow) => {
+    const qty = { ...fromFile.get(key) };
+    for (const q of source.quantities) qty[q.sizeCode] = q.qty;
+    fromFile.set(key, qty);
+  };
   for (const source of rows) {
     const index = gridRows.findIndex((r) => sameColor(r.color, source.color));
     if (index >= 0) {
       gridRows[index] = applyRow(gridRows[index]!, source);
       touched.add(gridRows[index]!.key);
+      remember(gridRows[index]!.key, source);
     } else {
       const added = applyRow(
         { key: nextKey('import-row'), color: source.color, cells: {} },
@@ -45,6 +63,7 @@ const mergeIntoBlock = (block: ProductBlock, rows: OrderImportRow[]): ProductBlo
       );
       gridRows = [...gridRows, added];
       touched.add(added.key);
+      remember(added.key, source);
     }
   }
   const sizes = sortSizes([
@@ -55,8 +74,29 @@ const mergeIntoBlock = (block: ProductBlock, rows: OrderImportRow[]): ProductBlo
     ...block,
     cmtUnitPrice: rows[0]?.cmtUnitPrice ?? block.cmtUnitPrice,
     sizes,
-    rows: gridRows.map((r) => (touched.has(r.key) ? fillZeroSizes(r, sizes) : r)),
+    rows: gridRows.map((r) => {
+      if (!touched.has(r.key)) return r;
+      const filled = fillZeroSizes(r, sizes);
+      baseline[r.key] = baselineOf(r, filled, sizes, fromFile.get(r.key) ?? {});
+      return filled;
+    }),
   };
+};
+
+/** Gốc của dòng màu sau khi nhập: size file ghi lấy số của file, size được điền 0 lấy 0; size cũ file không đụng tới thì không so. */
+const baselineOf = (
+  before: GridRow,
+  after: GridRow,
+  sizes: string[],
+  fileQty: Record<string, number>,
+): ImportBaseline[string] => {
+  const qty: Record<string, number> = {};
+  for (const size of sizes) {
+    const fileValue = fileQty[size];
+    if (fileValue !== undefined) qty[size] = fileValue;
+    else if ((before.cells[size]?.qty ?? null) === null) qty[size] = after.cells[size]?.qty ?? 0;
+  }
+  return { color: after.color, qty };
 };
 
 /**
@@ -66,19 +106,20 @@ const mergeIntoBlock = (block: ProductBlock, rows: OrderImportRow[]): ProductBlo
 export const mergeOrderImport = (
   blocks: ProductBlock[],
   rows: OrderImportRow[],
-): { blocks: ProductBlock[]; labels: Record<number, string> } => {
+): { blocks: ProductBlock[]; labels: Record<number, string>; baseline: ImportBaseline } => {
   const valid = rows.filter((r) => r.error === null && r.productId !== null);
   const byProduct = new Map<number, OrderImportRow[]>();
   for (const r of valid) byProduct.set(r.productId!, [...(byProduct.get(r.productId!) ?? []), r]);
 
   let next = blocks.filter((b) => !isBlankBlock(b));
   const labels: Record<number, string> = {};
+  const baseline: ImportBaseline = {};
   for (const [productId, productRows] of byProduct) {
     const first = productRows[0]!;
     labels[productId] = `${first.productCode}`;
     const index = next.findIndex((b) => b.productId === productId);
     if (index >= 0) {
-      next = next.map((b, i) => (i === index ? mergeIntoBlock(b, productRows) : b));
+      next = next.map((b, i) => (i === index ? mergeIntoBlock(b, productRows, baseline) : b));
     } else {
       const empty: ProductBlock = {
         key: nextKey('import-block'),
@@ -87,10 +128,10 @@ export const mergeOrderImport = (
         sizes: [],
         rows: [],
       };
-      next = [...next, mergeIntoBlock(empty, productRows)];
+      next = [...next, mergeIntoBlock(empty, productRows, baseline)];
     }
   }
-  return { blocks: next, labels };
+  return { blocks: next, labels, baseline };
 };
 
 /**

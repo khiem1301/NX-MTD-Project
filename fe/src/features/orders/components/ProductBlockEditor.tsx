@@ -6,7 +6,13 @@ import { MESSAGES } from '@/constants/messages';
 import { useProductLookup } from '@/hooks/useOrderLookups';
 import { useOrderInputLimits } from '../hooks/useOrderLimits';
 import { formatQty } from '@/utils/format';
-import { blockTotal, sortSizes, type GridRow, type ProductBlock } from '../utils/orderGrid';
+import {
+  blockTotal,
+  sortSizes,
+  type GridRow,
+  type ImportBaseline,
+  type ProductBlock,
+} from '../utils/orderGrid';
 import { DataTable } from '@/components/common/DataTable';
 import { IconAction } from '@/components/common/IconAction';
 import type { BlockErrors } from '../utils/orderValidation';
@@ -22,6 +28,8 @@ type ProductBlockEditorProps = {
   productLabels: Record<number, string>;
   /** Mã hàng đã chọn ở các khối khác của đơn: không chọn lại (một mã hàng chỉ khai một lần trong đơn). */
   usedProductIds?: readonly number[];
+  /** Giá trị gốc từ file Excel đã Áp dụng (theo khóa dòng màu): ô sửa khác gốc được đánh dấu. */
+  imported?: ImportBaseline;
   /** Lỗi của khối sau khi bấm Lưu (xem orderValidation). */
   errors?: BlockErrors;
   onChange: (block: ProductBlock) => void;
@@ -43,6 +51,7 @@ export function ProductBlockEditor({
   locked,
   productLabels,
   usedProductIds = [],
+  imported,
   errors = NO_ERRORS,
   onChange,
   onRemove,
@@ -99,6 +108,7 @@ export function ProductBlockEditor({
     block,
     locked,
     errors,
+    imported,
     qtyLimit: limits.qty,
     setRow,
     setQty,

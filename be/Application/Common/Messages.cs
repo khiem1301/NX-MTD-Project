@@ -627,6 +627,13 @@ public static class Messages
     /// <summary>MSG18 (GBR-11): chưa có đơn giá được duyệt thì không nhập sản lượng.</summary>
     public const string PieceRateNotApproved = "Công đoạn {0} chưa có đơn giá được duyệt hiệu lực đến ngày {1}, chưa nhập được sản lượng.";
     public const string AllocationPieceRateMissing = "Công đoạn {0} chưa có đơn giá được duyệt, chưa giao được cho công nhân.";
+    public const string NotifyOperationEditedTitle = "Kế toán chỉnh sửa công đoạn";
+    public const string OperationEditFinalSet = "đặt làm công đoạn cuối";
+    public const string OperationEditFinalUnset = "bỏ khỏi công đoạn cuối";
+    public const string OperationEditSkill = "bậc {0} → {1}";
+    public const string OperationEditTime = "TGCT {0} → {1} giây";
+    public const string OperationEditNone = "—";
+    public const string NotifyOperationEditedBody = "Mã hàng {0}: {1}. Đơn giá có thể cần chia lại và gửi duyệt.";
     public const string NotifyPieceRateSubmittedTitle = "Đơn giá chờ duyệt";
     public const string NotifyPieceRateDecidedTitle = "Đơn giá đã được xử lý";
     public const string AssignmentWorkerInvalid = "Chỉ phân công được cho công nhân đang làm của tổ mình.";

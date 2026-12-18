@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { OperationFormModal } from './OperationFormModal';
 import type { Operation } from '../types';
 
-const mockSave = jest.fn();
+const mockSave = jest.fn((_body: unknown, options?: { onSuccess?: () => void }) =>
+  options?.onSuccess?.(),
+);
 
 jest.mock('../hooks/useOperations', () => ({
   useSaveOperation: () => ({ mutate: mockSave, isPending: false }),
@@ -26,7 +28,7 @@ const operation = {
   componentIds: [],
 } as unknown as Operation;
 
-const open = (editing: Operation | null) =>
+const open = (editing: Operation | null, onCreated?: () => void) =>
   render(
     <OperationFormModal
       open
@@ -36,6 +38,7 @@ const open = (editing: Operation | null) =>
       hasOtherFinal={false}
       defaults={{ stationSequence: 6, operationCode: 'OP06' }}
       onClose={jest.fn()}
+      onCreated={onCreated}
     />,
   );
 
@@ -52,7 +55,7 @@ describe('OperationFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => expect(mockSave).toHaveBeenCalled());
-    expect(mockSave.mock.calls[0][0]).toMatchObject({
+    expect(mockSave.mock.calls[0]![0]).toMatchObject({
       operationName: 'May tay',
       operationCode: 'OP05',
       stationSequence: 5,
@@ -72,5 +75,28 @@ describe('OperationFormModal', () => {
       expect(screen.getAllByText('Vui lòng nhập thông tin này.').length).toBeGreaterThan(0),
     );
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it('thêm công đoạn: cảnh báo phải nhập giá tổng và gửi Admin duyệt, lưu xong thì mở ô nhập giá', async () => {
+    const onCreated = jest.fn();
+    open(null, onCreated);
+
+    expect(screen.getByText(/nhập giá và gửi Admin duyệt lại/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Tên công đoạn'), { target: { value: 'Là' } });
+    fireEvent.change(screen.getByLabelText('Bậc (1-9)'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('TG chuẩn (giây)'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+  });
+
+  it('sửa công đoạn: không mở ô nhập giá sau khi lưu', async () => {
+    const onCreated = jest.fn();
+    open(operation, onCreated);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalled());
+    expect(onCreated).not.toHaveBeenCalled();
   });
 });

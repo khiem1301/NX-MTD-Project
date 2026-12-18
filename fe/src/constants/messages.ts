@@ -823,6 +823,8 @@ export const MESSAGES = {
   requests: {
     myTitle: 'Đơn từ của tôi',
     inboxTitle: 'Đơn cần xử lý',
+    adminViewHint:
+      'Admin xem được mọi đơn, kể cả đơn do vai trò khác xử lý. Admin chỉ duyệt / từ chối được đơn gửi Quản đốc.',
     create: 'Tạo đơn',
     edit: 'Sửa đơn',
     type: 'Loại đơn',
