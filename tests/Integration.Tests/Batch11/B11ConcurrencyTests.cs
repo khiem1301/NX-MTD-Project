@@ -114,9 +114,9 @@ public sealed class B11ConcurrencyTests(ITestOutputHelper output) : ItConcurrent
             var res = await Race(("w1", Patch, MyMeal, new { mealDate = day, willEat = false }),
                 ("tl_s", Patch, TlMeal + "/members", new { mealDate = day, employeeId = W1, willEat = true }));
             AssertRaceNoServerError(res);
-            res.Count(IsSuccess).Should().BeGreaterThanOrEqualTo(1, Summary(res));
-            res.Should().OnlyContain(r => r.Code == 200 || r.Code == 409, Summary(res));
-            (await Q(db => db.MealRegistrations.CountAsync(x => x.EmployeeId == W1 && x.DailyMeal.MealDate == day))).Should().Be(1, $"vòng {round}: {Summary(res)}");
+            // Đặc tả mới: chưa có chấm công thì không đăng ký suất ăn được (MEAL_NO_ATTENDANCE), không ghi dòng nào.
+            res.Should().OnlyContain(r => r.Code == 400 || r.Code == 409, Summary(res));
+            (await Q(db => db.MealRegistrations.CountAsync(x => x.EmployeeId == W1 && x.DailyMeal.MealDate == day))).Should().Be(0, $"vòng {round}: {Summary(res)}");
         }
     }
 

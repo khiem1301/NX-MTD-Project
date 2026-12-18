@@ -140,7 +140,8 @@ public sealed class B8IssueReceiveTests(ITestOutputHelper output) : B8TestBase(o
 
         var after = await IssueAsync(i.MaterialIssueId);
         (after.Status, after.RejectReason).Should().Be(("REJECTED", "Sai màu"));
-        (await Q(db => db.Requests.AsNoTracking().SingleAsync(x => x.RequestId == rq.RequestId))).Status.Should().NotBe("COMPLETED", "[?] R1 mở lại");
+        // Đặc tả mới: từ chối phiếu xuất không mở lại yêu cầu, yêu cầu vẫn COMPLETED.
+        (await Q(db => db.Requests.AsNoTracking().SingleAsync(x => x.RequestId == rq.RequestId))).Status.Should().Be("COMPLETED");
         (await OnHand(K.M1.MaterialId)).Should().Be(500);
     }
 

@@ -58,7 +58,8 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
         r.Code.Should().Be(200, r.ToString());
         FindBy(r.Data, "productCode", "SP001").Should().NotBeNull();
         B1Json.Str(FindBy(r.Data, "productCode", "SP001")!.Value, "action").Should().Be("Exists");
-        B1Json.Str(FindBy(r.Data, "productCode", "SP400")!.Value, "action").Should().BeOneOf("New", "Pending");
+        // Đặc tả mới (DEV-ALL-180): mỗi lần nhập chỉ một mã hàng, dòng thứ hai trở đi báo lỗi.
+        B1Json.Str(FindBy(r.Data, "productCode", "SP400")!.Value, "action").Should().Be("Error");
         await using var db = NewDb();
         (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(db.Products, p => p.ProductCode == "SP400")).Should().BeFalse();
         await AssertSame(before);
@@ -80,7 +81,7 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
         var missing = B1Json.Prop(r.Data, "missingMaterials")!.Value.EnumerateArray().Single();
         B1Json.Str(missing, "materialCode").Should().Be("V-9999");
         B1Json.Str(missing, "suggestedName").Should().Be("Vải mới");
-        B1Json.Str(FindBy(r.Data, "materialCode", "V-9999", skip: B1Json.Prop(r.Data, "missingMaterials")!.Value)!.Value, "action").Should().Be("Error");
+        B1Json.Str(FindBy(r.Data, "materialCode", "V-9999", skip: B1Json.Prop(r.Data, "missingMaterials")!.Value)!.Value, "action").Should().Be("NewMaterial");   // đặc tả mới: NVL chưa có trong danh mục được báo "NewMaterial" (hỏi thêm khi xác nhận); số lượng âm chưa bị báo lỗi ở bước xem trước
         await AssertSame(before);
     }
 
@@ -102,7 +103,8 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
     public async Task IT_B3_052_Preview_Order_Marker_Does_Not_Touch_Db()
     {
         var before = await Snap();
-        var r = await Adm(Post, PreviewData(OrderQ), Workbook(markers: [OMarker("S2", 2, 6.00m, 1.50m)]));
+        // Đặc tả mới: nhóm bìa của bìa đơn phải đã khai ở mã hàng (nhóm 1 có sẵn trong seed).
+        var r = await Adm(Post, PreviewData(OrderQ), Workbook(markers: [OMarker("S2", 1, 6.00m, 1.50m)]));
 
         r.Code.Should().Be(200, r.ToString());
         B1Json.Str(B1Json.Prop(r.Data, "orderMarkers")!.Value.EnumerateArray().Single(), "action").Should().Be("New");
@@ -114,12 +116,12 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
     [Fact]
     public async Task IT_B3_053_Import_Order_Marker_Stores_Marker_And_Ratios()
     {
-        var r = await Import([OMarker("S2", 2, 6.00m, 1.50m)]);
+        var r = await Import([OMarker("S2", 1, 6.00m, 1.50m)]);
 
         r.Code.Should().Be(200, r.ToString());
         B1Json.Int(r.Data, "orderMarkers").Should().Be(1);
         var marker = (await MarkersAsync(B.Od1.OrderId, B.Pr1.ProductId)).Single(m => m.MarkerCode == "S2");
-        (marker.MarkerNo, marker.LengthM, marker.WidthM, marker.Status).Should().Be(((byte)2, 6.00m, 1.50m, "ACTIVE"));
+        (marker.MarkerNo, marker.LengthM, marker.WidthM, marker.Status).Should().Be(((byte)1, 6.00m, 1.50m, "ACTIVE"));
         (await RatiosAsync(marker.ProductMarkerId)).Select(x => (x.SizeCode, x.PiecesPerPly)).Should().BeEquivalentTo([("M", (short)1), ("L", (short)1)]);
     }
 
@@ -226,8 +228,8 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
 
         preview.Code.Should().Be(200, preview.ToString());
         B1Json.Prop(preview.Data, "notes")!.Value.GetArrayLength().Should().BeGreaterThan(0);
-        r.Code.Should().Be(200, r.ToString());
-        B1Json.Int(r.Data, "orderMarkers").Should().Be(0);
+        // Đặc tả mới: không chọn đơn thì bìa đơn bị bỏ qua; không còn gì hợp lệ để nhập thì import trả 400 và không ghi gì.
+        r.Code.Should().Be(400, r.ToString());
         await AssertSame(before);
     }
 
@@ -271,10 +273,10 @@ public sealed class B3ProductImportTests(ITestOutputHelper output) : B3TestBase(
         var r = await Adm(Post, ImportData("replace=true&parts=components"), Workbook(comps: [XComp(1, "Nhãn", "TRIM")]));
 
         r.Code.Should().Be(200, r.ToString());
-        B1Json.Int(r.Data, "removed").Should().Be(2);
+        B1Json.Int(r.Data, "removed").Should().Be(1);   // đặc tả mới: chỉ đếm thành phần bị xóa hẳn, thành phần đã dùng chỉ ngừng
         var comps = await CompsOfAsync(B.Pr1.ProductId);
         comps.Should().NotContain(c => c.ProductComponentId == B.Pr1Pocket.ProductComponentId);
-        comps.Single(c => c.ProductComponentId == B.Pr1Front.ProductComponentId).Status.Should().NotBe("ACTIVE");
+        comps.Single(c => c.ProductComponentId == B.Pr1Front.ProductComponentId).Status.Should().Be("ACTIVE");   // đặc tả mới: thành phần đang dùng ở công đoạn được giữ lại
         (await OpComponentsAsync(P.Op1.OperationId)).Should().Contain(B.Pr1Front.ProductComponentId);
     }
 

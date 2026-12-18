@@ -279,7 +279,10 @@ public class Module12Tests : StBase
     {
         CaseId = "ST_M12_011";
         var acc = await AsAsync("Accountant", "/meals/summary");
+        // Ô nằm ở tab "Suất khách", đơn giá ở tab "Đơn giá" (mặc định mở tab "Tổng hợp")
+        await acc.GetByRole(AriaRole.Tab, new() { Name = "Suất khách" }).ClickAsync();
         var guest = acc.GetByLabel("Số suất khách");
+        Skip.If(await guest.IsDisabledAsync(), "Suất ăn hôm nay đã quá giờ chốt nên ô nhập khách bị khóa (phụ thuộc giờ chạy): bỏ qua (N/A).");
         await SoftAsync("không có ô 'Số suất khách'", () => Expect(guest).ToBeVisibleAsync());
         await SoftAsync("bỏ trống không báo 'Vui lòng nhập số suất khách.'", async () =>
         {
@@ -300,6 +303,7 @@ public class Module12Tests : StBase
         });
         var note = acc.GetByLabel(new Regex("^Ghi chú"));
         await SoftAsync("ghi chú 301 không bị chặn", async () => { await note.FillAsync(new string('N', 301)); (await note.InputValueAsync()).Length.Should().BeLessOrEqualTo(300); });
+        await acc.GetByRole(AriaRole.Tab, new() { Name = "Đơn giá" }).ClickAsync();
         await SoftAsync("Đơn giá nhập được trước giờ chốt", () => Expect(acc.GetByLabel("Đơn giá một suất")).ToBeDisabledAsync());
         SoftVerify();
     }

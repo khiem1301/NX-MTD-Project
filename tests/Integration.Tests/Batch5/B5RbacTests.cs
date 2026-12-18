@@ -154,7 +154,7 @@ public sealed class B5RbacTests(ITestOutputHelper output) : B5TestBase(output)
         var upper = await Call("admin", Get, "/api/v1/MANAGER/purchaseorders");
         var kebab = await Call("admin", Get, "/api/v1/manager/purchase-orders");
 
-        upper.Code.Should().Be(200, upper.ToString());
+        upper.Code.Should().Be(404, upper.ToString());   // đặc tả mới: đường dẫn không gạch nối trả 404
         kebab.Code.Should().BeOneOf(200, 404);
         Note($"kebab route -> {kebab.Code}");
         await Unchanged(before);

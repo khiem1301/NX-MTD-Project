@@ -18,10 +18,11 @@ public sealed class MaterialService : IMaterialService
 
     private readonly IUnitOfWork _uow;
     private readonly IAppLock _locks;
+    private readonly IAuditLogService _audit;
 
-    public MaterialService(IUnitOfWork uow, IAppLock locks)
+    public MaterialService(IUnitOfWork uow, IAppLock locks, IAuditLogService audit)
     {
-        _uow = uow; _locks = locks;
+        _uow = uow; _locks = locks; _audit = audit;
     }
 
     private IQueryable<Material> Materials => _uow.Repository<Material>().Query();
@@ -75,6 +76,8 @@ public sealed class MaterialService : IMaterialService
             };
             await _uow.Repository<Material>().AddAsync(material);
             await _uow.SaveChangesAsync();
+            _audit.Add(new AuditEntry(nameof(Material), material.MaterialId, AuditActions.Insert, null, Snapshot(material)));
+            await _uow.SaveChangesAsync();
             return Result<MaterialDto>.Success(MapDto(material));
         });
 
@@ -91,11 +94,13 @@ public sealed class MaterialService : IMaterialService
         if (color != material.Color && await IsUsedAsync(materialId, ct))
             return Result<MaterialDto>.Failure(ErrorCodes.WarehouseMaterialInUse, WarehouseMessages.MaterialColorInUse);
 
+        var before = Snapshot(material);
         material.MaterialName = name;
         material.Color = color;
         material.MaterialType = dto.MaterialType;
         material.Unit = UnitOf(dto.MaterialType, dto.Unit);
         material.WidthM = WidthOf(dto.MaterialType, dto.WidthM);
+        _audit.Add(new AuditEntry(nameof(Material), materialId, AuditActions.Update, before, Snapshot(material)));
         await _uow.SaveChangesAsync();
         return Result<MaterialDto>.Success(MapDto(material));
     }
@@ -105,7 +110,9 @@ public sealed class MaterialService : IMaterialService
         var material = await Materials.FirstOrDefaultAsync(m => m.MaterialId == materialId, ct);
         if (material is null) return Result.Failure(ErrorCodes.CommonNotFound, WarehouseMessages.NotFound, ResultKind.NotFound);
 
+        var oldStatus = material.Status;
         material.Status = dto.Status;
+        _audit.Add(new AuditEntry(nameof(Material), materialId, AuditActions.Update, new { Status = oldStatus }, new { material.Status }));
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.MaterialStatusChanged);
     }
@@ -117,10 +124,14 @@ public sealed class MaterialService : IMaterialService
         if (material is null) return Result.Failure(ErrorCodes.CommonNotFound, WarehouseMessages.NotFound, ResultKind.NotFound);
         if (material.Status == MaterialStatuses.Active) return Result.Success(WarehouseMessages.MaterialStatusChanged);
 
+        var oldStatus = material.Status;
         material.Status = MaterialStatuses.Active;
+        _audit.Add(new AuditEntry(nameof(Material), material.MaterialId, AuditActions.Update, new { Status = oldStatus }, new { material.Status }));
         await _uow.SaveChangesAsync();
         return Result.Success(WarehouseMessages.MaterialStatusChanged);
     }
+
+    private static object Snapshot(Material m) => new { m.MaterialCode, m.MaterialName, m.MaterialType, m.Unit, m.WidthM, m.Color, m.Status };
 
     /// <summary>Mã NVL lưu chữ hoa (UQ_Material_Code); so trùng không phân biệt hoa thường.</summary>
     public static string CodeOf(string code) => code.Trim().ToUpperInvariant();

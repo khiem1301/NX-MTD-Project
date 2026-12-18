@@ -56,7 +56,8 @@ public sealed class B11RequestCreateTests(ITestOutputHelper output) : B11TestBas
         (row.RequestTypeCode, row.Status).Should().Be(("SPARE_PARTS", "PENDING_APPROVAL"));
         row.RowVer.Should().NotBeNullOrEmpty();
         (await Q(db => db.RequestLines.Where(x => x.RequestId == row.RequestId).Select(x => x.Quantity).ToListAsync())).Should().Equal(20m);
-        (await AuditedAfter(audit)).Should().BeTrue();
+        // Đặc tả mới (D18): tạo đơn xin vật tư không ghi AuditLog INSERT.
+        (await AuditedAfter(audit)).Should().BeFalse();
     }
 
     [Fact]

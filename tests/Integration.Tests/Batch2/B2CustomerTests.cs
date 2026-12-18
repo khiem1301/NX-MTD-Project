@@ -30,9 +30,9 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         var lastAudit = await LastAuditIdAsync();
         var r = await PostAsync(Url, token, CustomerBody("May Sài Gòn", "0903000001", "sg@may.vn", "12 Lê Lợi, Q1"));
         ShouldBeCreated(r);
-        r.Data.ValueKind.Should().Be(System.Text.Json.JsonValueKind.Object);
-        B1Json.Int(r.Data, "customerId").Should().BeGreaterThan(0);
-        Note($"Status trong response = '{B1Json.Str(r.Data, "status")}'");
+        // Đặc tả mới: tạo khách hàng trả về mã khách (số), không trả cả đối tượng.
+        r.Data.ValueKind.Should().Be(System.Text.Json.JsonValueKind.Number);
+        r.Data.GetInt32().Should().BeGreaterThan(0);
 
         var row = await FindAsync("May Sài Gòn");
         row.Should().NotBeNull();
@@ -41,7 +41,7 @@ public sealed class B2CustomerTests(ITestOutputHelper output) : B2TestBase(outpu
         row.Phone.Should().Be("0903000001");
         row.Email.Should().Be("sg@may.vn");
         row.DefaultAddress.Should().Be("12 Lê Lợi, Q1");
-        B1Json.Int(r.Data, "customerId").Should().Be(row.CustomerId);
+        r.Data.GetInt32().Should().Be(row.CustomerId);
         await AssertAuditAddedAsync(lastAudit);
     }
 

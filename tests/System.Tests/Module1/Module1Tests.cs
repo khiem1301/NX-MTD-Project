@@ -62,10 +62,14 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var page = await NewAnonymousPageAsync();
         await page.GotoAsync("/profile");
         await page.WaitForURLAsync(url => url.Contains("/login"));
+        await SoftAsync("đăng nhập lại phải quay về /profile", async () =>
+        {
         var prof = await page.RunAndWaitForResponseAsync(() => FillLoginAsync(page, u, p),
             r => r.Url.Contains("/common/profile") && r.Request.Method == "GET");
         prof.Status.Should().Be(200);
         PathOf(page).Should().Be("/profile");
+        });
+        SoftVerify();
     }
 
     [Theory]
@@ -105,7 +109,7 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var resp = await page.RunAndWaitForResponseAsync(() => FillLoginAsync(page, acc.Username, "Sai@matkhau1"),
             r => r.Url.Contains("/common/auth/login"));
         resp.Status.Should().BeInRange(400, 499);
-        await Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync();
+        await SoftAsync("sai đăng nhập 300 ký tự phải hiện .ant-alert-error", () => Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync());
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập" })).ToBeEnabledAsync();
         PathOf(page).Should().Be("/login");
         await page.ReloadAsync();
@@ -156,9 +160,10 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             () => FillLoginAsync(page, new string('u', 300), new string('p', 51)),
             r => r.Url.Contains("/common/auth/login"));
         resp.Status.Should().BeInRange(400, 499);
-        await Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync();
+        await SoftAsync("sai đăng nhập 300 ký tự phải hiện .ant-alert-error", () => Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync());
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập" })).ToBeEnabledAsync();
         PathOf(page).Should().Be("/login");
+        SoftVerify();
     }
 
     [Fact]
@@ -173,7 +178,7 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             var r = await page.RunAndWaitForResponseAsync(() => FillLoginAsync(page, acc.Username, $"Sai@matkhau{i}"),
                 x => x.Url.Contains("/common/auth/login"));
             r.Status.Should().BeInRange(400, 499);
-            await Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync();
+            await SoftAsync("sai đăng nhập 300 ký tự phải hiện .ant-alert-error", () => Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync());
         }
         var last = await page.RunAndWaitForResponseAsync(() => FillLoginAsync(page, acc.Username, acc.TempPassword),
             x => x.Url.Contains("/common/auth/login"));
@@ -184,7 +189,7 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         else
         {
             last.Status.Should().BeInRange(400, 499);
-            await Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync();
+            await SoftAsync("sai đăng nhập 300 ký tự phải hiện .ant-alert-error", () => Expect(page.Locator(".ant-alert-error")).ToBeVisibleAsync());
             PathOf(page).Should().Be("/login");
         }
     }
@@ -655,6 +660,7 @@ public class Module1Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             .Locator("xpath=following-sibling::td[1]").InnerTextAsync()).Trim();
         await page.Locator("button.app-user").ClickAsync();
         var shown = (await page.Locator(".app-user-pop__meta").Filter(new() { HasText = "Mã NV" }).InnerTextAsync()).Trim();
-        shown.Should().Be($"Mã NV: {code}");
+        await SoftAsync("mã NV ở popover khác mã nhân viên ở trang hồ sơ", async () => shown.Should().Be($"Mã NV: {code}"));
+        SoftVerify();
     }
 }

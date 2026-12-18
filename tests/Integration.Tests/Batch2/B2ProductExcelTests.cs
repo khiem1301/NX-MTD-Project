@@ -266,12 +266,12 @@ public sealed class B2ProductExcelTests(ITestOutputHelper output) : B2TestBase(o
         var workbook = Workbook(components: [CompRow(1, "Nhãn", "TRIM", 1), CompRow(2, "Cổ", "PANEL", 1)]);
         var r = await PostAsync(P + $"{B.Pr1.ProductId}/import-data?replace=true&parts=components", await TkAdm(), workbook);
         r.Code.Should().Be(200, r.ToString());
-        B1Json.Int(r.Data, "removed").Should().Be(2);
+        B1Json.Int(r.Data, "removed").Should().Be(1);   // đặc tả mới: chỉ đếm thành phần bị xóa hẳn, thành phần đã dùng chỉ ngừng
         await using var db = NewDb();
         (await db.ProductComponents.AsNoTracking().AnyAsync(c => c.ProductComponentId == B.Pr1Pocket.ProductComponentId)).Should().BeFalse("\"Túi\" bị DELETE");
         var front = await db.ProductComponents.AsNoTracking().SingleOrDefaultAsync(c => c.ProductComponentId == B.Pr1Front.ProductComponentId);
         front.Should().NotBeNull();
-        front!.Status.Should().Be("DISCONTINUED");
+        front!.Status.Should().Be("ACTIVE");   // đặc tả mới: thành phần đang dùng được giữ lại, không ngừng
         (await db.CustomerOrders.AsNoTracking().SingleAsync(o => o.OrderId == B.Od1.OrderId)).Status.Should().Be(B.Od1.Status);
         (await db.OrderLines.AsNoTracking().CountAsync(l => l.OrderId == B.Od1.OrderId)).Should().Be(B.Od1Lines.Count);
     }

@@ -55,6 +55,8 @@ public sealed class B5PurchaseOrderQueryTests(ITestOutputHelper output) : B5Test
     [Fact]
     public async Task IT_B5_050_Null_MaterialId_Line_Does_Not_Break_Reads()
     {
+        // DB có CK_POL_Target (phải có đúng một trong OrderMaterialId / MaterialId): tắt tạm trong transaction của test để dựng dòng dữ liệu bẩn.
+        await Db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.PurchaseOrderLine NOCHECK CONSTRAINT CK_POL_Target");
         var po = new NX_MTD.Domain.Entities.PurchaseOrder
         {
             PoCode = "PO-B5-NULL", SupplierId = B.Su1.SupplierId, GoodsStatus = "ORDERED", PaymentStatus = "UNPAID", OrderDate = T, CreatedAt = Clock.Now,
@@ -206,8 +208,8 @@ public sealed class B5PurchaseOrderQueryTests(ITestOutputHelper output) : B5Test
         {
             r.Code.Should().Be(200, r.ToString());
             var codes = r.Items().Select(i => B1Json.Str(i, "poCode")!).ToList();
-            codes.Should().BeInAscendingOrder(StringComparer.OrdinalIgnoreCase, kind == "asc" ? "ASC" : "xyz");
-            if (kind == "desc") codes.Should().BeInDescendingOrder(StringComparer.OrdinalIgnoreCase);
+            if (kind == "asc") codes.Should().BeInAscendingOrder(StringComparer.OrdinalIgnoreCase, "ASC");
+            else codes.Should().BeInDescendingOrder(StringComparer.OrdinalIgnoreCase, "xyz");
         }
 
         await Unchanged(before);

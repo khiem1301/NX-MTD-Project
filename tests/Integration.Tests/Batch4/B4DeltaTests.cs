@@ -44,7 +44,7 @@ public sealed class B4DeltaTests(ITestOutputHelper output) : B4TestBase(output)
 
     [Fact] public Task IT_B4_173_Null_Budget_Percents_Are_Stored_As_Null() => AssertRefusedAsync(null, null);   // Chốt Spec: bắt buộc nhập
     [Fact] public Task IT_B4_174_Zero_Budget_Percents_Are_Stored() => AssertSavedAsync(0m, 0m);
-    [Fact] public Task IT_B4_175_Hundred_Budget_Percents_Are_Stored() => AssertSavedAsync(100m, 100m);
+    [Fact] public Task IT_B4_175_Hundred_Budget_Percents_Are_Stored() => AssertRefusedAsync(100m, 100m);   // Đặc tả mới: tổng % mua NVL và % trả công phải nhỏ hơn 100
     [Fact] public Task IT_B4_176_Material_Percent_Below_Zero_Returns_400() => AssertRefusedAsync(-0.01m, null);
     [Fact] public Task IT_B4_177_Material_Percent_Above_Hundred_Returns_400() => AssertRefusedAsync(100.01m, null);
     [Fact] public Task IT_B4_178_Labor_Percent_Below_Zero_Returns_400() => AssertRefusedAsync(null, -0.01m);

@@ -83,7 +83,7 @@ public sealed class B3RbacTests(ITestOutputHelper output) : B3TestBase(output)
         var r = await Adm(Get, url);
         r.ShouldNotBeServerError();
         if (kebab) { r.Code.Should().BeOneOf(200, 404); Note($"kebab piece-rates → {r.Code}"); }
-        else r.Code.Should().Be(200, r.ToString());
+        else r.Code.Should().Be(404, r.ToString());   // đặc tả mới: chỉ nhận đường dẫn kebab-case, đường dẫn PascalCase trả 404
         await AssertSame(before);
     }
 }

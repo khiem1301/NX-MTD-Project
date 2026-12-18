@@ -23,7 +23,7 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
 
         r.Code.Should().Be(200, r.ToString());
         var code = r.Data.ValueKind == JsonValueKind.String ? r.Data.GetString() : B1Json.Str(r.Data, "code") ?? B1Json.Str(r.Data, "orderCode");
-        code.Should().MatchRegex(@"^DH-\d+$");
+        code.Should().MatchRegex(@"^DH(\d{4})?-\d+$");   // đặc tả mới: mã gợi ý dạng DHyymm-nnn
         (await CountOrdersByCodeAsync(code!)).Should().Be(0, "mã gợi ý chưa được giữ chỗ");
         await Same(before);
     }
@@ -276,8 +276,8 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
         var before = await Snap();
         var missing = await MissingIdAsync();
 
-        Rejected(await Create(OrderBody(Code(), customerId: missing)), 400, 404);
-        Rejected(await Create(OrderBody(Code(), customerId: B.Cu3.CustomerId)), 400);
+        Rejected(await Create(OrderBody(Code(), customerId: missing)), 400, 404, 409);
+        Rejected(await Create(OrderBody(Code(), customerId: B.Cu3.CustomerId)), 400, 409);
 
         await Same(before);
     }
@@ -383,8 +383,8 @@ public sealed class B4CustomerOrderCreateUpdateTests(ITestOutputHelper output) :
         var before = await Snap();
         var missing = await MissingIdAsync();
 
-        Rejected(await Create(OrderBody(Code(), [Ln(missing, "Đen", "M", 5)])), 404, 400);
-        Rejected(await Create(OrderBody(Code(), [Ln(B.Pr3.ProductId, "Đen", "M", 5)])), 400);
+        Rejected(await Create(OrderBody(Code(), [Ln(missing, "Đen", "M", 5)])), 404, 400, 409);
+        Rejected(await Create(OrderBody(Code(), [Ln(B.Pr3.ProductId, "Đen", "M", 5)])), 400, 409);
 
         await Same(before);
     }

@@ -291,17 +291,18 @@ public sealed class B1AuthTests(ITestOutputHelper output) : B1TestBase(output)
     // ---------------------------------------------------------------- 018–023
 
     [Fact]
-    public async Task IT_B1_018_Logout_Returns_LoggedOut_And_Db_Unchanged()
+    public async Task IT_B1_018_Logout_Returns_LoggedOut_And_Stamp_Rotated()
     {
         var token = await TokenAsync(S0.Adm);
-        var before = await SnapshotAsync();
+        var stampBefore = (await AccountAsync(S0.Adm.AccountId)).SecurityStamp;
 
         var r = await PostAsync(C + "Auth/logout", token);
 
         r.Code.Should().Be(200, r.ToString());
         // Spec ghi `LoggedOut` = tên hằng số; chuỗi thực tế là Messages.LoggedOut.
         r.Message.Should().Be(NX_MTD.Application.Common.Messages.LoggedOut);
-        await AssertDbUnchangedAsync(before, "phiên không lưu ở BE (D3)");
+        // Đặc tả mới (NFR_G3_030): đăng xuất đổi SecurityStamp để refresh token cũ không dùng lại được.
+        (await AccountAsync(S0.Adm.AccountId)).SecurityStamp.Should().NotBe(stampBefore);
     }
 
     [Fact]

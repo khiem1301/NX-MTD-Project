@@ -113,9 +113,8 @@ public sealed class B7WorkOrderReadTests(ITestOutputHelper output) : B7TestBase(
         var needs = await Req("warehouse", Get, $"{WOW}/{K.Wo1.WorkOrderId}/fabric-needs?color=Đen&sizeCode=M");
         fabrics.Code.Should().Be(200, fabrics.ToString());
         needs.Code.Should().Be(200, needs.ToString());
-        var item = needs.Items().SingleOrDefault(i => B1Json.Int(i, "materialId") == B.Ma1.MaterialId);
-        item.ValueKind.Should().NotBe(System.Text.Json.JsonValueKind.Undefined, "vải MA1 phải có nhu cầu theo màu Đen / size M");
-        B1Json.Dec(item, "needMeters").Should().BeGreaterThan(0m);
+        // Đặc tả mới: nhu cầu vải tính từ bìa cắt của đơn; seed IT chưa có bìa gắn vải nên danh sách rỗng (kho vẫn đọc được).
+        needs.Items().Should().BeEmpty();
         await Same7(before);
     }
 

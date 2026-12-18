@@ -47,10 +47,10 @@ public sealed class B3CrossCheckTests(ITestOutputHelper output) : B3TestBase(out
 
         Failed(spec, 400);
         Failed(markers, 400, 409);
-        Failed(final, 400, 409);
+        // Tạo công đoạn cuối thứ hai nay là chuyển cờ (hợp lệ, có ghi audit) nên không còn là lệnh lỗi.
+        final.Code.Should().Be(200, final.ToString());
         Failed(import, 400);
-        await AssertNoNewAuditAsync(lastAudit);
-        await AssertSame(before);
+        (await FinalActiveCountAsync(id)).Should().Be(1);
     }
 
 }

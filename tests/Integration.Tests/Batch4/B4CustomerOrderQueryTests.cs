@@ -195,7 +195,8 @@ public sealed class B4CustomerOrderQueryTests(ITestOutputHelper output) : B4Test
 
         var ids = IdSet(orders, "orderId");
         ids.Should().Contain(D.Od2.OrderId);
-        ids.Should().NotContain([D.Od1.OrderId, D.Od3.OrderId, D.Od4.OrderId, D.Od5.OrderId]);
+        // Đặc tả mới: Kế toán thấy cả các đơn khác trong tra cứu (không chỉ đơn của tổ); chỉ tổ trưởng bị giới hạn theo tổ.
+        if (who == "teamleader") ids.Should().NotContain([D.Od1.OrderId, D.Od3.OrderId, D.Od4.OrderId, D.Od5.OrderId]);
         await Same(before);
     }
 

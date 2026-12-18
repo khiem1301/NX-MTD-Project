@@ -38,7 +38,8 @@ public sealed class B7CrossCheckTests(ITestOutputHelper output) : B7TestBase(out
             B1Json.Int(line, "handedQty").Should().Be(40);
         }
 
-        (await ViewAsync(K.Wol3.WorkOrderLineId)).Should().Be((40, 40));
+        // Đặc tả mới: view chỉ đếm phiếu bàn giao đã được kho nhận (10), API trả cả phiếu chờ nhận (40).
+        (await ViewAsync(K.Wol3.WorkOrderLineId)).Should().Be((40, 10));
         (await CutSumAsync(K.Wo2.WorkOrderId, K.Ol3.OrderLineId)).Should().Be(40);
         (await HandedSumAsync(K.Wo2.WorkOrderId, K.Ol3.OrderLineId)).Should().Be(40);
         await Same7(before);

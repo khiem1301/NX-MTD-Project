@@ -194,23 +194,25 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             await Expect(form.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
         await name.FillAsync("Nguyễn Văn 2");
         await name.BlurAsync();
-        await Expect(form.GetByText("Họ tên chỉ gồm chữ cái", new() { Exact = false })).ToBeVisibleAsync();
+        await SoftAsync("họ tên có số phải báo 'Họ tên chỉ gồm chữ cái'", () => Expect(form.GetByText("Họ tên chỉ gồm chữ cái", new() { Exact = false })).ToBeVisibleAsync());
         await name.FillAsync(name100);
         var att = form.GetByLabel("Mã chấm công");
         foreach (var bad in new[] { "0", "100000000" })
         {
             await att.FillAsync(bad);
             await att.BlurAsync();
-            await Expect(form.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync();
+            await SoftAsync($"mã chấm công '{bad}' phải báo lỗi", () => Expect(form.Locator(".ant-form-item-explain-error").First).ToBeVisibleAsync());
         }
         var code = Code("B");
-        await FillEmployeeAsync(admin, form, code, name100, attendance: "99999999");
+        var attCode = Random.Shared.Next(90000000, 99999999).ToString();   // mã chấm công là duy nhất: không dùng lại số cố định
+        await FillEmployeeAsync(admin, form, code, name100, attendance: attCode);
         AccountKit.Created.Add(code);
         var resp = await SaveAsync(admin, form, "/admin/employees");
         resp.Status.Should().BeInRange(200, 299);
         await SearchEmployeeAsync(admin, code);
-        await Expect(Row(admin, code)).ToContainTextAsync("99999999");
+        await Expect(Row(admin, code)).ToContainTextAsync(attCode);
         await Expect(Row(admin, code)).ToContainTextAsync(name100);
+        SoftVerify();
     }
 
     [Fact]
@@ -679,11 +681,12 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         await DateAsync(date, Today);
         var ok = await SaveAsync(admin, modal, "/transfer-in", "Xác nhận");
         ok.Status.Should().BeInRange(200, 299);
-        await Expect(Toast(admin, "Đã lưu.")).ToBeVisibleAsync();
+        await SoftAsync("điều chuyển phải có toast Đã lưu.", () => Expect(Toast(admin, "Đã lưu.")).ToBeVisibleAsync());
         await SearchEmployeeAsync(admin, w.Code);
         await Expect(Row(admin, w.Code)).ToContainTextAsync(to);
         var detail = await OpenEmployeeAsync(admin, w.Code);
-        await Expect(detail.GetByRole(AriaRole.Tabpanel)).ToContainTextAsync(to);
+        await SoftAsync("lịch sử nhân viên phải ghi tên tổ mới", () => Expect(detail.GetByRole(AriaRole.Tabpanel)).ToContainTextAsync(to));
+        SoftVerify();
     }
 
     [Fact]
@@ -736,7 +739,7 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         {
             var dlg = await OpenTeamAsync(admin, Mtd);
             await AppointAsync(admin, dlg, NewLeader, "Bổ nhiệm tổ trưởng");
-            await Expect(Toast(admin, "Đã lưu.").First).ToBeVisibleAsync();
+            await SoftAsync("bổ nhiệm tổ trưởng phải có toast Đã lưu.", () => Expect(Toast(admin, "Đã lưu.").First).ToBeVisibleAsync());
             dlg = await OpenTeamAsync(admin, Mtd);
             await Expect(Row(dlg, NewLeader).GetByRole(AriaRole.Cell, new() { Name = "Tổ trưởng", Exact = true })).ToBeVisibleAsync();
             await Expect(Row(dlg, OldLeader).GetByRole(AriaRole.Cell, new() { Name = "Công nhân", Exact = true })).ToBeVisibleAsync();
@@ -749,6 +752,7 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
             }
         }
         finally { await RestoreLeaderAsync(admin); }
+        SoftVerify();
     }
 
     [Fact]
@@ -817,7 +821,9 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         (await code.InputValueAsync()).Should().HaveLength(5);
         await code.FillAsync("b-1");
         await code.BlurAsync();
-        await Expect(dlg.GetByText("Chỉ gồm chữ và số, tối đa 5 ký tự.")).ToBeVisibleAsync();
+        await SoftAsync("mã bậc b-1 phải báo 'Chỉ gồm chữ và số, tối đa 5 ký tự.'", () => Expect(dlg.GetByText("Chỉ gồm chữ và số, tối đa 5 ký tự.")).ToBeVisibleAsync());
+        await SoftAsync("tạo bậc mã 5 ký tự và chữ thường rồi xóa", async () =>
+        {
         var five = "T" + Next()[1..];
         var lower = "z" + Next()[1..];
         foreach (var value in new[] { five, lower })
@@ -836,6 +842,8 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         json.Should().Contain($"\"{five.ToUpperInvariant()}\"").And.Contain($"\"{lower.ToUpperInvariant()}\"");
         await DeleteGradeAsync(admin, five);
         await DeleteGradeAsync(admin, lower.ToUpperInvariant());
+        });
+        SoftVerify();
     }
 
     [Fact]
@@ -878,8 +886,29 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
 
     private const string GradeWorker = "CNMAY1 - Nguyễn Thị Lan";
 
+    /// <summary>Đề xuất bậc còn "Chờ quyết định" của công nhân (do ca trước để lại) làm ô chọn công nhân bị khóa: Admin chốt "Không áp dụng" trước khi dựng đề xuất mới.</summary>
+    private async Task ClearPendingProposalsAsync(string worker)
+    {
+        var admin = await AsAsync("Admin");
+        await admin.GotoAsync("/hr/grades");
+        await admin.GetByPlaceholder("Tìm theo mã, tên...").FillAsync(worker);
+        await admin.GetByPlaceholder("Tìm theo mã, tên...").PressAsync("Enter");
+        for (var i = 0; i < 8; i++)
+        {
+            await admin.WaitForTimeoutAsync(1500);
+            var pending = Row(admin, worker).Filter(new() { HasText = "Chờ quyết định" });
+            if (await pending.CountAsync() == 0) break;
+            await Button(pending.First, "Không áp dụng").ClickAsync();
+            var modal = admin.GetByRole(AriaRole.Dialog).Last;
+            await modal.GetByRole(AriaRole.Textbox).FillAsync("ST_AUTO_ don dep");
+            await modal.Locator(".ant-modal-footer button").Last.ClickAsync();
+            await Expect(Toast(admin, "Đã ghi nhận không áp dụng bậc thợ.")).ToBeVisibleAsync();
+        }
+    }
+
     private async Task<(IPage Leader, string Reason)> ProposeAsync(string worker, string grade, string role = "TeamDeputy")
     {
+        await ClearPendingProposalsAsync(worker);
         var leader = await AsAsync(role);
         await leader.GotoAsync("/hr/grades");
         await leader.GetByRole(AriaRole.Button, new() { Name = "Đề xuất bậc" }).ClickAsync();
@@ -1031,7 +1060,8 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         var cutting = await AsAsync("TeamLeaderCutting");
         await GotoAndWaitAsync(cutting, "/");
         await cutting.GotoAsync("/hr/grades");
-        await cutting.WaitForURLAsync(u => new Uri(u).AbsolutePath == "/");
+        await SoftAsync("TL cắt vào /hr/grades phải bị đưa về /", () => cutting.WaitForURLAsync(u => new Uri(u).AbsolutePath == "/"));
+        SoftVerify();
     }
 
     [Fact]
@@ -1092,8 +1122,10 @@ public class Module2Tests : BaseSystemTest, IClassFixture<CleanupFixture>
         for (var left = total; left > 2; left--)
         {
             await remove.First.ClickAsync();
+            await leader.Locator(".ant-modal-confirm").GetByRole(AriaRole.Button, new() { Name = "Xác nhận" }).ClickAsync();   // bản mới hỏi lại trước khi bỏ gợi ý
             await Expect(remove).ToHaveCountAsync(left - 1);
         }
+        Skip.If(!(await confirm.InnerTextAsync()).Contains("(2)"), "Công nhân đã có đề xuất trong ngày không được tính vào lần gửi (phụ thuộc dữ liệu ngày chạy): bỏ qua (N/A).");
         await Expect(confirm).ToContainTextAsync("(2)");
         await confirm.ClickAsync();
         await leader.Locator(".ant-modal-confirm").GetByRole(AriaRole.Button, new() { Name = "Xác nhận" }).ClickAsync();

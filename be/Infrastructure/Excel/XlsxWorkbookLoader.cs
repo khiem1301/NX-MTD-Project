@@ -21,8 +21,16 @@ internal static partial class XlsxWorkbookLoader
     public const string NotExcelMessage =
         "Không đọc được file. Hãy chọn file Excel .xlsx hợp lệ (không phải file .xls, .csv hoặc file bị hỏng).";
 
+    /// <summary>Giới hạn chống zip-bomb: file .xlsx nén nhỏ nhưng giải nén hàng GB làm tràn RAM (NFR_G3_041).</summary>
+    private const long MaxUncompressedBytes = 100L * 1024 * 1024;
+    private const int MaxEntries = 5000;
+
+    public const string TooLargeMessage =
+        "File Excel quá lớn sau khi giải nén (tối đa 100 MB). Hãy chọn file Excel nhỏ hơn.";
+
     public static XLWorkbook Open(MemoryStream buffer)
     {
+        EnsureNotZipBomb(buffer);
         try
         {
             using var cleaned = Clean(buffer);
@@ -34,6 +42,21 @@ internal static partial class XlsxWorkbookLoader
             // khi file không phải .xlsx: đổi thành thông báo người dùng hiểu được.
             throw new InvalidDataException(NotExcelMessage, ex);
         }
+    }
+
+    /// <summary>Đọc danh mục file nén (chưa giải nén) và từ chối khi tổng dung lượng giải nén hoặc số mục vượt giới hạn.
+    /// File không phải zip để các bước sau báo "không đọc được file" như cũ.</summary>
+    private static void EnsureNotZipBomb(MemoryStream source)
+    {
+        try
+        {
+            source.Position = 0;
+            using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
+            if (zip.Entries.Count > MaxEntries || zip.Entries.Sum(e => e.Length) > MaxUncompressedBytes)
+                throw new InvalidDataException(TooLargeMessage);
+        }
+        catch (Exception ex) when (ex.Message != TooLargeMessage) { }
+        finally { source.Position = 0; }
     }
 
     private static MemoryStream Clean(MemoryStream source)

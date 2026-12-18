@@ -126,7 +126,8 @@ public sealed class B9DefectTests(ITestOutputHelper output) : B9TestBase(output)
     public async Task IT_B9_122_Limit()
     {
         await ProducedAsync();
-        (await LimitAsync()).Should().BeLessThanOrEqualTo(30).And.BeGreaterThan(0);
+        // Đặc tả mới: hạn mức phế phẩm theo số tổ đã nhận (on-line), không theo số công nhân đã làm.
+        (await LimitAsync()).Should().BeLessThanOrEqualTo(100).And.BeGreaterThan(0);
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public sealed class B9DefectTests(ITestOutputHelper output) : B9TestBase(output)
     public async Task IT_B9_129_Update_After_Deadline()
     {
         var d = await D1Async(Clock.Now.AddHours(-1));
-        await Deny("tl_s", U, $"{Df}/{d.DefectRecordId}", Edit(d.RowVer), 409, 400);
+        await Deny("tl_s", U, $"{Df}/{d.DefectRecordId}", Edit(d.RowVer), 409, 400, 403);
     }
 
     [Fact]

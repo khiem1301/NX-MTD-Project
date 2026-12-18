@@ -36,6 +36,8 @@ public static class SortableSelect
     public static async Task<PagedResult<TDto>> ToPagedAsync<TEntity, TDto>(this IQueryable<TEntity> source,
         Expression<Func<TEntity, TDto>> selector, PageQuery query, CancellationToken ct)
     {
+        // Chỉ có SortDir=asc, không chọn cột: đảo thứ tự mặc định (mới nhất trước) bằng cột đầu của DTO (thường là Id).
+        if (string.IsNullOrWhiteSpace(query.SortBy) && !query.Desc) source = OrderByFirstColumn(source, selector);
         var sorted = OrderByRequested(source, selector, query.SortBy, query.Desc);
         if (ReferenceEquals(sorted, source)) return await source.Select(selector).ToPagedAsync(query, ct);
         try
@@ -47,6 +49,14 @@ public static class SortableSelect
             // EF không dịch được cột người dùng chọn sang SQL: danh sách vẫn phải hiện, giữ thứ tự mặc định.
             return await source.Select(selector).ToPagedAsync(query, ct);
         }
+    }
+
+    private static IQueryable<TEntity> OrderByFirstColumn<TEntity, TDto>(IQueryable<TEntity> source, Expression<Func<TEntity, TDto>> selector)
+    {
+        var first = MemberExpressions(selector.Body)?.Values.Select(Unwrap).FirstOrDefault();
+        return first is not null && IsSortable(first)
+            ? ApplyOrder(source, Expression.Lambda(first, selector.Parameters), desc: false, thenBy: false)
+            : source;
     }
 
     public static IQueryable<TEntity> OrderByRequested<TEntity, TDto>(IQueryable<TEntity> source,

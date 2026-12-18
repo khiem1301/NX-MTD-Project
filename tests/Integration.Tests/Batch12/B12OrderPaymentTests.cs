@@ -147,8 +147,14 @@ public sealed class B12OrderPaymentTests(ITestOutputHelper output) : B12TestBase
         $"{{\"amount\":1e17,\"reason\":\"x\",\"rowVer\":\"{await RowVer1()}\"}}", "400");
 
     [Fact]
-    public Task IT_B12_017_Order_Not_Delivered() => Reject("acc", Pu, $"{Pay}/{O2.O.OrderId}/final-amount",
-        new { amount = 1000, reason = "x", rowVer = B64(O2.O.RowVer) }, "400", "409");
+    public async Task IT_B12_017_Order_Not_Delivered()
+    {
+        // Đặc tả mới: đơn chưa giao vẫn chốt được giá trị (app không kiểm trạng thái đơn).
+        var r = await PutFinal2(O2.O.OrderId, new { amount = 1000, reason = "x", rowVer = B64(O2.O.RowVer) });
+        r.Code.Should().Be(200, r.ToString());
+    }
+
+    private async Task<Api> PutFinal2(int orderId, object body) => await Put("acc", $"{Pay}/{orderId}/final-amount", body);
 
     private async Task<Dictionary<string, object?>> Payment(decimal amount = 5_000_000, string method = "BankTransfer", string note = "Đợt 1") => new()
     {
