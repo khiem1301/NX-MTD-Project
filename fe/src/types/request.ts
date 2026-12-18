@@ -112,7 +112,11 @@ export type RequestListQuery = {
   keyword?: string;
   requestType?: RequestType;
   status?: RequestStatus | 'All';
+  /** Chỉ hộp đơn của Admin: đơn mình xử lý hay đơn do vai trò khác xử lý; bỏ trống = tất cả. */
+  handledBy?: RequestHandledBy;
 };
+
+export type RequestHandledBy = 'Me' | 'Others';
 
 export type RequestAction =
   | { kind: 'approve'; id: number; note?: string | null; rowVer: string }

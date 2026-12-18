@@ -1,3 +1,4 @@
+import type { ExcelEditSummary } from '@/components/common/excelEdits';
 import type { OrderImportPreview, OrderImportRow } from '../types';
 import {
   sortSizes,
@@ -81,6 +82,31 @@ const mergeIntoBlock = (
       return filled;
     }),
   };
+};
+
+/**
+ * DEV-ALL-251: số chỗ trên form đơn đang khác file Excel đã Áp dụng — ô màu / số lượng sửa khác gốc, và dòng màu của file đã bị xóa khỏi
+ * form. Khớp cách đánh dấu ô tím ở blockGridColumns (số lượng trống tính là 0). Không có file đã áp dụng thì không có gì để so.
+ */
+export const countImportEdits = (
+  blocks: readonly ProductBlock[],
+  baseline: ImportBaseline,
+): ExcelEditSummary => {
+  const rows = new Map(blocks.flatMap((b) => b.rows).map((r) => [r.key, r] as const));
+  let edited = 0;
+  let removed = 0;
+  for (const [key, base] of Object.entries(baseline)) {
+    const row = rows.get(key);
+    if (!row) {
+      removed += 1;
+      continue;
+    }
+    if (row.color.trim() !== base.color.trim()) edited += 1;
+    for (const [size, qty] of Object.entries(base.qty)) {
+      if ((row.cells[size]?.qty ?? 0) !== qty) edited += 1;
+    }
+  }
+  return { edited, added: 0, removed };
 };
 
 /** Gốc của dòng màu sau khi nhập: size file ghi lấy số của file, size được điền 0 lấy 0; size cũ file không đụng tới thì không so. */

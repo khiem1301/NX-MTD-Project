@@ -74,6 +74,22 @@ public sealed record CreateAttendanceAdjustmentDto(
     int EmployeeId, DateOnly WorkDate, string AdjustmentType, string Reason,
     int? RequestId, TimeOnly? CheckIn, TimeOnly? CheckOut);
 
+/// <summary>Kế toán chấm bù cho nhiều nhân viên cùng một ngày, cùng loại, giờ vào / ra và lý do (DEV-ALL-249). Tất cả hoặc không ai.</summary>
+public sealed record CreateAttendanceAdjustmentBatchDto(
+    IReadOnlyList<int> EmployeeIds, DateOnly WorkDate, string AdjustmentType, string Reason,
+    int? RequestId, TimeOnly? CheckIn, TimeOnly? CheckOut);
+
+/// <summary>Một nhân viên được nêu trong đơn Chấm công bù, kèm trạng thái để Kế toán biết chấm được hay không.</summary>
+public sealed record AttendanceCorrectionEmployeeDto(
+    int EmployeeId, string EmployeeCode, string FullName, string? TeamCode, bool IsActive, bool AlreadyAdjusted);
+
+/// <summary>Nội dung đơn Chấm công bù đã đọc ra để điền sẵn form chấm hộ (DEV-ALL-249).
+/// UnknownCodes = mã trong đơn không còn nhân viên nào; đơn viết tay kiểu cũ thì Employees rỗng và Note là cả nội dung.</summary>
+public sealed record AttendanceCorrectionRequestDto(
+    int RequestId, string RequestCode, string Status, string? Title, DateOnly? WorkDate,
+    TimeOnly? CheckIn, TimeOnly? CheckOut, string? Note,
+    IReadOnlyList<AttendanceCorrectionEmployeeDto> Employees, IReadOnlyList<string> UnknownCodes);
+
 /// <summary>Một dòng chấm bù để hiển thị trong danh sách.</summary>
 public sealed record AttendanceAdjustmentDto(
     int AttendanceAdjustmentId, int EmployeeId, string EmployeeCode, string FullName,

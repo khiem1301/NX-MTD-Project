@@ -530,4 +530,43 @@ public class MealValidatorTests
     public void Price_Valid_HasNoError() =>
         _price.TestValidate(new SetMealPriceDto(new DateOnly(2026, 10, 21), 20000m))
             .ShouldNotHaveAnyValidationErrors();
+
+    // DEV-ALL-252: trần đầu vào để cột INT / DECIMAL(18,2) và tổng = số suất × đơn giá không tràn.
+    [Fact]
+    public void Price_AboveCeiling_HasError() =>
+        _price.TestValidate(new SetMealPriceDto(new DateOnly(2026, 10, 21), MealInputLimits.MaxPrice + 1m))
+            .ShouldHaveValidationErrorFor(x => x.MealPrice);
+
+    [Fact]
+    public void Price_AtCeiling_HasNoError() =>
+        _price.TestValidate(new SetMealPriceDto(new DateOnly(2026, 10, 21), MealInputLimits.MaxPrice))
+            .ShouldNotHaveAnyValidationErrors();
+
+    [Fact]
+    public void Guest_AboveCeiling_HasError() =>
+        _guest.TestValidate(new SetGuestMealDto(new DateOnly(2026, 10, 21), MealInputLimits.MaxCount + 1, null))
+            .ShouldHaveValidationErrorFor(x => x.GuestCount);
+
+    [Fact]
+    public void Guest_IntMax_HasErrorInsteadOfOverflowing() =>
+        _guest.TestValidate(new SetGuestMealDto(new DateOnly(2026, 10, 21), int.MaxValue, null))
+            .ShouldHaveValidationErrorFor(x => x.GuestCount);
+
+    [Fact]
+    public void Guest_AtCeiling_HasNoError() =>
+        _guest.TestValidate(new SetGuestMealDto(new DateOnly(2026, 10, 21), MealInputLimits.MaxCount, null))
+            .ShouldNotHaveAnyValidationErrors();
+
+    [Fact]
+    public void Confirm_CountAboveCeiling_HasError() =>
+        _confirm.TestValidate(new ConfirmTeamMealDto(new DateOnly(2026, 10, 21), MealInputLimits.MaxCount + 1))
+            .ShouldHaveValidationErrorFor(x => x.MealCount);
+
+    [Fact]
+    public void WorstCaseTotal_StaysInsideDecimal182()
+    {
+        // Số suất tối đa của tổ, văn phòng (ước 10 lần trần) và khách nhân đơn giá tối đa vẫn nằm trong DECIMAL(18,2).
+        var totalMeals = 3m * MealInputLimits.MaxCount * 10;
+        (totalMeals * MealInputLimits.MaxPrice).Should().BeLessThan(NumericLimits.MaxMoney);
+    }
 }

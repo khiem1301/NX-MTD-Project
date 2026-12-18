@@ -22,8 +22,8 @@ import { PRODUCTION_TEXT } from '../constants';
 const text = PRODUCTION_TEXT.qc;
 
 /**
- * UC57 (KI-06) / UC22 (KI-11) — các đợt kiểm hoàn thiện. QA/QC thêm đợt, sửa / xóa trong ca; sau hết ca chỉ Quản đốc
- * sửa hoặc xóa và phải ghi lý do.
+ * UC57 (KI-06) / UC22 (KI-11) — các đợt kiểm hoàn thiện. QA/QC thêm đợt, sửa / xóa trong 24 giờ kể từ lúc tạo đợt (sửa
+ * phải ghi lý do); sau đó chỉ Quản đốc sửa hoặc xóa và phải ghi lý do.
  */
 export function QcBoard({ role }: { role: QcRole }) {
   const isManager = role === 'manager';

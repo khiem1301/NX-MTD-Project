@@ -9,7 +9,7 @@ using NX_MTD.Domain.Entities;
 
 namespace Application.Tests;
 
-/// <summary>KI-06 + KI-11 (UC57, UC22): QA/QC nhập số đạt theo đợt; trần theo hàng trên chuyền; hạn sửa hết ca.</summary>
+/// <summary>KI-06 + KI-11 (UC57, UC22): QA/QC nhập số đạt theo đợt; trần theo hàng trên chuyền; hạn sửa 24 giờ kể từ lúc tạo đợt, sửa phải có lý do.</summary>
 public class QcBatchServiceTests : ProductionTestBase
 {
     private const int TeamId = 5;
@@ -61,13 +61,13 @@ public class QcBatchServiceTests : ProductionTestBase
         _sut = new QcBatchService(Uow, Guard(), User, Audit, Clock);
     }
 
-    private QcBatch Batch(int qty, DateTime? deadline = null, DateOnly? date = null, TimeOnly? time = null)
+    private QcBatch Batch(int qty, DateTime? createdAt = null, DateOnly? date = null, TimeOnly? time = null)
     {
         var batch = new QcBatch
         {
             QcBatchId = _nextId++, WorkDate = date ?? Today, ShiftCode = ShiftCodes.Morning, BatchTime = time ?? At,
             SewingTeamId = TeamId, OrderLineId = LineId, FinishedQty = qty, InspectorId = 900,
-            EditDeadline = deadline ?? Now.AddHours(1), RowVer = RowVer,
+            CreatedAt = createdAt ?? Now.AddHours(-1), EditDeadline = (createdAt ?? Now.AddHours(-1)).AddHours(24), RowVer = RowVer,
             SewingTeam = _teams[0], OrderLine = _lines[0], Inspector = new Employee { EmployeeId = 900, FullName = "QA Hoa" },
         };
         _batches.Add(batch);
@@ -126,7 +126,7 @@ public class QcBatchServiceTests : ProductionTestBase
         var other = Batch(20);
         other.SewingTeamId = 6;
 
-        (await _sut.UpdateAsync(other.QcBatchId, new UpdateQcBatchDto(10, null, RowVer), default)).ErrorCode.Should().Be(ErrorCodes.CommonNotFound);
+        (await _sut.UpdateAsync(other.QcBatchId, new UpdateQcBatchDto(10, "Sửa số", RowVer), default)).ErrorCode.Should().Be(ErrorCodes.CommonNotFound);
         (await _sut.DeleteAsync(other.QcBatchId, new DeleteQcBatchDto(null, RowVer), default)).ErrorCode.Should().Be(ErrorCodes.CommonNotFound);
         _batches.Should().ContainSingle();
     }
@@ -143,24 +143,24 @@ public class QcBatchServiceTests : ProductionTestBase
     // ========== Tạo đợt QC ==========
 
     [Fact]
-    public async Task Create_Valid_SavesWithInspectorMorningDeadlineAndLogsInsert()
+    public async Task Create_Valid_SavesWithInspectorAnd24HourDeadlineAndLogsInsert()
     {
         var result = await _sut.CreateAsync(Create(100), default);
 
         result.IsSuccess.Should().BeTrue();
         var batch = _batches.Single();
         batch.InspectorId.Should().Be(900);                                       // người đăng nhập
-        batch.EditDeadline.Should().Be(new DateTime(2026, 10, 21, 11, 30, 0));    // hết ca sáng = đầu nghỉ trưa
+        batch.EditDeadline.Should().Be(Now.AddHours(24));                          // 24 giờ kể từ lúc tạo đợt
         batch.CreatedAt.Should().Be(Now);
         Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(QcBatch) && e.Action == AuditActions.Insert));
     }
 
     [Fact]
-    public async Task Create_AfternoonShift_DeadlineIsWorkEnd()
+    public async Task Create_AnyShift_DeadlineIs24HoursAfterCreation()
     {
         await _sut.CreateAsync(Create(shift: "Afternoon", time: new TimeOnly(14, 0)), default);
 
-        _batches.Single().EditDeadline.Should().Be(new DateTime(2026, 10, 21, 16, 30, 0));
+        _batches.Single().EditDeadline.Should().Be(Now.AddHours(24));
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public class QcBatchServiceTests : ProductionTestBase
         var batch = Batch(150);
         HandedOver(100);
 
-        var result = await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(newQty, null, RowVer), default);
+        var result = await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(newQty, "Sửa số", RowVer), default);
 
         result.IsSuccess.Should().Be(allowed);
         if (!allowed) result.ErrorCode.Should().Be(ErrorCodes.QcBelowHandedOver);
@@ -259,8 +259,8 @@ public class QcBatchServiceTests : ProductionTestBase
         HandedOver(500, HandoverStatuses.Rejected);
         HandedOver(500, HandoverStatuses.Cancelled);
 
-        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(50, null, RowVer), default)).IsSuccess.Should().BeTrue();
-        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(49, null, RowVer), default)).ErrorCode
+        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(50, "Sửa số", RowVer), default)).IsSuccess.Should().BeTrue();
+        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(49, "Sửa số", RowVer), default)).ErrorCode
             .Should().Be(ErrorCodes.QcBelowHandedOver);
     }
 
@@ -276,17 +276,54 @@ public class QcBatchServiceTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task Update_WithinShift_ChangesQuantityAndLogsOldAndNew()
+    public async Task Update_Within24Hours_ChangesQuantityAndLogsOldNewAndReason()
     {
         var batch = Batch(100);
 
-        var result = await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(150, null, RowVer), default);
+        var result = await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(150, "Sửa số", RowVer), default);
 
         result.IsSuccess.Should().BeTrue();
         batch.FinishedQty.Should().Be(150);
         batch.UpdatedAt.Should().Be(Now);
         Repo<QcBatch>().Received(1).SetOriginalRowVersion(batch, RowVer);
-        Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.Action == AuditActions.Update && e.OldValues != null));
+        Audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.Action == AuditActions.Update && e.OldValues != null && e.Reason == "Sửa số"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Update_Within24Hours_WithoutReason_IsRejectedAndChangesNothing(string? reason)
+    {
+        var batch = Batch(100);
+
+        var result = await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(150, reason, RowVer), default);
+
+        result.Kind.Should().Be(ResultKind.Validation);
+        result.Message.Should().Be(Messages.QcUpdateReasonRequired);
+        batch.FinishedQty.Should().Be(100);
+        Audit.DidNotReceive().Add(Arg.Any<AuditEntry>());
+    }
+
+    [Fact]
+    public async Task Update_At24HourBoundary_IsStillAllowedButOneSecondLaterIsNot()
+    {
+        var onTime = Batch(100, createdAt: Now.AddHours(-24), time: new TimeOnly(7, 0));
+        var late = Batch(100, createdAt: Now.AddHours(-24).AddSeconds(-1), time: new TimeOnly(8, 0));
+
+        (await _sut.UpdateAsync(onTime.QcBatchId, new UpdateQcBatchDto(90, "nhầm", RowVer), default)).IsSuccess.Should().BeTrue();
+        (await _sut.UpdateAsync(late.QcBatchId, new UpdateQcBatchDto(90, "nhầm", RowVer), default)).ErrorCode
+            .Should().Be(ErrorCodes.ProductionEditDeadlinePassed);
+    }
+
+    [Fact]
+    public async Task Update_StillChecksTheOnLineCap_WhenAReasonIsGiven()
+    {
+        var batch = Batch(900);
+
+        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(1001, "nhầm", RowVer), default)).ErrorCode
+            .Should().Be(ErrorCodes.QcExceedsOnLine);
+        batch.FinishedQty.Should().Be(900);
     }
 
     [Fact]
@@ -294,15 +331,15 @@ public class QcBatchServiceTests : ProductionTestBase
     {
         var batch = Batch(900);
 
-        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(1000, null, RowVer), default)).IsSuccess.Should().BeTrue();
-        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(1001, null, RowVer), default)).ErrorCode
+        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(1000, "Sửa số", RowVer), default)).IsSuccess.Should().BeTrue();
+        (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(1001, "Sửa số", RowVer), default)).ErrorCode
             .Should().Be(ErrorCodes.QcExceedsOnLine);
     }
 
     [Fact]
-    public async Task Update_AfterShiftEnd_QaQcIsForbiddenButManagerCanWithReason()
+    public async Task Update_After24Hours_QaQcIsForbiddenButManagerCanWithReason()
     {
-        var batch = Batch(100, deadline: Now.AddMinutes(-10));
+        var batch = Batch(100, createdAt: Now.AddHours(-25));
 
         (await _sut.UpdateAsync(batch.QcBatchId, new UpdateQcBatchDto(90, "nhầm", RowVer), default)).ErrorCode
             .Should().Be(ErrorCodes.ProductionEditDeadlinePassed);   // MSG20
@@ -318,7 +355,7 @@ public class QcBatchServiceTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task Delete_WithinShift_RemovesBatchAndLogsDelete()
+    public async Task Delete_Within24Hours_RemovesBatchAndLogsDelete()
     {
         var batch = Batch(100);
 
@@ -330,9 +367,9 @@ public class QcBatchServiceTests : ProductionTestBase
     }
 
     [Fact]
-    public async Task Delete_AfterShiftEnd_QaQcIsForbidden()
+    public async Task Delete_After24Hours_QaQcIsForbidden()
     {
-        var batch = Batch(100, deadline: Now.AddMinutes(-10));
+        var batch = Batch(100, createdAt: Now.AddHours(-25));
 
         (await _sut.DeleteAsync(batch.QcBatchId, new DeleteQcBatchDto("x", RowVer), default)).ErrorCode
             .Should().Be(ErrorCodes.ProductionEditDeadlinePassed);
@@ -342,7 +379,7 @@ public class QcBatchServiceTests : ProductionTestBase
     [Fact]
     public async Task UpdateOrDelete_UnknownBatch_IsNotFound()
     {
-        (await _sut.UpdateAsync(99, new UpdateQcBatchDto(1, null, RowVer), default)).Kind.Should().Be(ResultKind.NotFound);
+        (await _sut.UpdateAsync(99, new UpdateQcBatchDto(1, "Sửa số", RowVer), default)).Kind.Should().Be(ResultKind.NotFound);
         (await _sut.DeleteAsync(99, new DeleteQcBatchDto(null, RowVer), default)).Kind.Should().Be(ResultKind.NotFound);
     }
 
@@ -351,8 +388,8 @@ public class QcBatchServiceTests : ProductionTestBase
     [Fact]
     public async Task List_FiltersByDateAndShowsCanEditPerRole()
     {
-        Batch(100, deadline: Now.AddHours(1), time: new TimeOnly(8, 0));
-        Batch(50, deadline: Now.AddMinutes(-10), time: new TimeOnly(7, 0));
+        Batch(100, createdAt: Now.AddHours(-2), time: new TimeOnly(8, 0));
+        Batch(50, createdAt: Now.AddHours(-25), time: new TimeOnly(7, 0));
         Batch(70, date: Today.AddDays(-1), time: new TimeOnly(7, 0));
 
         var leader = (await _sut.ListAsync(new QcBatchQuery { WorkDate = Today }, default)).Data!.Items;
@@ -362,7 +399,8 @@ public class QcBatchServiceTests : ProductionTestBase
 
         leader.Should().HaveCount(2);
         leader.Single(i => i.FinishedQty == 100).CanEdit.Should().BeTrue();
-        leader.Single(i => i.FinishedQty == 50).CanEdit.Should().BeFalse();   // quá hết ca
+        leader.Single(i => i.FinishedQty == 100).EditDeadline.Should().Be(Now.AddHours(-2).AddHours(24));
+        leader.Single(i => i.FinishedQty == 50).CanEdit.Should().BeFalse();   // quá 24 giờ
         manager.Should().OnlyContain(i => i.CanEdit);                          // Quản đốc luôn có quyền (kèm lý do)
         leader[0].OrderCode.Should().Be("DH001");
         leader[0].InspectorName.Should().Be("QA Hoa");

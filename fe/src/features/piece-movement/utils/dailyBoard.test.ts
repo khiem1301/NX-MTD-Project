@@ -7,6 +7,7 @@ import {
   filterDailyWorkers,
   groupDailyRows,
   isOverGive,
+  isUnderGive,
   matchesOperation,
   maxGiveOf,
   minGiveOf,
@@ -91,6 +92,13 @@ describe('dailyBoard', () => {
 
   it('số giao tối đa là phần đã giao trong ngày cộng số còn giao được', () => {
     expect(maxGiveOf(row({ allocatedQty: 12, unallocatedQty: 30 }))).toBe(42);
+  });
+
+  it('số giao nhỏ hơn số công nhân đã làm (trừ tồn hôm trước) là dưới mức, bằng mức thì hợp lệ', () => {
+    const r = row({ allocatedQty: 100, outputQty: 50, carriedQty: 0, unallocatedQty: 0 });
+    expect(isUnderGive(r, 40)).toBe(true);
+    expect(isUnderGive(r, 50)).toBe(false);
+    expect(isUnderGive(row({ carriedQty: 30, outputQty: 20 }), 0)).toBe(false);
   });
 
   it('tồn từ hôm trước tính vào số công đoạn có việc và hạ được số giao tối thiểu', () => {

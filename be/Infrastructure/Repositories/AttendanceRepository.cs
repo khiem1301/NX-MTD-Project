@@ -197,6 +197,29 @@ public sealed class AttendanceRepository : IAttendanceRepository
             .Select(e => new Employee { EmployeeId = e.EmployeeId, Status = e.Status })
             .FirstOrDefaultAsync(e => e.EmployeeId == employeeId, ct);
 
+    public async Task<IReadOnlyList<AdjustmentTarget>> GetAdjustmentTargetsAsync(
+        IReadOnlyCollection<int> employeeIds, CancellationToken ct) =>
+        await _context.Employees.AsNoTracking()
+            .Where(e => employeeIds.Contains(e.EmployeeId))
+            .Select(e => new AdjustmentTarget(e.EmployeeId, e.EmployeeCode, e.FullName,
+                e.Team == null ? null : e.Team.TeamCode, e.Status))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<AdjustmentTarget>> GetAdjustmentTargetsByCodeAsync(
+        IReadOnlyCollection<string> employeeCodes, CancellationToken ct) =>
+        await _context.Employees.AsNoTracking()
+            .Where(e => employeeCodes.Contains(e.EmployeeCode))
+            .Select(e => new AdjustmentTarget(e.EmployeeId, e.EmployeeCode, e.FullName,
+                e.Team == null ? null : e.Team.TeamCode, e.Status))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int>> GetAdjustedEmployeeIdsAsync(
+        IReadOnlyCollection<int> employeeIds, DateOnly workDate, CancellationToken ct) =>
+        await _context.AttendanceAdjustments.AsNoTracking()
+            .Where(a => a.WorkDate == workDate && employeeIds.Contains(a.EmployeeId))
+            .Select(a => a.EmployeeId)
+            .ToListAsync(ct);
+
     public Task<Request?> GetAdjustmentRequestAsync(int requestId, CancellationToken ct) =>
         _context.Requests.AsNoTracking().FirstOrDefaultAsync(r => r.RequestId == requestId, ct);
 

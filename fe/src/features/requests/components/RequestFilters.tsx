@@ -9,12 +9,14 @@ import {
 import { DebouncedSearch } from '@/components/common/DebouncedSearch';
 import { FilterSelect } from '@/components/common/FilterSelect';
 import { fill } from '@/utils/format';
+import type { RequestHandledBy } from '@/types/request';
 
 /** 'All' chỉ dùng ở hộp "Đơn cần xử lý": bỏ lọc trạng thái (BE mặc định chỉ hiện đơn đang mở). */
 export type RequestFilterValue = {
   keyword?: string;
   requestType?: RequestType;
   status?: RequestStatus | 'All';
+  handledBy?: RequestHandledBy;
 };
 
 type RequestFiltersProps = {
@@ -24,15 +26,27 @@ type RequestFiltersProps = {
   counts?: Partial<Record<RequestStatus, number>>;
   /** Hộp "Đơn cần xử lý": không chọn trạng thái = đang mở (BE mặc định); có thêm lựa chọn "Tất cả". */
   inbox?: boolean;
+  /** Hộp đơn của Admin: thêm bộ lọc đơn Admin cần xử lý / đơn do vai trò khác xử lý (DEV-ALL-252). */
+  adminHandledBy?: boolean;
 };
 
 const TYPE_OPTIONS = (Object.keys(REQUEST_TYPE_LABEL) as RequestType[]).map((v) => ({
   value: v,
   label: REQUEST_TYPE_LABEL[v],
 }));
+const HANDLED_BY_OPTIONS = [
+  { value: 'Me' as const, label: MESSAGES.requests.handledByMe },
+  { value: 'Others' as const, label: MESSAGES.requests.handledByOthers },
+];
 const STATUSES = Object.keys(REQUEST_STATUS_LABEL) as RequestStatus[];
 
-export function RequestFilters({ value, onChange, counts = {}, inbox }: RequestFiltersProps) {
+export function RequestFilters({
+  value,
+  onChange,
+  counts = {},
+  inbox,
+  adminHandledBy,
+}: RequestFiltersProps) {
   const statusOptions = [
     ...(inbox ? [{ value: 'All' as const, label: MESSAGES.requests.allStatuses }] : []),
     ...STATUSES.map((s) => ({
@@ -67,6 +81,15 @@ export function RequestFilters({ value, onChange, counts = {}, inbox }: RequestF
         onChange={(status?: RequestStatus | 'All') => onChange({ status })}
         style={{ width: 200 }}
       />
+      {adminHandledBy ? (
+        <FilterSelect<RequestHandledBy>
+          placeholder={MESSAGES.requests.handledBy}
+          value={value.handledBy}
+          options={HANDLED_BY_OPTIONS}
+          onChange={(handledBy) => onChange({ handledBy })}
+          style={{ width: 220 }}
+        />
+      ) : null}
     </Space>
   );
 }

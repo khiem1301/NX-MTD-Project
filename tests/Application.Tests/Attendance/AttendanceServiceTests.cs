@@ -473,6 +473,173 @@ public class AttendanceServiceTests
             Arg.Any<CancellationToken>());
     }
 
+    // ---------- Chấm hộ nhiều người (DEV-ALL-249) ----------
+
+    private static AdjustmentTarget Target(int id, string code = null!, string status = RecordStatus.Active) =>
+        new(id, code ?? $"CN{id:D3}", $"Nhân viên {id}", "MAY1", status);
+
+    private static CreateAttendanceAdjustmentBatchDto Batch(
+        IReadOnlyList<int> ids, string type = AdjustmentType.ForgotPunch, int? requestId = null) =>
+        new(ids, new DateOnly(2026, 10, 20), type, "Quên quẹt vân tay", requestId, new TimeOnly(7, 30), new TimeOnly(16, 30));
+
+    private void GivenTargets(params AdjustmentTarget[] targets) =>
+        _repo.GetAdjustmentTargetsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(targets);
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_AppliesEveryEmployeeInOneTransaction()
+    {
+        GivenTargets(Target(1), Target(2), Target(3));
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1, 2, 3]), 42, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Message.Should().Be(string.Format(Messages.AttendanceAdjustmentBatchSaved, 3));
+        await _uow.Received(1).BeginTransactionAsync();
+        await _uow.Received(1).CommitTransactionAsync();
+        foreach (var id in new[] { 1, 2, 3 })
+            await _repo.Received(1).ApplyAdjustmentAsync(
+                Arg.Is<CreateAttendanceAdjustmentDto>(d => d.EmployeeId == id && d.Reason == "Quên quẹt vân tay"
+                    && d.CheckIn == new TimeOnly(7, 30) && d.CheckOut == new TimeOnly(16, 30)),
+                42, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_DuplicateIds_AreAppliedOnce()
+    {
+        GivenTargets(Target(1));
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1, 1]), 42, CancellationToken.None);
+
+        result.Message.Should().Be(string.Format(Messages.AttendanceAdjustmentBatchSaved, 1));
+        await _repo.Received(1).ApplyAdjustmentAsync(Arg.Any<CreateAttendanceAdjustmentDto>(), 42, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_OneEmployeeInvalid_SavesNobodyAndNamesEveryProblem()
+    {
+        GivenTargets(Target(1), Target(2, "CN002", RecordStatus.Resigned), Target(3, "CN003"));
+        _repo.GetAdjustedEmployeeIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns([3]);
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1, 2, 3, 99]), 42, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Kind.Should().Be(ResultKind.Validation);
+        result.Message.Should().Contain("CN002").And.Contain("nghỉ việc").And.Contain("CN003").And.Contain("đã có chấm bù")
+            .And.Contain("99").And.NotContain("CN001");
+        await _uow.DidNotReceive().BeginTransactionAsync();
+        await _repo.DidNotReceiveWithAnyArgs().ApplyAdjustmentAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_LockedPeriod_ReturnsConflictAndSavesNobody()
+    {
+        _repo.IsPeriodLockedAsync(Arg.Any<DateOnly>(), Arg.Any<CancellationToken>()).Returns(true);
+        GivenTargets(Target(1));
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1]), 42, CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ErrorCodes.AttendancePeriodLocked);
+        await _repo.DidNotReceiveWithAnyArgs().ApplyAdjustmentAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_RequestNotApproved_IsRejected()
+    {
+        GivenTargets(Target(1));
+        _repo.GetAdjustmentRequestAsync(11, Arg.Any<CancellationToken>()).Returns(
+            new Request { RequestId = 11, RequestTypeCode = RequestTypes.AttendanceCorrection, Status = RequestStatuses.PendingApproval });
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1], AdjustmentType.ApprovedRequest, 11), 42, CancellationToken.None);
+
+        result.ErrorCode.Should().Be(ErrorCodes.AttendanceRequestInvalid);
+        await _repo.DidNotReceiveWithAnyArgs().ApplyAdjustmentAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task CreateAdjustmentsAsync_ApprovedRequest_LinksEveryAdjustmentToTheRequest()
+    {
+        GivenTargets(Target(1), Target(2));
+        _repo.GetAdjustmentRequestAsync(11, Arg.Any<CancellationToken>()).Returns(
+            new Request { RequestId = 11, RequestTypeCode = RequestTypes.AttendanceCorrection, Status = RequestStatuses.Approved });
+
+        var result = await _sut.CreateAdjustmentsAsync(Batch([1, 2], AdjustmentType.ApprovedRequest, 11), 42, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        await _repo.Received(2).ApplyAdjustmentAsync(
+            Arg.Is<CreateAttendanceAdjustmentDto>(d => d.RequestId == 11), 42, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void BatchValidator_RequiresEmployeesReasonAndTime()
+    {
+        var validator = new CreateAttendanceAdjustmentBatchDtoValidator();
+        var ok = Batch([1, 2]);
+
+        validator.TestValidate(ok).ShouldNotHaveAnyValidationErrors();
+        validator.TestValidate(ok with { EmployeeIds = [] }).ShouldHaveValidationErrorFor(x => x.EmployeeIds);
+        validator.TestValidate(ok with { Reason = " " }).ShouldHaveValidationErrorFor(x => x.Reason);
+        validator.TestValidate(ok with { CheckIn = null, CheckOut = null }).IsValid.Should().BeFalse();
+        validator.TestValidate(ok with { AdjustmentType = AdjustmentType.ApprovedRequest }).ShouldHaveValidationErrorFor(x => x.RequestId);
+        validator.TestValidate(ok with { EmployeeIds = Enumerable.Range(1, 101).ToList() }).ShouldHaveValidationErrorFor(x => x.EmployeeIds);
+    }
+
+    // ---------- Đọc đơn Chấm công bù (DEV-ALL-249) ----------
+
+    private static Request CorrectionRequest(string? content) => new()
+    {
+        RequestId = 11, RequestCode = "YC261219-001", RequestTypeCode = RequestTypes.AttendanceCorrection,
+        Status = RequestStatuses.Approved, TargetDate = new DateOnly(2026, 10, 19), Content = content,
+    };
+
+    [Fact]
+    public async Task GetCorrectionRequestAsync_ReadsEmployeesTimesAndFlagsProblems()
+    {
+        _repo.GetAdjustmentRequestAsync(11, Arg.Any<CancellationToken>()).Returns(CorrectionRequest(
+            "Nhân viên: CN001, CN002, CN003, CN404\nGiờ vào: 07:30\nGiờ ra: 16:30\nGhi chú: Quên quẹt"));
+        _repo.GetAdjustmentTargetsByCodeAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new[] { Target(3), Target(1), Target(2, "CN002", RecordStatus.Resigned) });
+        _repo.GetAdjustedEmployeeIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), new DateOnly(2026, 10, 19), Arg.Any<CancellationToken>())
+            .Returns([3]);
+
+        var result = await _sut.GetCorrectionRequestAsync(11, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var data = result.Data!;
+        data.WorkDate.Should().Be(new DateOnly(2026, 10, 19));
+        data.CheckIn.Should().Be(new TimeOnly(7, 30));
+        data.CheckOut.Should().Be(new TimeOnly(16, 30));
+        data.Note.Should().Be("Quên quẹt");
+        data.Employees.Select(e => e.EmployeeCode).Should().Equal("CN001", "CN002", "CN003");   // theo thứ tự trong đơn
+        data.Employees.Single(e => e.EmployeeCode == "CN002").IsActive.Should().BeFalse();
+        data.Employees.Single(e => e.EmployeeCode == "CN003").AlreadyAdjusted.Should().BeTrue();
+        data.Employees.Single(e => e.EmployeeCode == "CN001").AlreadyAdjusted.Should().BeFalse();
+        data.UnknownCodes.Should().Equal("CN404");
+    }
+
+    [Fact]
+    public async Task GetCorrectionRequestAsync_FreeTextContent_HasNoEmployees()
+    {
+        _repo.GetAdjustmentRequestAsync(11, Arg.Any<CancellationToken>()).Returns(CorrectionRequest("Quên quẹt thẻ ngày 19"));
+
+        var result = await _sut.GetCorrectionRequestAsync(11, CancellationToken.None);
+
+        result.Data!.Employees.Should().BeEmpty();
+        result.Data.Note.Should().Be("Quên quẹt thẻ ngày 19");
+        result.Data.WorkDate.Should().Be(new DateOnly(2026, 10, 19));
+    }
+
+    [Fact]
+    public async Task GetCorrectionRequestAsync_OtherRequestType_ReturnsNotFound()
+    {
+        _repo.GetAdjustmentRequestAsync(11, Arg.Any<CancellationToken>())
+            .Returns(new Request { RequestId = 11, RequestTypeCode = RequestTypes.Other });
+
+        var result = await _sut.GetCorrectionRequestAsync(11, CancellationToken.None);
+
+        result.Kind.Should().Be(ResultKind.NotFound);
+    }
+
     // ---------- Import Excel chấm công (UC29) ----------
 
     /// <summary>Mặc định là dòng đủ cả giờ vào và giờ ra; truyền null để bỏ một cột.</summary>

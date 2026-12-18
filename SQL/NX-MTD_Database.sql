@@ -1307,7 +1307,7 @@ CREATE TABLE dbo.QcBatch (
     OrderLineId     INT            NOT NULL CONSTRAINT FK_QC_OrderLine REFERENCES dbo.OrderLine(OrderLineId),
     FinishedQty     INT            NOT NULL,   -- dòng gắn phiếu QC_LOSS (DefectRecordId) là số âm, trừ SP hoàn thiện của tổ (DEV-ALL-212)
     InspectorId     INT            NOT NULL CONSTRAINT FK_QC_Inspector REFERENCES dbo.Employee(EmployeeId),
-    EditDeadline    DATETIME2(0)   NOT NULL,     -- hết ca
+    EditDeadline    DATETIME2(0)   NOT NULL,     -- 24 giờ kể từ lúc tạo đợt (DEV-ALL-248); sau đó chỉ Quản đốc
     CreatedAt       DATETIME2(0)   NOT NULL CONSTRAINT DF_QC_CreatedAt DEFAULT (dbo.fn_VnNow()),
     UpdatedAt       DATETIME2(0)   NULL,
     RowVer          ROWVERSION,

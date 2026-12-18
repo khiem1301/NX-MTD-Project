@@ -1,7 +1,7 @@
 import { MoneyInput } from '@/components/common/MoneyInput';
 import { useEffect } from 'react';
 import { Alert, Button, Descriptions, Form, Space } from 'antd';
-import { MEAL_TEXT } from '../constants';
+import { MAX_MEAL_PRICE, MEAL_TEXT } from '../constants';
 import { useSetMealPrice } from '../hooks/useMeal';
 import type { DailyMealSummary } from '../types';
 import { formatCurrency } from '@/utils/format';
@@ -49,6 +49,11 @@ export function MealPriceForm({ date, summary }: Props) {
           rules={[
             { required: true, message: 'Vui lòng nhập đơn giá.' },
             { type: 'number', min: 0, message: 'Đơn giá phải lớn hơn hoặc bằng 0.' },
+            {
+              type: 'number',
+              max: MAX_MEAL_PRICE,
+              message: `Đơn giá tối đa ${MAX_MEAL_PRICE.toLocaleString('vi-VN')} đồng.`,
+            },
           ]}
         >
           <MoneyInput style={{ width: '100%' }} disabled={!closed} />

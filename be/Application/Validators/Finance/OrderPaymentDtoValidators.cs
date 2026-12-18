@@ -21,7 +21,8 @@ public sealed class AddOrderPaymentDtoValidator : AbstractValidator<AddOrderPaym
     {
         RuleFor(x => x.PaymentMethod).NotEmpty().WithMessage(Messages.PaymentMethodInvalid)
             .Must(m => m is "BankTransfer" or "Cash").WithMessage(Messages.PaymentMethodInvalid);
-        RuleFor(x => x.Amount).NotEqual(0).WithMessage(Messages.OrderPaymentAmountInvalid);
+        RuleFor(x => x.Amount).NotEqual(0).WithMessage(Messages.OrderPaymentAmountInvalid)
+            .InclusiveBetween(-NumericLimits.MaxMoney, NumericLimits.MaxMoney).WithMessage(Messages.ValueOutOfRange);   // DECIMAL(18,2), như đặt số tiền cuối
         RuleFor(x => x.PaymentDate).NotEmpty().WithMessage(Messages.PaymentDateRequired);
         RuleFor(x => x.PaymentNote).MaximumLength(500);
         RuleFor(x => x.RowVer).NotEmpty();
@@ -34,7 +35,8 @@ public sealed class UpdateOrderPaymentDtoValidator : AbstractValidator<UpdateOrd
     {
         RuleFor(x => x.PaymentMethod).NotEmpty().WithMessage(Messages.PaymentMethodInvalid)
             .Must(m => m is "BankTransfer" or "Cash").WithMessage(Messages.PaymentMethodInvalid);
-        RuleFor(x => x.Amount).NotEqual(0).WithMessage(Messages.OrderPaymentAmountInvalid);
+        RuleFor(x => x.Amount).NotEqual(0).WithMessage(Messages.OrderPaymentAmountInvalid)
+            .InclusiveBetween(-NumericLimits.MaxMoney, NumericLimits.MaxMoney).WithMessage(Messages.ValueOutOfRange);
         RuleFor(x => x.PaymentDate).NotEmpty().WithMessage(Messages.PaymentDateRequired);
         RuleFor(x => x.PaymentNote).MaximumLength(500);
         RuleFor(x => x.Reason).NotEmpty().WithMessage(Messages.PaymentEditReasonRequired).MaximumLength(TextLimits.Reason);

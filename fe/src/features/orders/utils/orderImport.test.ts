@@ -1,6 +1,11 @@
 import type { OrderImportRow } from '../types';
 import { newBlock, type ProductBlock } from './orderGrid';
-import { acceptMissingProduct, acceptStagedProducts, mergeOrderImport } from './orderImport';
+import {
+  acceptMissingProduct,
+  acceptStagedProducts,
+  countImportEdits,
+  mergeOrderImport,
+} from './orderImport';
 import type { OrderImportPreview } from '../types';
 
 const row = (over: Partial<OrderImportRow>): OrderImportRow => ({
@@ -27,6 +32,42 @@ const existing: ProductBlock = {
     },
   ],
 };
+
+describe('countImportEdits (DEV-ALL-251)', () => {
+  const apply = () =>
+    mergeOrderImport(
+      [existing],
+      [row({ color: 'Đen', quantities: [{ sizeCode: 'S', qty: 100 }] })],
+    );
+
+  it('chưa sửa gì sau khi áp dụng file thì không có chỗ nào khác', () => {
+    const { blocks, baseline } = apply();
+
+    expect(countImportEdits(blocks, baseline)).toEqual({ edited: 0, added: 0, removed: 0 });
+  });
+
+  it('đếm ô màu và số lượng sửa khác file', () => {
+    const { blocks, baseline } = apply();
+    const edited = blocks.map((b) => ({
+      ...b,
+      rows: b.rows.map((r) => ({
+        ...r,
+        color: 'Xanh',
+        cells: { ...r.cells, S: { ...r.cells.S!, qty: 90 } },
+      })),
+    }));
+
+    expect(countImportEdits(edited, baseline)).toEqual({ edited: 2, added: 0, removed: 0 });
+  });
+
+  it('dòng màu của file bị xóa khỏi form thì tính là dòng xóa; không có file áp dụng thì không so', () => {
+    const { blocks, baseline } = apply();
+    const emptied = blocks.map((b) => ({ ...b, rows: [] }));
+
+    expect(countImportEdits(emptied, baseline)).toEqual({ edited: 0, added: 0, removed: 1 });
+    expect(countImportEdits(blocks, {})).toEqual({ edited: 0, added: 0, removed: 0 });
+  });
+});
 
 describe('mergeOrderImport', () => {
   it('ghi đè size trong file của màu đã có, giữ size khác và orderLineId; thêm màu mới, đổi đơn giá', () => {

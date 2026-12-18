@@ -60,6 +60,16 @@ public sealed class AttendanceController : ControllerBase
     public async Task<IActionResult> CreateAdjustment([FromBody] CreateAttendanceAdjustmentDto dto, CancellationToken ct) =>
         this.ToResponse(await _attendance.CreateAdjustmentAsync(dto, _user.EmployeeId, ct));
 
+    /// <summary>Chấm bù cho nhiều nhân viên cùng ngày, giờ, lý do (DEV-ALL-249): lưu tất cả hoặc không ai.</summary>
+    [HttpPost("adjustments/batch")]
+    public async Task<IActionResult> CreateAdjustments([FromBody] CreateAttendanceAdjustmentBatchDto dto, CancellationToken ct) =>
+        this.ToResponse(await _attendance.CreateAdjustmentsAsync(dto, _user.EmployeeId, ct));
+
+    /// <summary>Nhân viên, ngày, giờ vào / ra trong đơn Chấm công bù để điền sẵn form chấm hộ (DEV-ALL-249).</summary>
+    [HttpGet("correction-requests/{requestId:int}")]
+    public async Task<IActionResult> GetCorrectionRequest(int requestId, CancellationToken ct) =>
+        this.ToResponse(await _attendance.GetCorrectionRequestAsync(requestId, ct));
+
     /// <summary>Danh sách chấm bù đã tạo.</summary>
     [HttpGet("adjustments")]
     public async Task<IActionResult> GetAdjustments([FromQuery] AdjustmentQuery query, CancellationToken ct) =>

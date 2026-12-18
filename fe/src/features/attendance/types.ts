@@ -20,14 +20,39 @@ export type AttendanceAdjustment = {
   recordedAt: string;
 };
 
+/** Chấm hộ nhiều nhân viên cùng ngày / loại / giờ / lý do; BE lưu tất cả hoặc không ai (DEV-ALL-249). */
 export type CreateAdjustmentPayload = {
-  employeeId: number;
+  employeeIds: number[];
   workDate: string;
   adjustmentType: AdjustmentType;
   reason: string;
   requestId?: number;
   checkIn?: string;
   checkOut?: string;
+};
+
+/** Một nhân viên được nêu trong đơn Chấm công bù (BE đọc từ nội dung đơn). */
+export type CorrectionEmployee = {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  teamCode: string | null;
+  isActive: boolean;
+  alreadyAdjusted: boolean;
+};
+
+/** Nội dung đơn Chấm công bù để điền sẵn form chấm hộ; đơn viết tay kiểu cũ có employees rỗng và note là cả nội dung. */
+export type CorrectionRequest = {
+  requestId: number;
+  requestCode: string;
+  status: string;
+  title: string | null;
+  workDate: string | null;
+  checkIn: string | null;
+  checkOut: string | null;
+  note: string | null;
+  employees: CorrectionEmployee[];
+  unknownCodes: string[];
 };
 
 export type AdjustmentFilter = {

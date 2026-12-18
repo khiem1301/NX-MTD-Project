@@ -1,16 +1,17 @@
 import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { useFormErrors } from '@/hooks/useFormErrors';
-import { useEffect } from 'react';
-import { Form, Input, Modal, Select } from 'antd';
+import { useEffect, useMemo } from 'react';
+import { Alert, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { REQUEST_TYPE } from '@/constants/requestTypes';
 import { useRequestInbox } from '@/hooks/useRequests';
-import { formatDate, toApiDate } from '@/utils/format';
+import { fill, formatDate, toApiDate } from '@/utils/format';
 import { ATTENDANCE_TEXT } from '../constants';
-import { useCreateAdjustment } from '../hooks/useAttendance';
+import { useCorrectionRequest, useCreateAdjustment } from '../hooks/useAttendance';
 import type { AdjustmentType } from '../types';
-import { EmployeePicker } from './EmployeePicker';
+import { summarizeCorrectionRequest } from '../utils/correctionRequest';
+import { EmployeeMultiPicker, type PickedEmployee } from './EmployeeMultiPicker';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { AppDatePicker, AppTimePicker } from '@/components/common/DateInputs';
 
@@ -30,7 +31,7 @@ type Props = {
 };
 
 type FormValues = {
-  employeeId: number;
+  employees: PickedEmployee[];
   workDate: Dayjs;
   adjustmentType: AdjustmentType;
   requestId?: number;
@@ -46,22 +47,35 @@ const TYPE_OPTIONS = (Object.keys(text.types) as AdjustmentType[]).map((value) =
   label: text.types[value],
 }));
 const TIME_FORMAT = 'HH:mm';
+/** Khớp CreateAttendanceAdjustmentBatchDtoValidator ở BE (AttendanceCorrectionContent.MaxEmployees). */
+const MAX_EMPLOYEES = 100;
+
+const toTime = (value: string | null): Dayjs | undefined =>
+  value ? dayjs(value, TIME_FORMAT) : undefined;
 
 /**
  * GBR-25 — Kế toán chấm công hộ: bắt buộc lý do và ít nhất giờ vào hoặc giờ ra. Loại "Theo đơn xin chấm bù" phải chọn một
  * đơn đã được duyệt. BE chặn chấm trùng ngày và tháng đã khóa.
+ * DEV-ALL-249: chấm được nhiều nhân viên một lúc (cùng ngày, giờ, lý do). Chọn đơn Chấm công bù đã duyệt thì hệ thống đọc nội dung
+ * đơn và tự điền ngày, giờ vào / ra, lý do và danh sách nhân viên; người nghỉ việc hoặc đã có chấm bù ngày đó được nêu rõ và bỏ ra.
  */
 export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) {
   const [form] = Form.useForm<FormValues>();
   const formErrors = useFormErrors(form);
   const create = useCreateAdjustment();
   const type = Form.useWatch('adjustmentType', form);
+  const requestId = Form.useWatch('requestId', form);
   const requests = useRequestInbox({
     page: 1,
     pageSize: 50,
     requestType: REQUEST_TYPE.AttendanceCorrection,
     status: 'Approved',
   });
+  const correction = useCorrectionRequest(type === 'APPROVED_REQUEST' ? requestId : undefined);
+  const fromRequest = useMemo(
+    () => (correction.data ? summarizeCorrectionRequest(correction.data) : null),
+    [correction.data],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -76,11 +90,27 @@ export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) 
     });
   }, [open, prefill, form]);
 
+  // Điền sẵn từ đơn Chấm công bù khi chọn / mở đơn; đơn viết tay kiểu cũ (không có danh sách) chỉ điền ngày và lý do.
+  useEffect(() => {
+    const data = correction.data;
+    if (!open || !data || !fromRequest) return;
+    const structured = data.employees.length > 0 || data.unknownCodes.length > 0;
+    form.setFieldsValue({
+      ...(data.workDate && { workDate: dayjs(data.workDate) }),
+      ...(data.note && { reason: data.note.slice(0, REASON_MAX_LENGTH) }),
+      ...(structured && {
+        employees: fromRequest.usable,
+        checkIn: toTime(data.checkIn),
+        checkOut: toTime(data.checkOut),
+      }),
+    });
+  }, [open, correction.data, fromRequest, form]);
+
   const handleFinish = (values: FormValues) => {
     const workDate = toApiDate(values.workDate);
     create.mutate(
       {
-        employeeId: values.employeeId,
+        employeeIds: values.employees.map((e) => e.employeeId),
         workDate,
         adjustmentType: values.adjustmentType,
         reason: values.reason.trim(),
@@ -117,8 +147,22 @@ export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) 
         onFinish={handleFinish}
         disabled={create.isPending}
       >
-        <Form.Item name="employeeId" label={text.employee} rules={required}>
-          <EmployeePicker />
+        <Form.Item
+          name="employees"
+          label={text.employee}
+          rules={[
+            {
+              validator: (_, value?: PickedEmployee[]) => {
+                if (!value || value.length === 0)
+                  return Promise.reject(new Error(text.employeesRequired));
+                if (value.length > MAX_EMPLOYEES)
+                  return Promise.reject(new Error(fill(text.employeesMax, MAX_EMPLOYEES)));
+                return Promise.resolve();
+              },
+            },
+          ]}
+        >
+          <EmployeeMultiPicker />
         </Form.Item>
         <Form.Item name="workDate" label={text.workDate} rules={required}>
           <AppDatePicker allowClear={false} />
@@ -142,6 +186,23 @@ export function AdjustmentFormModal({ open, prefill, onClose, onSaved }: Props) 
               }))}
             />
           </Form.Item>
+        )}
+        {fromRequest && correction.data && (
+          <Alert
+            type={fromRequest.skipped.length > 0 ? 'warning' : 'info'}
+            showIcon
+            style={{ marginBottom: 12 }}
+            message={
+              correction.data.employees.length > 0 || correction.data.unknownCodes.length > 0
+                ? fill(text.fromRequest, fromRequest.usable.length)
+                : text.requestNoEmployees
+            }
+            description={
+              fromRequest.skipped.length > 0
+                ? fill(text.skippedFromRequest, fromRequest.skipped.join('; '))
+                : undefined
+            }
+          />
         )}
         <Form.Item
           label={`${text.checkIn} / ${text.checkOut}`}

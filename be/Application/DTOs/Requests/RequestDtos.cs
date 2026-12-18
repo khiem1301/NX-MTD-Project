@@ -26,6 +26,15 @@ public sealed record RequestQuery : PageQuery
 {
     public string? RequestType { get; init; }   // PascalCase
     public string? Status { get; init; }        // PascalCase
+    /// <summary>Chỉ hộp đơn của Admin (DEV-ALL-252): <c>Me</c> = đơn Admin được xử lý, <c>Others</c> = đơn do vai trò khác xử lý; bỏ trống = tất cả.</summary>
+    public string? HandledBy { get; init; }
+}
+
+/// <summary>Giá trị hợp lệ của <see cref="RequestQuery.HandledBy"/>.</summary>
+public static class RequestHandledBy
+{
+    public const string Me = "Me";
+    public const string Others = "Others";
 }
 
 public sealed record RequestTypeOptionDto(string RequestType, string Label, bool NeedsApproval, string HandlerRole,

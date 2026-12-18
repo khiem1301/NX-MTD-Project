@@ -9,8 +9,8 @@ namespace NX_MTD.Application.Services;
 
 /// <summary>
 /// KI-06 + KI-11 (UC57, UC22): QA/QC nhập số hàng hoàn thiện đạt theo đợt trong ca, không phân loại lỗi.
-/// Trần (MSG19): số đạt ≤ hàng đang có trên chuyền = BTP tổ đã nhận − đã QC đạt − Scrap. Hạn sửa hết ca; sau hạn chỉ
-/// Quản đốc sửa, bắt buộc lý do, ghi AuditLog (MSG20). "Hàng trên chuyền" tính theo tổ + dòng đơn — DEV-KI-06-1.
+/// Trần (MSG19): số đạt ≤ hàng đang có trên chuyền = BTP tổ đã nhận − đã QC đạt − Scrap. Hạn sửa <see cref="QcEditWindow.Hours"/>
+/// giờ kể từ lúc tạo đợt (DEV-ALL-248); sửa luôn bắt buộc lý do và ghi AuditLog; sau hạn chỉ Quản đốc sửa (MSG20). "Hàng trên chuyền" tính theo tổ + dòng đơn — DEV-KI-06-1.
 /// </summary>
 public sealed class QcBatchService : IQcBatchService
 {
@@ -47,7 +47,7 @@ public sealed class QcBatchService : IQcBatchService
             .ToPagedAsync(b => new QcBatchDto(b.QcBatchId, b.WorkDate, b.ShiftCode, b.BatchTime, b.SewingTeamId,
                 b.SewingTeam.TeamCode, b.OrderLineId, b.OrderLine.Order.OrderCode, b.OrderLine.ProductVariant.Product.ProductCode,
                 b.OrderLine.ProductVariant.ProductColor.Color, b.OrderLine.ProductVariant.SizeCode, b.FinishedQty, b.InspectorId, b.Inspector.FullName,
-                b.EditDeadline, false, b.RowVer, b.DefectRecordId, b.DefectRecord == null ? null : b.DefectRecord.DefectCode), query, ct);
+                b.CreatedAt.AddHours(QcEditWindow.Hours), false, b.RowVer, b.DefectRecordId, b.DefectRecord == null ? null : b.DefectRecord.DefectCode), query, ct);
 
         var now = _clock.Now;
         // Dòng QC âm do phiếu QA/QC làm mất tạo ra chỉ đổi qua phiếu lỗi, không sửa / xóa trực tiếp.
@@ -105,11 +105,12 @@ public sealed class QcBatchService : IQcBatchService
         var invalid = await ValidateAsync(dto, team.Data, shift, ct);
         if (invalid is not null) return invalid;
 
+        var now = _clock.Now;
         var batch = new QcBatch
         {
             WorkDate = dto.WorkDate, ShiftCode = shift, BatchTime = dto.BatchTime, SewingTeamId = team.Data,
             OrderLineId = dto.OrderLineId, FinishedQty = dto.FinishedQty, InspectorId = _user.EmployeeId,
-            EditDeadline = await _guard.ShiftEndAsync(dto.WorkDate, shift, ct), CreatedAt = _clock.Now,
+            EditDeadline = DeadlineOf(now), CreatedAt = now,
         };
         return await _uow.InTransactionAsync(async () =>   // log cần QcBatchId nên lưu trước
         {
@@ -130,8 +131,11 @@ public sealed class QcBatchService : IQcBatchService
         if (await FromDefectAsync(batch, ct) is { } linked) return linked;
 
         var reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
-        var window = _guard.CheckEditWindow(batch.EditDeadline, reason);
+        var window = _guard.CheckEditWindow(DeadlineOf(batch.CreatedAt), reason);
         if (window is not null) return window;
+        // Sửa số đạt luôn phải ghi lý do, kể cả trong hạn 24 giờ (CheckEditWindow chỉ đòi lý do khi quá hạn).
+        if (reason is null)
+            return Result.Failure(ErrorCodes.CommonValidation, Messages.QcUpdateReasonRequired, ResultKind.Validation);
         if (await _guard.IsPeriodLockedAsync(batch.WorkDate, ct)) return _guard.PeriodLockedFailure(batch.WorkDate);
 
         // Trần tính trên chính đợt này đã được trừ ra, để sửa giảm / tăng nhẹ vẫn hợp lệ.
@@ -157,7 +161,7 @@ public sealed class QcBatchService : IQcBatchService
         if (await FromDefectAsync(batch, ct) is { } linked) return linked;
 
         var reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
-        var window = _guard.CheckEditWindow(batch.EditDeadline, reason);
+        var window = _guard.CheckEditWindow(DeadlineOf(batch.CreatedAt), reason);
         if (window is not null) return window;
         if (await _guard.IsPeriodLockedAsync(batch.WorkDate, ct)) return _guard.PeriodLockedFailure(batch.WorkDate);
 
@@ -198,6 +202,9 @@ public sealed class QcBatchService : IQcBatchService
             .Select(d => d.DefectCode).FirstOrDefaultAsync(ct);
         return Result.Failure(ErrorCodes.DefectInvalidStatus, string.Format(Messages.QcBatchFromDefect, code));
     }
+
+    /// <summary>Hạn sửa / xóa: <see cref="QcEditWindow.Hours"/> giờ kể từ lúc tạo đợt. Tính từ CreatedAt nên cả đợt tạo trước khi đổi quy tắc cũng theo hạn mới.</summary>
+    private static DateTime DeadlineOf(DateTime createdAt) => createdAt.AddHours(QcEditWindow.Hours);
 
     /// <summary>Quản đốc sửa được mọi tổ; QA/QC chỉ đợt QC của tổ mình.</summary>
     private bool IsOwnTeam(QcBatch batch)

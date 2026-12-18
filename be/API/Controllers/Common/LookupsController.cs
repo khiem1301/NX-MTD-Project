@@ -24,8 +24,8 @@ public sealed class LookupsController : CommonBaseController
         this.ToResponse(Result<IReadOnlyList<OrderLineOptionDto>>.Success(await _lookups.GetOrderLinesAsync(orderId, ct)));
 
     [HttpGet("order-lines/{orderLineId:int}/components")]
-    public async Task<IActionResult> OrderLineComponents(int orderLineId, CancellationToken ct) =>
-        this.ToResponse(Result<IReadOnlyList<ComponentOptionDto>>.Success(await _lookups.GetPanelsOfOrderLineAsync(orderLineId, ct)));
+    public async Task<IActionResult> OrderLineComponents(int orderLineId, [FromQuery] int? operationId, CancellationToken ct) =>
+        this.ToResponse(Result<IReadOnlyList<ComponentOptionDto>>.Success(await _lookups.GetPanelsOfOrderLineAsync(orderLineId, operationId, ct)));
 
     [HttpGet("teams")]
     public async Task<IActionResult> Teams([FromQuery] string? teamType, CancellationToken ct) =>

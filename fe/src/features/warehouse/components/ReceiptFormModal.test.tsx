@@ -89,3 +89,41 @@ describe('ReceiptFormModal: ảnh chứng từ khi lập phiếu mới', () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 });
+
+describe('ReceiptFormModal: cột NVL / cần nhận / số đạt / đơn vị', () => {
+  const preset = (acceptedQty: number) => ({
+    source: 'CUSTOMER' as const,
+    orderId: 1,
+    orderMaterialId: 5,
+    acceptedQty,
+  });
+
+  it('tách NVL, số cần nhận và đơn vị ra các cột riêng', () => {
+    render(<ReceiptFormModal open receipt={null} preset={preset(3)} onClose={jest.fn()} />);
+
+    expect(screen.getByText('Cần nhận')).toBeInTheDocument();
+    expect(screen.getByText('Đơn vị')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cần nhận')).toHaveValue('10');
+    expect(screen.getByLabelText('Đơn vị')).toHaveValue('m');
+    // Ô chọn chỉ hiện NVL, không kèm đơn vị hay tình trạng nhận.
+    expect(screen.getByTitle('V1 Vải')).toBeInTheDocument();
+  });
+
+  it('số đạt vượt số cần nhận thì chỉ cảnh báo (vàng), không báo lỗi chặn lưu', async () => {
+    render(<ReceiptFormModal open receipt={null} preset={preset(30)} onClose={jest.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    const warning = await screen.findByText('Vượt số còn phải nhận (10).');
+    const item = warning.closest('.ant-form-item');
+    expect(item).toHaveClass('ant-form-item-has-warning');
+    expect(item).not.toHaveClass('ant-form-item-has-error');
+  });
+
+  it('số đạt không vượt thì không có cảnh báo', async () => {
+    render(<ReceiptFormModal open receipt={null} preset={preset(10)} onClose={jest.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await screen.findByText('Cần ít nhất 1 ảnh chứng từ.');
+    expect(screen.queryByText(/Vượt số còn phải nhận/)).not.toBeInTheDocument();
+  });
+});

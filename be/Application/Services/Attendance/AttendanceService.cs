@@ -230,16 +230,8 @@ public sealed class AttendanceService : IAttendanceService
             // Cùng mã với lỗi UNIQUE của DB: hai request đồng thời hay gửi lại đều nhận một mã.
             return Result.Failure(ErrorCodes.CommonDuplicate, Messages.AttendanceAdjustmentExists);
 
-        if (dto.AdjustmentType == AdjustmentType.ApprovedRequest)
-        {
-            var request = await _attendance.GetAdjustmentRequestAsync(dto.RequestId!.Value, ct);
-            if (request is null || request.RequestTypeCode != RequestTypes.AttendanceCorrection)
-                return Result.Failure(ErrorCodes.AttendanceRequestInvalid, Messages.AttendanceAdjustmentRequestRequired,
-                    ResultKind.NotFound);
-
-            if (request.Status != RequestStatuses.Approved)
-                return Result.Failure(ErrorCodes.AttendanceRequestInvalid, Messages.AttendanceRequestInvalid);
-        }
+        var requestCheck = await CheckApprovedRequestAsync(dto.AdjustmentType, dto.RequestId, ct);
+        if (requestCheck is not null) return requestCheck;
 
         await _attendance.ApplyAdjustmentAsync(dto, changedBy, ct);
 
@@ -247,6 +239,96 @@ public sealed class AttendanceService : IAttendanceService
             dto.EmployeeId, dto.WorkDate, changedBy);
 
         return Result.Success(Messages.Saved);
+    }
+
+    /// <summary>Loại "theo đơn": đơn phải là đơn Chấm công bù đã duyệt. Trả null khi hợp lệ hoặc không phải loại theo đơn.</summary>
+    private async Task<Result?> CheckApprovedRequestAsync(string adjustmentType, int? requestId, CancellationToken ct)
+    {
+        if (adjustmentType != AdjustmentType.ApprovedRequest) return null;
+
+        var request = await _attendance.GetAdjustmentRequestAsync(requestId!.Value, ct);
+        if (request is null || request.RequestTypeCode != RequestTypes.AttendanceCorrection)
+            return Result.Failure(ErrorCodes.AttendanceRequestInvalid, Messages.AttendanceAdjustmentRequestRequired,
+                ResultKind.NotFound);
+
+        return request.Status == RequestStatuses.Approved
+            ? null
+            : Result.Failure(ErrorCodes.AttendanceRequestInvalid, Messages.AttendanceRequestInvalid);
+    }
+
+    /// <summary>
+    /// DEV-ALL-249: chấm hộ nhiều nhân viên cùng ngày / giờ / lý do. Kiểm hết trước (tháng khóa, đơn, từng nhân viên) rồi ghi tất cả
+    /// trong một transaction: một người không hợp lệ thì không lưu ai, thông báo nêu rõ từng người để Kế toán bỏ ra rồi chấm lại.
+    /// </summary>
+    public async Task<Result> CreateAdjustmentsAsync(CreateAttendanceAdjustmentBatchDto dto, int changedBy, CancellationToken ct)
+    {
+        if (await _attendance.IsPeriodLockedAsync(dto.WorkDate, ct))
+            return Result.Failure(ErrorCodes.AttendancePeriodLocked,
+                string.Format(Messages.AttendancePeriodLockedMessage, dto.WorkDate.ToString("yyyy-MM")));
+
+        var requestCheck = await CheckApprovedRequestAsync(dto.AdjustmentType, dto.RequestId, ct);
+        if (requestCheck is not null) return requestCheck;
+
+        var ids = dto.EmployeeIds.Distinct().ToList();
+        var targets = (await _attendance.GetAdjustmentTargetsAsync(ids, ct)).ToDictionary(t => t.EmployeeId);
+        var adjusted = (await _attendance.GetAdjustedEmployeeIdsAsync(ids, dto.WorkDate, ct)).ToHashSet();
+
+        var problems = new List<string>();
+        foreach (var id in ids)
+        {
+            if (!targets.TryGetValue(id, out var target))
+                problems.Add(string.Format(Messages.AttendanceAdjustmentBatchNotFound, id));
+            else if (target.Status != RecordStatus.Active)
+                problems.Add(string.Format(Messages.AttendanceAdjustmentBatchInactive, $"{target.EmployeeCode} - {target.FullName}"));
+            else if (adjusted.Contains(id))
+                problems.Add(string.Format(Messages.AttendanceAdjustmentBatchExists, $"{target.EmployeeCode} - {target.FullName}"));
+        }
+        if (problems.Count > 0)
+            return Result.Failure(ErrorCodes.CommonValidation,
+                string.Format(Messages.AttendanceAdjustmentBatchFailed, string.Join("; ", problems)), ResultKind.Validation);
+
+        var result = await _uow.InTransactionAsync(async () =>
+        {
+            foreach (var id in ids)
+                await _attendance.ApplyAdjustmentAsync(new CreateAttendanceAdjustmentDto(
+                    id, dto.WorkDate, dto.AdjustmentType, dto.Reason, dto.RequestId, dto.CheckIn, dto.CheckOut), changedBy, ct);
+            return Result.Success(string.Format(Messages.AttendanceAdjustmentBatchSaved, ids.Count));
+        });
+
+        if (result.IsSuccess)
+            _logger.LogInformation("Applied attendance adjustment for {Count} employees on {WorkDate} by {ChangedBy}",
+                ids.Count, dto.WorkDate, changedBy);
+        return result;
+    }
+
+    public async Task<Result<AttendanceCorrectionRequestDto>> GetCorrectionRequestAsync(int requestId, CancellationToken ct)
+    {
+        var request = await _attendance.GetAdjustmentRequestAsync(requestId, ct);
+        if (request is null || request.RequestTypeCode != RequestTypes.AttendanceCorrection)
+            return Result<AttendanceCorrectionRequestDto>.Failure(ErrorCodes.AttendanceRequestInvalid,
+                Messages.AttendanceAdjustmentRequestRequired, ResultKind.NotFound);
+
+        var content = AttendanceCorrectionContent.TryParse(request.Content);
+        if (content is null)
+            return Result<AttendanceCorrectionRequestDto>.Success(new AttendanceCorrectionRequestDto(
+                request.RequestId, request.RequestCode, request.Status, request.Title, request.TargetDate,
+                null, null, request.Content, [], []));
+
+        var targets = await _attendance.GetAdjustmentTargetsByCodeAsync(content.EmployeeCodes, ct);
+        var byCode = targets.ToDictionary(t => t.EmployeeCode, StringComparer.OrdinalIgnoreCase);
+        var adjusted = request.TargetDate is { } workDate && targets.Count > 0
+            ? (await _attendance.GetAdjustedEmployeeIdsAsync(targets.Select(t => t.EmployeeId).ToList(), workDate, ct)).ToHashSet()
+            : [];
+
+        var employees = content.EmployeeCodes.Where(byCode.ContainsKey).Select(code => byCode[code])
+            .Select(t => new AttendanceCorrectionEmployeeDto(t.EmployeeId, t.EmployeeCode, t.FullName, t.TeamCode,
+                t.Status == RecordStatus.Active, adjusted.Contains(t.EmployeeId)))
+            .ToList();
+        var unknown = content.EmployeeCodes.Where(code => !byCode.ContainsKey(code)).ToList();
+
+        return Result<AttendanceCorrectionRequestDto>.Success(new AttendanceCorrectionRequestDto(
+            request.RequestId, request.RequestCode, request.Status, request.Title, request.TargetDate,
+            content.CheckIn, content.CheckOut, content.Note, employees, unknown));
     }
 
     public async Task<Result<PagedResult<AttendanceAdjustmentDto>>> GetAdjustmentsAsync(

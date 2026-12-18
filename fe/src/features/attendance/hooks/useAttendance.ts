@@ -4,11 +4,12 @@ import { rjEmployeeApi } from '@/services/rjEmployeeApi';
 import { useRolePath } from '@/hooks/useRolePath';
 import type { ApiError } from '@/types/api';
 import type { ImportRjEmployeePayload } from '@/types/rjEmployee';
-import { formatDateTime } from '@/utils/format';
+import { fill, formatDateTime } from '@/utils/format';
 import { attendanceApi, type TimesheetAudience } from '../api/attendanceApi';
 import { ATTENDANCE_TEXT } from '../constants';
 import type {
   AdjustmentFilter,
+  CorrectionRequest,
   CreateAdjustmentPayload,
   AttendanceExcelPreview,
   AttendanceImportResult,
@@ -189,6 +190,14 @@ export const useAdjustments = (filter: AdjustmentFilter) =>
     placeholderData: (previous) => previous,
   });
 
+/** Nhân viên, ngày, giờ vào / ra trong đơn Chấm công bù đã duyệt, để điền sẵn form chấm hộ (DEV-ALL-249). */
+export const useCorrectionRequest = (requestId: number | undefined) =>
+  useQuery<CorrectionRequest, ApiError>({
+    queryKey: [...attendanceKeys.all, 'correction-request', requestId] as const,
+    queryFn: () => attendanceApi.getCorrectionRequest(requestId as number),
+    enabled: requestId !== undefined,
+  });
+
 /** Chấm hộ xong thì bảng công và số liệu đổi theo, nên làm mới cả nhánh attendance. */
 export const useCreateAdjustment = () => {
   const queryClient = useQueryClient();
@@ -196,8 +205,8 @@ export const useCreateAdjustment = () => {
 
   return useMutation<void, ApiError, CreateAdjustmentPayload>({
     mutationFn: attendanceApi.createAdjustment,
-    onSuccess: async () => {
-      message.success(ATTENDANCE_TEXT.adjust.saved);
+    onSuccess: async (_, body) => {
+      message.success(fill(ATTENDANCE_TEXT.adjust.saved, body.employeeIds.length));
       await queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
     },
     onError: (error) => {

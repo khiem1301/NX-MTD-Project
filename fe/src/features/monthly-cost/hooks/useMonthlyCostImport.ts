@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { insertByNumber, useRowChanges } from '@/components/common/rowChanges';
 import type { ApiError } from '@/types/api';
 import { confirmDialog } from '@/utils/confirmDialog';
+import { withExcelEdits } from '@/utils/confirmExcelEdits';
+import { diffExcelRows } from '@/components/common/excelEdits';
 import { monthlyCostApi } from '../api/monthlyCostApi';
 import type {
   MonthlyCostDraftRow,
@@ -82,10 +84,16 @@ export function useMonthlyCostImport(periodMonth: string, onClose: () => void) {
     setRows(next);
   };
 
+  // Dòng gốc đọc từ file (không đổi khi sửa bảng), để cảnh báo khi lưu bản đã sửa khác file (DEV-ALL-251).
+  const originalRows = useMemo(() => (base ? draftFromPreview(base.rows) : []), [base]);
+
   const handleConfirm = () =>
     confirmDialog({
       title: MESSAGES.monthlyCost.confirmImportTitle,
-      content: MESSAGES.monthlyCost.confirmImportContent,
+      content: withExcelEdits(
+        diffExcelRows(originalRows, rows),
+        MESSAGES.monthlyCost.confirmImportContent,
+      ),
       okText: MESSAGES.common.confirm,
       cancelText: MESSAGES.common.cancel,
       onOk: () => importRows.mutateAsync(rows).then(() => undefined),
