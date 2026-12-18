@@ -1,0 +1,2 @@
+email 'ncc@' không báo 'Email không hợp lệ.' [Locator expected to be visible]
+email 'ncc@' không báo 'Email không hợp lệ.' [Locator expected to be visible]

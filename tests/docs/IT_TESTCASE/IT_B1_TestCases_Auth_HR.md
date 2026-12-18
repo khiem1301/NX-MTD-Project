@@ -70,7 +70,7 @@ Viết tắt URL: `A/` = `/api/v1/admin/`, `M/` = `/api/v1/manager/`, `C/` = `/a
 | IT_B1_015 | Đã login wk01 rồi đổi mật khẩu (SecurityStamp đổi `[?]`) | refresh bằng refresh token cũ | [API]: 401 `[?]` (token cũ bị vô hiệu theo SecurityStamp); ghi lại.<br>[DB]: không đổi thêm. | Abnormal |
 | IT_B1_016 | Đã login wh01, sau đó Admin khóa wh01 | refresh bằng token của wh01 | [API]: 401/403.<br>[DB]: Account vẫn ở trạng thái khóa. | Abnormal |
 | IT_B1_017 | RefreshToken vừa quá `RefreshExpiresAt` 1 giây (giả lập thời gian); và còn 1 giây trước hạn | refresh | [API]: refresh token quá hạn 90 giây → 401; quá hạn 1 giây (trong ClockSkew 1 phút) → 200; còn hạn → 200.<br>[DB]: không đổi. | Boundary |
-| IT_B1_018 | TK_ADM | `POST C/Auth/logout` | [API]: 200, message `LoggedOut`.<br>[DB]: không đổi (phiên không lưu ở BE, theo D3). | Normal |
+| IT_B1_018 | TK_ADM | `POST C/Auth/logout` | [API]: 200, message `LoggedOut`.<br>[DB]: `Account.SecurityStamp` được đổi (đăng xuất khỏi mọi thiết bị, refresh token cũ không còn dùng được). | Normal |
 | IT_B1_019 | — | logout không gửi token | [API]: 401.<br>[DB]: không đổi. | Abnormal |
 | IT_B1_020 | TK_W1 | `GET C/Auth/me` | [API]: 200; `AccountId`/`EmployeeId` khớp wk01; `Role="Worker"`, `TeamCode="T_SEW01"`.<br>[DB]: dữ liệu trả về khớp `Account` join `Employee` join `Team`. | Normal |
 | IT_B1_021 | TK_EXP | `GET C/Auth/me` | [API]: 401.<br>[DB]: không đổi. | Abnormal |

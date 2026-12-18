@@ -1,0 +1,2 @@
+lệnh thứ 2 không hiện lỗi BE rõ ràng [Locator expected to be visible]
+lệnh thứ 2 không hiện lỗi BE rõ ràng [Locator expected to be visible]

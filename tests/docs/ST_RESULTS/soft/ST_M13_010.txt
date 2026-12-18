@@ -1,2 +1,2 @@
-thiếu thẻ 'Thành tiền'
-thiếu thẻ 'Phế phẩm'
+thiếu thẻ 'Thành tiền' [Locator expected to be visible]
+thiếu thẻ 'Phế phẩm' [Locator expected to be visible]

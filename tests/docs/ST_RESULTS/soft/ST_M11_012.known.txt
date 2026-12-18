@@ -1,0 +1,5 @@
+ghi chuyến phải có toast Đã ghi chuyến (M11_012) [Locator expected to be visible]
+ghi chuyến phải có toast Đã ghi chuyến (M11_012) [Locator expected to be visible]
+cột Cảnh báo không có 'Xăng vượt định mức' [Locator expected to be visible]
+ghi chuyến phải có toast Đã ghi chuyến (M11_012) [Locator expected to be visible]
+cột Cảnh báo không có 'Xăng vượt định mức' [Locator expected to be visible]

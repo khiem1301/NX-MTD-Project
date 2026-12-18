@@ -1,6 +1,5 @@
-không có ô 'Số suất khách'
-bỏ trống không báo 'Vui lòng nhập số suất khách.'
-−1 không bị chặn
-0 không lưu được
-ghi chú 301 không bị chặn
-Đơn giá nhập được trước giờ chốt
+bỏ trống không báo 'Vui lòng nhập số suất khách.' [Timeout 15000ms exceeded.]
+−1 không bị chặn [Timeout 15000ms exceeded.]
+0 không lưu được [Timeout 15000ms exceeded.]
+ghi chú 301 không bị chặn [Timeout 15000ms exceeded.]
+Đơn giá nhập được trước giờ chốt [Locator expected to be disabled]

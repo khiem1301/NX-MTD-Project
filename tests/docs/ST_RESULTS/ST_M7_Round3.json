@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M7_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_023",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_024",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M7_027",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Cần lùi thời điểm tạo phiếu quá 1 giờ nhưng hệ thống không có API công khai để chỉnh timestamp: bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M7_028",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

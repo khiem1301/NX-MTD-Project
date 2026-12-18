@@ -1,2 +1,2 @@
-thiếu 'Số đếm khác số trả, vui lòng nhập lý do.'
-12 > số trả 10,5 không bị chặn
+thiếu 'Số đếm khác số trả, vui lòng nhập lý do.' [Timeout 15000ms exceeded.]
+12 > số trả 10,5 không bị chặn [Expected string not to be "12".]

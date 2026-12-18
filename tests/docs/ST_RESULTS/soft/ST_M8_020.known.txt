@@ -1,0 +1,2 @@
+không chọn chi tiết: không báo 'Chọn chi tiết cần cắt bù.' [Locator expected to be visible]
+không chọn chi tiết: không báo 'Chọn chi tiết cần cắt bù.' [Error: strict mode violation: GetByRole(AriaRole.Dialog).First.GetByText("Chọn chi tiết cần cắt bù.") resolved]

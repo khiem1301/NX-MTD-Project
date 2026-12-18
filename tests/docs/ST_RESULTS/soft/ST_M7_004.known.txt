@@ -1,0 +1,2 @@
+thiếu Alert 'Không đủ vải cho lệnh cắt' / 'Vải không đủ rộng để cắt' [Locator expected to be visible]
+thiếu Alert 'Không đủ vải cho lệnh cắt' / 'Vải không đủ rộng để cắt' [Locator expected to be visible]

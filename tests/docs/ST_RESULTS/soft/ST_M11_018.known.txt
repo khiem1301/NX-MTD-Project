@@ -1,0 +1,4 @@
+Admin không thấy xe 'Đang chạy' không reload [Locator expected to be visible]
+Admin không thấy xe 'Rảnh' không reload [Locator expected to be visible]
+Admin không thấy xe 'Đang chạy' không reload [Locator expected to be visible]
+Admin không thấy xe 'Rảnh' không reload [Locator expected to be visible]

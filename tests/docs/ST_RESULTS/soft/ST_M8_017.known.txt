@@ -1,0 +1,4 @@
+thiếu lý do: không báo 'Quản đốc sửa phiếu phải nhập lý do.' / Lưu không disabled [Locator expected to be visible]
+Ngày/Dòng đơn sửa được [Locator expected to be disabled]
+thiếu lý do: không báo 'Quản đốc sửa phiếu phải nhập lý do.' / Lưu không disabled [Locator expected to be visible]
+Ngày/Dòng đơn sửa được [Locator expected to be disabled]

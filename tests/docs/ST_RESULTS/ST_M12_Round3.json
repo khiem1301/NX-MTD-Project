@@ -1,0 +1,142 @@
+[
+  {
+    "Id": "ST_M12_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_010",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Worker đã có lượt quẹt hôm nay (do ST_M12_009 dựng, không xóa được): không kiểm được trạng thái chưa quẹt."
+  },
+  {
+    "Id": "ST_M12_011",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Suất ăn hôm nay đã quá giờ chốt nên ô nhập khách bị khóa (phụ thuộc giờ chạy): bỏ qua (N/A)."
+  },
+  {
+    "Id": "ST_M12_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_023",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_024",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_027",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M12_028",
+    "Outcome": "Passed",
+    "Message": ""
+  }
+]

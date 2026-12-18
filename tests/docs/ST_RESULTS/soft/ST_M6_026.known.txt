@@ -1,0 +1,2 @@
+phiếu không ở trạng thái 'Chờ xác nhận' / nguồn 'Khách cấp' / sai ngày [Locator expected to contain text 'Khách cấp']
+phiếu không ở trạng thái 'Chờ xác nhận' / nguồn 'Khách cấp' / sai ngày [Locator expected to contain text 'Khách cấp']
