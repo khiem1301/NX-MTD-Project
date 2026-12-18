@@ -154,3 +154,30 @@ describe('mergeOrderImport — size không có trong file', () => {
     expect(cells.L?.qty).toBe(0);
   });
 });
+
+describe('mergeOrderImport — giá trị gốc từ file (để đánh dấu ô sửa khác Excel)', () => {
+  it('dòng màu đã có: gốc là số lượng file ghi và size được điền 0; size cũ file không đụng tới thì không so', () => {
+    const block: ProductBlock = {
+      ...existing,
+      sizes: ['S', 'M', 'L'],
+      rows: [{ key: 'r1', color: 'Đen', cells: { S: { orderLineId: 11, qty: 5 } } }],
+    };
+    const { baseline } = mergeOrderImport(
+      [block],
+      [row({ quantities: [{ sizeCode: 'M', qty: 2 }] })],
+    );
+    expect(baseline).toEqual({ r1: { color: 'Đen', qty: { M: 2, L: 0 } } });
+  });
+
+  it('dòng màu mới: gốc theo khóa dòng mới, size file không có là 0', () => {
+    const { blocks, baseline } = mergeOrderImport(
+      [],
+      [
+        row({ color: 'Trắng', quantities: [{ sizeCode: 'S', qty: 10 }] }),
+        row({ rowNumber: 5, color: 'Đen', quantities: [{ sizeCode: 'M', qty: 4 }] }),
+      ],
+    );
+    const white = blocks[0]!.rows.find((r) => r.color === 'Trắng')!;
+    expect(baseline[white.key]).toEqual({ color: 'Trắng', qty: { S: 10, M: 0 } });
+  });
+});

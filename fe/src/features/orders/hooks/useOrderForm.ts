@@ -33,6 +33,7 @@ import {
   fromLines,
   newBlock,
   toLines,
+  type ImportBaseline,
   type ProductBlock,
 } from '../utils/orderGrid';
 import { validateBlocks } from '../utils/orderValidation';
@@ -72,6 +73,8 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
   const [labels, setLabels] = useState<Record<number, string>>(() =>
     Object.fromEntries((seedLines ?? []).map((l) => [l.productId, `${l.productCode}`])),
   );
+  // Giá trị gốc từ file Excel của các dòng màu đã Áp dụng (theo khóa dòng): ô sửa ngoài popup khác gốc thì đánh dấu.
+  const [importBaseline, setImportBaseline] = useState<ImportBaseline>({});
   const [lineError, setLineError] = useState<string>();
   const [showBlockErrors, setShowBlockErrors] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -390,6 +393,8 @@ export function useOrderForm(props: Pick<OrderFormProps, 'orderId' | 'detail' | 
     blockErrors,
     labels,
     setLabels,
+    importBaseline,
+    setImportBaseline,
     lineError,
     setDirty,
     customerOpen,

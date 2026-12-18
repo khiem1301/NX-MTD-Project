@@ -124,6 +124,27 @@ public class OtherRequestTests
     }
 
     [Fact]
+    public void Admin_ViewsRequestOfOtherHandlers_ButCannotHandleThem()
+    {
+        SignIn(Roles.Admin);
+        var access = new RequestAccess(_user);
+        var sentToAccountant = new ChosenHandler(RoleCodes.Accountant, null);
+
+        access.CanView(RequestTypes.Other, 8, 5, sentToAccountant).Should().BeTrue();
+        access.IsHandler(RequestTypes.Other, sentToAccountant).Should().BeFalse();
+        access.PermissionsFor(RequestTypes.Other, RequestStatuses.PendingApproval, 8, 5, true, sentToAccountant)
+            .Should().Match<RequestPermissionsDto>(p => !p.CanApprove && !p.CanReject && !p.CanComplete && !p.CanNotComplete);
+    }
+
+    [Fact]
+    public void Accountant_CannotViewRequestSentToAnotherRole()
+    {
+        SignIn(Roles.Accountant);
+
+        new RequestAccess(_user).CanView(RequestTypes.Other, 8, 5, new ChosenHandler(RoleCodes.Manager, null)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ApproveAsync_LeaderOfAnotherTeam_ReturnsNotFound()
     {
         SignIn(Roles.TeamLeader, teamId: 6);

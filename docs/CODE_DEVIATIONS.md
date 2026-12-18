@@ -288,6 +288,10 @@
 | DEV-ALL-238 | 12/12/2026 | AI | UC25, nhập công đoạn từ Excel | Luôn xem và đổi được công đoạn cuối khi nhập, cảnh báo khi file không đánh dấu | Mở |
 | DEV-ALL-241 | 13/12/2026 | AI | `MaterialReceiptLine`, phiếu bổ sung | Bỏ cột `OriginalReceiptLineId` (liên kết dòng bù với dòng gốc) | Mở |
 | DEV-ALL-242 | 14/12/2026 | AI | NFR, MSG28, toàn bộ màn hình | Thêm cảnh báo mất mạng và màn lỗi tải trang; mất mạng thì thao tác ghi báo lỗi ngay | Mở |
+| DEV-ALL-243 | 18/12/2026 | AI theo yêu cầu của người dùng | UC25 / UC26, form thêm công đoạn, hộp thoại nhập công đoạn | Thêm công đoạn bằng tay hoặc đổi bậc / TGCT (nhập Excel) thì cảnh báo phải nhập lại giá tổng và gửi Admin duyệt; thêm xong tự mở ô nhập giá | Mở |
+| DEV-ALL-244 | 18/12/2026 | AI theo yêu cầu của người dùng | UC25, `OperationService`, thông báo | Kế toán đổi bậc, TGCT hoặc công đoạn cuối của công đoạn đã có thì Admin nhận thông báo | Mở |
+| DEV-ALL-245 | 18/12/2026 | AI theo yêu cầu của người dùng | UC08, `RequestAccess`, hộp đơn cần xử lý | Admin xem được mọi đơn (kể cả đơn vai trò khác xử lý), chỉ xử lý được đơn gửi Quản đốc | Mở |
+| DEV-ALL-246 | 18/12/2026 | AI theo yêu cầu của người dùng | UC09, form đơn hàng (tạo / sửa), DEV-ALL-221 | Ô màu / số lượng sau khi Áp dụng file Excel vào form đơn mà sửa tiếp ngoài popup vẫn được đánh dấu tím so với Excel | Mở |
 
 ---
 
@@ -4270,4 +4274,56 @@
 - **Lý do:** người dùng gặp màn "Unexpected Application Error" tiếng Anh trên bản deploy.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: bổ sung màn lỗi và cảnh báo mất mạng vào phần yêu cầu phi chức năng / MSG
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-243 · Cảnh báo nhập giá và gửi duyệt khi thêm công đoạn, đổi bậc / TGCT
+
+- **Ngày / Người / Task:** 18/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC25, UC26; form thêm công đoạn, hộp thoại nhập công đoạn từ Excel. Không đổi API, DB.
+- **Tài liệu gốc ghi:** thêm công đoạn xong Kế toán tự đặt lại giá mã hàng khi nhớ ra.
+- **Code đang làm:** form thêm công đoạn có cảnh báo; lưu xong tự mở ô "Đặt giá mã hàng" (mặc định tick gửi Admin duyệt). Hộp thoại nhập Excel hiện cảnh báo khi có dòng thêm mới / cập nhật (bậc, TGCT đổi thì đơn giá chia lại). Form sửa công đoạn vẫn khóa bậc, TGCT (DEV-ALL-216), chỉ thêm lời nhắc phải nhập lại giá.
+- **Lý do:** bậc, TGCT làm đổi cách chia giá nên đơn giá cũ không còn đúng cho tới khi Admin duyệt bảng giá mới.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC25): thêm bước cảnh báo và mở ô nhập giá sau khi thêm công đoạn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-244 · Thông báo cho Admin khi Kế toán sửa công đoạn
+
+- **Ngày / Người / Task:** 18/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC25; `OperationService.UpdateAsync`, nhập Excel công đoạn. Không đổi DB.
+- **Tài liệu gốc ghi:** Admin chỉ nhận thông báo khi có bảng giá chờ duyệt.
+- **Code đang làm:** Kế toán đổi bậc, TGCT hoặc đặt / bỏ công đoạn cuối của công đoạn đã có (sửa tay hoặc nhập Excel) thì Admin nhận một thông báo liệt kê công đoạn và chỗ đổi (mã hàng, "bậc 3 → 4", "TGCT 90 → 100 giây", "đặt làm công đoạn cuối"). Thêm mới công đoạn và sửa tên / nhóm / chi tiết không gửi.
+- **Lý do:** Admin cần biết công đoạn đổi để theo dõi bảng giá phải chia lại.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC25): thêm thông báo cho Admin sau khi Kế toán sửa công đoạn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-245 · Admin xem được mọi đơn từ
+
+- **Ngày / Người / Task:** 18/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC08, D15; `RequestAccess.CanView`, `RequestQueryService.ListInboxAsync`, ảnh đính kèm đơn, trang "Đơn cần xử lý".
+- **Tài liệu gốc ghi:** chỉ người tạo (hoặc tổ của người tạo) và người xử lý xem được đơn.
+- **Code đang làm:** Admin xem được danh sách và chi tiết mọi đơn (kể cả ảnh đính kèm). Quyền xử lý không đổi: nút duyệt / từ chối / hoàn thành chỉ hiện ở đơn Admin được xử lý (đơn gửi Quản đốc).
+- **Lý do:** Admin cần giám sát đơn của các vai trò khác.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC08, D15): ghi Admin có quyền xem toàn bộ đơn
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-246 · Đánh dấu ô khác Excel sau khi Áp dụng file dòng hàng vào form đơn
+
+- **Ngày / Người / Task:** 18/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC09; `mergeOrderImport`, lưới màu × size của form tạo / sửa đơn (DEV-ALL-221). Không đổi API, DB.
+- **Tài liệu gốc ghi:** DEV-ALL-221 chỉ đánh dấu ô sửa khác Excel bên trong popup nhập.
+- **Code đang làm:** bấm Áp dụng thì form giữ giá trị gốc của file cho các dòng màu vừa nhập (màu, số lượng từng size file ghi, size được điền 0). Sửa tiếp trên form chưa lưu thì ô khác gốc nền tím, bút và tooltip giá trị gốc. Dòng màu không thuộc file và size cũ file không đụng tới thì không so. Nhập lại file thì gốc của dòng đó đổi theo file mới.
+- **Lý do:** người dùng sửa số liệu ngoài popup rồi không còn thấy chỗ nào khác với Excel.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3 (UC09): bổ sung đánh dấu ô khác Excel trên form đơn
 - **Trạng thái:** Mở
