@@ -1,0 +1,7 @@
+điều chuyển phải có toast Đã lưu. [Locator expected to be visible]
+điều chuyển phải có toast Đã lưu. [Locator expected to be visible]
+lịch sử nhân viên phải ghi tên tổ mới [Locator expected to contain text 'ST_AUTO_T36903']
+điều chuyển phải có toast Đã lưu. [Locator expected to be visible]
+lịch sử nhân viên phải ghi tên tổ mới [Locator expected to contain text 'ST_AUTO_T68901']
+điều chuyển phải có toast Đã lưu. [Locator expected to be visible]
+lịch sử nhân viên phải ghi tên tổ mới [Locator expected to contain text 'ST_AUTO_T75797']

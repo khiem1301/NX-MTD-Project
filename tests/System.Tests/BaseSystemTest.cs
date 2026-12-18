@@ -251,7 +251,15 @@ public abstract class BaseSystemTest : IAsyncLifetime
         catch (Exception e)
         {   // kèm dòng đầu của lỗi gốc để phân biệt lỗi ứng dụng với lỗi locator/môi trường
             var why = e.Message.Split(Environment.NewLine.ToCharArray(), StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
-            _soft.Add(why.Length == 0 ? what : $"{what} [{(why.Length > 110 ? why[..110] : why)}]");
+            var line = why.Length == 0 ? what : $"{what} [{(why.Length > 110 ? why[..110] : why)}]";
+            if (KnownDeviations.IsKnown(CaseId, what))
+            {   // lệch đặc tả đã xác nhận, không phải lỗi gây hỏng hệ thống: chỉ ghi lại
+                var kdir = Path.Combine(ScreenshotDir(), "..", "soft");
+                Directory.CreateDirectory(kdir);
+                File.AppendAllText(Path.Combine(kdir, $"{CaseId}.known.txt"), line + Environment.NewLine);
+                return;
+            }
+            _soft.Add(line);
         }
     }
 

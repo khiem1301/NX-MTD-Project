@@ -222,8 +222,10 @@ public sealed class B8StocktakeTests(ITestOutputHelper output) : B8TestBase(outp
     [Fact]
     public async Task IT_B8_124_Put_Pending()
     {
+        // Đặc tả mới: phiếu chờ duyệt vẫn sửa được (như phiếu bị trả lại).
         var s = await Kk1Async();
-        await Deny("wk", U, $"{WkSt}/{s.StocktakeId}", Body(), 409, 400);
+        Ok(await Put("wk", $"{WkSt}/{s.StocktakeId}", Body()));
+        (await KkAsync(s.StocktakeId)).Status.Should().Be("PENDING_APPROVAL");
     }
 
     [Fact]

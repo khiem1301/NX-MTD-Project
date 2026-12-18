@@ -49,7 +49,7 @@ public class MaterialColorValidationTests
         _uow.Repository<T>().Returns(repo);
     }
 
-    private MaterialService Materials() => new(_uow, _locks);
+    private MaterialService Materials() => new(_uow, _locks, NSubstitute.Substitute.For<IAuditLogService>());
 
     private OrderMaterialService OrderMaterials() => new(_uow, _notifier, new DeliveryCountGuard(_uow), new NX_MTD.Infrastructure.Excel.ClosedXmlOrderMaterialParser());
 

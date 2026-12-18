@@ -17,6 +17,7 @@ public static class FinanceModule
         services.AddScoped<IFinanceRepository, FinanceRepository>();
         services.AddScoped<IFinanceService, FinanceService>();
         services.AddScoped<IOrderPaymentService, OrderPaymentService>();
+        services.AddScoped<IAttachmentOwnerAccess, OrderPaymentAttachmentAccess>();
         return services;
     }
 }

@@ -8,7 +8,7 @@ import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { MESSAGES } from '@/constants/messages';
 import { fill } from '@/utils/format';
 import { formatDeliveryDates } from '@/utils/expectedDelivery';
-import { LABELS } from '../constants';
+import { LABELS, MAX_RECEIPT_PHOTOS } from '../constants';
 import { useCreateSupplementary, useShortDelivery } from '../hooks/useShortDeliveries';
 import {
   remainingReplenish,
@@ -16,8 +16,7 @@ import {
   type SupplementaryValues,
 } from '../utils/supplementaryPayload';
 import { uploadReceiptPhotos } from '../utils/uploadReceiptPhotos';
-import { photoRequiredRule } from '../utils/photoRequiredRule';
-import { ReceiptPhotoPicker } from './ReceiptPhotoPicker';
+import { PhotoPicker, photoRequiredRule } from '@/components/common/attachments';
 import { shortDeliveryColumns } from './shortDeliveryColumns';
 import { optionalLabel } from '@/utils/optionalLabel';
 import { OrderCodeLink } from '@/components/common/OrderCodeLink';
@@ -133,7 +132,7 @@ export function ReplenishReceiveModal({ requestId, onClose }: ReplenishReceiveMo
             extra={LABELS.documentPhotosHint}
             rules={[photoRequiredRule]}
           >
-            <ReceiptPhotoPicker />
+            <PhotoPicker maxFiles={MAX_RECEIPT_PHOTOS} />
           </Form.Item>
         </Form>
       )}

@@ -6,6 +6,7 @@ export const ATTACHMENT_OWNER = {
   DefectRecord: 'DefectRecord',
   DispatchNote: 'DispatchNote',
   VehicleTrip: 'VehicleTrip',
+  OrderPayment: 'OrderPayment',
 } as const;
 export type AttachmentOwnerType = (typeof ATTACHMENT_OWNER)[keyof typeof ATTACHMENT_OWNER];
 

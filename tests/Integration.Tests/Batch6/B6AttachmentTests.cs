@@ -164,9 +164,9 @@ public sealed class B6AttachmentTests(ITestOutputHelper output) : B6TestBase(out
         r.Code.Should().Be(200, r.ToString());
         var second = B1Json.Prop(r.Data, "attachmentId")!.Value.GetInt64();
         (await AttByIdAsync(second)).IsCurrent.Should().BeTrue();
+        // Đặc tả mới: cho nhiều ảnh cùng hiện hành, ảnh tải thêm không gỡ ảnh cũ.
         var old = await AttByIdAsync(first);
-        old.IsCurrent.Should().BeFalse();
-        NearVnNow(old.RemovedAt, "RemovedAt");
+        old.IsCurrent.Should().BeTrue();
     }
 
     [Fact]

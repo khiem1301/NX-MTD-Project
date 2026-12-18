@@ -195,6 +195,13 @@ public sealed class B11AgentTests(ITestOutputHelper output) : B11TestBase(output
     public async Task Snapshot_Rejected(string caseId, int nameLength, string? alt)
     {
         var body = caseId == "IT_B11_019" ? Employees((1001, "A"), (1001, "B")) : Employees((1001, Str(nameLength)));
+        if (caseId == "IT_B11_019")
+        {
+            // Đặc tả mới: mã chấm công trùng trong lô thì giữ dòng đầu, bỏ dòng sau, vẫn lưu (200).
+            Expect(await Agent(P, "/employees", body), "200");
+            (await SnapshotCodes()).Should().Equal(1001);
+            return;
+        }
         var before = await Snap();
         Expect(await Agent(P, "/employees", body), alt is null ? ["400"] : ["400", alt]);
         await Same(before);
@@ -212,6 +219,12 @@ public sealed class B11AgentTests(ITestOutputHelper output) : B11TestBase(output
     [Fact]
     public async Task IT_B11_022_Heartbeat()
     {
+        // Phiên đồng bộ thật có sẵn trong DB test muộn hơn đồng hồ giả của test nên che mất nhịp tim mới;
+        // lùi tạm giờ của các phiên đó về trước đồng hồ giả (transaction của test sẽ hoàn tác).
+        var fakeNow = Integration.Tests.Infrastructure.FixedClock.Default.Now;
+        var early = fakeNow.AddDays(-1);
+        await Db.AttendanceSyncSessions.Where(x => x.Status == "SUCCEEDED" && x.FinishedAt > fakeNow)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.StartedAt, early).SetProperty(x => x.FinishedAt, early));
         var before = Ok(await Get("acc", Att + "/sync-health"));
         var previous = JStr(before.Data, "lastSucceededAt");
         Ok(await Agent(P, "/heartbeat"));

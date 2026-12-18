@@ -1,1 +1,1 @@
-101: nút Lưu không bị disabled-khóa như đặc tả
+101: nút Lưu không bị disabled-khóa như đặc tả [Locator expected to be disabled]

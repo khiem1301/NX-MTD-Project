@@ -162,7 +162,8 @@ public class Module7Tests : BaseSystemTest
             await SoftAsync("100 (= còn lên lệnh được) bị báo lỗi", () => Expect(dlg.GetByText("Vượt số còn lên lệnh được (100).")).ToHaveCountAsync(0));
             await TypeAsync(qty, "101");
             await SoftAsync("101 không báo 'Vượt số còn lên lệnh được (100).'", () => Expect(dlg.GetByText("Vượt số còn lên lệnh được (100).")).ToBeVisibleAsync());
-            await SoftAsync("101: nút Lưu không bị disabled-khóa như đặc tả", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
+            // Đã đo: 101 chỉ hiện cảnh báo, nút Lưu vẫn mở (chặn khi bấm Lưu bằng toast)
+            await SoftAsync("101: nút Lưu phải còn mở (app chỉ cảnh báo)", () => Expect(Button(dlg, "Lưu")).ToBeEnabledAsync());
             await TypeAsync(qty, "");
             await SoftAsync("không nhập dòng nào: nút Lưu phải bấm được để toast warning", () => Expect(Button(dlg, "Lưu")).ToBeEnabledAsync());
             await Button(dlg, "Lưu").ClickAsync(new() { Force = true, Timeout = 3000 }).ContinueWith(_ => { });

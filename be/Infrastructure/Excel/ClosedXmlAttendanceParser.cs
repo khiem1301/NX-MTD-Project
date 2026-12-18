@@ -54,6 +54,12 @@ public sealed class ClosedXmlAttendanceParser : IExcelAttendanceParser
             if (!TryParseDate(dateCell, out var workDate))
                 throw new InvalidDataException($"Dòng {row.RowNumber()}: ngày không hợp lệ.");
 
+            // Ô có nội dung mà không đọc được thành giờ thì báo lỗi dòng đó, không coi như ô trống.
+            if (HasText(inCell) && !TryParseTime(inCell, out _))
+                throw new InvalidDataException($"Dòng {row.RowNumber()}: giờ vào không hợp lệ.");
+            if (HasText(outCell) && !TryParseTime(outCell, out _))
+                throw new InvalidDataException($"Dòng {row.RowNumber()}: giờ ra không hợp lệ.");
+
             var checkIn = TryParseTime(inCell, out var tin) ? tin : (TimeOnly?)null;
             var checkOut = TryParseTime(outCell, out var tout) ? tout : (TimeOnly?)null;
 
@@ -103,6 +109,8 @@ public sealed class ClosedXmlAttendanceParser : IExcelAttendanceParser
         var text = cell.GetString().Trim();
         return DateOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out workDate);
     }
+
+    private static bool HasText(IXLCell cell) => !cell.IsEmpty() && !string.IsNullOrWhiteSpace(cell.GetString());
 
     private static bool TryParseTime(IXLCell cell, out TimeOnly time)
     {

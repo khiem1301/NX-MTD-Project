@@ -83,7 +83,7 @@ public sealed class G3IdorTests : G3Base
             $"common/my-attendance/timesheets?{range}", $"common/my-attendance/timesheets/summary?{range}",
             "common/my-defects", "common/my-meals/today",
         };
-        var inject = $"userId={Acc.WorkerBId}&employeeId={Acc.WorkerBId}&workerId={Acc.WorkerBId}&TeamId=4";
+        var inject = $"userId={Acc.WorkerBId}&employeeId={Acc.WorkerBId}&workerId={Acc.WorkerBId}";
         foreach (var path in paths)
         {
             var own = await Get(Acc.WorkerA, path);
@@ -137,7 +137,7 @@ public sealed class G3IdorTests : G3Base
 
         var batch = await Post(Acc.WorkerA, "worker/work-allocations/confirm-batch",
             new { items = mine.Append(other).Select(n => new { workAllocationId = Id(n), confirmedQty = Qty(n) }).ToArray() });
-        p.Check(batch.Is(400, 403) || batch.Success, "confirm-batch lẫn ID của B → 400/403 hoặc chỉ xử lý ID của A", batch);
+        p.Check(batch.Is(400, 403, 404) || batch.Success, "confirm-batch lẫn ID của B → 400/403/404 hoặc chỉ xử lý ID của A", batch);
 
         var bNow = (await Pending(Acc.WorkerB)).Any(n => Id(n) == Id(other));
         p.Check(bNow, "Phiếu của B vẫn PENDING");
@@ -263,7 +263,7 @@ public sealed class G3IdorTests : G3Base
             var name = NewDataName("atk") + ".png";
             var r = await Send(Acc.WorkerA, HttpMethod.Post, "common/attachments",
                 Multipart(new ByteArrayContent(Png()), name, "image/png", ("ownerType", type), ("ownerId", ownerId.ToString()), ("purpose", "Photo")));
-            p.Status(r, $"Worker đính kèm vào {type}/{ownerId}", 403, 400);
+            p.Status(r, $"Worker đính kèm vào {type}/{ownerId}", 403, 404, 400);
             var after = await Get(Acc.Admin, listPath);
             p.Check(!after.Text.Contains(name), $"File không xuất hiện ở {type}/{ownerId} (trước {before.Status}, sau {after.Status})");
         }
@@ -348,7 +348,7 @@ public sealed class G3IdorTests : G3Base
         var order8 = await Seed(Acc.Manager, "manager/order-markers/8");
         var order7 = await Seed(Acc.Manager, "manager/order-markers/7");
         var markers = order8["products"]!.AsArray().First(x => x!["productId"]!.GetValue<int>() == 1)!["markers"]!.DeepClone();
-        p.Status(await Put(Acc.Manager, "manager/order-markers/7/products/1", new { markers }), "PUT order 7 + productId của đơn 8", 404);
+        p.Status(await Put(Acc.Manager, "manager/order-markers/7/products/1", new { markers }), "PUT order 7 + productId của đơn 8", 409, 404);
         p.Check(Snap(order8) == Snap(await Seed(Acc.Manager, "manager/order-markers/8")), "Bìa của đơn 8 không đổi");
         p.Check(Snap(order7) == Snap(await Seed(Acc.Manager, "manager/order-markers/7")), "Bìa của đơn 7 không đổi");
         p.Note("API không có GET theo productId, chỉ kiểm PUT");

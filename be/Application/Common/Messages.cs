@@ -125,7 +125,8 @@ public static class Messages
     public const string OrderBudgetPercentInvalid = "Tỷ lệ phải từ 0 đến 100%.";
     // DEV-ALL-228: trần nhập liệu
     public const string OrderQtyAboveLimit = "Số lượng {0} - size {1} vượt trần {2:#,0} sản phẩm.";
-    public const string OrderLimitInvalid = "Trần nhập liệu phải là số không âm.";
+    public const string OrderLimitQtyOutOfRange = "Trần số lượng mỗi size phải lớn hơn 0 và không quá {0}.";
+    public const string OrderLimitPriceOutOfRange = "Trần đơn giá phải lớn hơn 0 và không quá {0}.";
     public const string OrderBudgetTotalInvalid = "Tổng % mua NVL và % trả công phải nhỏ hơn 100% để công ty có lãi.";
     // DEV-ALL-229: mốc % xét bậc
     public const string GradeAiNothingMissing = "Mọi công nhân trong tổ đã có trong bản gợi ý.";
@@ -484,8 +485,8 @@ public static class Messages
     public const string OrderImportQtyInvalid = "Số lượng mỗi size phải là số nguyên dương.";
     public const string OrderImportSizeDuplicate = "Một size xuất hiện hai lần trong dòng.";
     public const string OrderImportPriceInvalid = "Đơn giá CMT từ 0 đến 100.000.000, tối đa 2 số lẻ.";
-    public const string OrderImportNoQty = "Dòng chưa có số lượng size nào.";
     public const string OrderImportQtyTooLarge = "Số lượng mỗi size tối đa 1.000.000.";
+    public const string OrderImportNoQty = "Dòng chưa có số lượng size nào.";
     public const string OrderImportPriceMismatch = "Mã hàng {0} có đơn giá CMT khác dòng trước: mỗi mã hàng một đơn giá.";
     public const string ProductSpecPanelManyFabrics = "Chi tiết cắt \"{0}\" màu {1} khai hơn một vải. Mỗi chi tiết cắt chỉ một vải: tách vải lót, mex, bo thành chi tiết riêng (vd \"Lót {0}\", \"Mex {0}\").";
     public const string ProductSpecMaterialInvalid = "NVL trong định mức không tồn tại hoặc đã ngừng dùng.";
@@ -580,6 +581,7 @@ public static class Messages
         "Đã nhập công đoạn: thêm {0}, cập nhật {1}, không đổi {2}. Đơn giá: thêm {3}, cập nhật {4}, không đổi {5}, bỏ qua {6}.";
     public const string NotifyPieceRatesImportedBody = "Sheet {0}: có {1} đơn giá công đoạn mới nhập từ Excel đang chờ duyệt.";
     public const string OperationImportFinalNotFound = "Số thứ tự công đoạn cuối không có trong các dòng hợp lệ của file.";
+    public const string OperationImportFinalRequired = "Chọn công đoạn cuối trước khi nhập: mã hàng chưa có công đoạn cuối.";
     // DEV-ALL-116: cột NHÓM CÔNG ĐOẠN, CHI TIẾT, CUỐI khi nhập công đoạn
     public const string OperationImportManyFinals = "Cột CUỐI chỉ được đánh x ở một công đoạn.";
     public const string OperationImportComponentUnknown = "\"{0}\" chưa có ở mã hàng";

@@ -74,7 +74,9 @@ public partial class Module6Tests
         var (wk, dlg, sent) = await IssueFormAsync(o);
         foreach (var (mat, qty, what) in new[] { (m, "1,234", "vải 1,234"), (t, "1,5", "phụ liệu 1,5") })
         {
-            var row = await AddIssueLineAsync(wk, dlg, mat, null);
+            ILocator row;
+            try { row = await AddIssueLineAsync(wk, dlg, mat, null); }
+            catch (TimeoutException) { await SoftAsync($"{what}: chọn được NVL trong ô chọn", () => throw new TimeoutException("không chọn được NVL")); continue; }
             var box = row.GetByRole(AriaRole.Spinbutton).First;
             await TypeAsync(box, qty);
             await SoftAsync($"{what} không bị chặn", async () =>
@@ -362,13 +364,18 @@ public partial class Module6Tests
         var sent = TrackWrites(tl, "/material-issues");
         var box = dlg.GetByRole(AriaRole.Spinbutton).First;
         await TypeAsync(box, "48");
-        await SoftAsync("thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.'", async () =>
+        // Đã đo: lỗi hiện ngay khi gõ và nút "Xác nhận nhận" bị khóa (không cần bấm)
+        await SoftAsync("thiếu 'Số nhận khác số cấp, vui lòng nhập lý do.' / nút nhận không khóa", async () =>
         {
-            await ReceiveAsync(tl, dlg);
             await Expect(dlg.GetByText("Số nhận khác số cấp, vui lòng nhập lý do.")).ToBeVisibleAsync();
+            await Expect(Btn(dlg, "Xác nhận nhận")).ToBeDisabledAsync();
         });
         await TypeAsync(box, "51");
-        await SoftAsync("51 > số cấp 50,5 không bị chặn", async () => (await box.InputValueAsync()).Should().NotBe("51"));
+        await SoftAsync("51 > số cấp 50,5 không báo lỗi / nút nhận không khóa", async () =>
+        {
+            await Expect(dlg.GetByText("Không được vượt quá 50,5.").First).ToBeVisibleAsync();
+            await Expect(Btn(dlg, "Xác nhận nhận")).ToBeDisabledAsync();
+        });
         await MustNotSendAsync(sent);
         var wk = await AsAsync(WK);
         await RowStatusAsync(wk, Issues, issue.Code, "Chờ tổ nhận");
@@ -664,14 +671,18 @@ public partial class Module6Tests
         var sent = TrackWrites(wk, "/material-returns");
         var box = dlg.GetByRole(AriaRole.Spinbutton).First;
         await TypeAsync(box, "9");
-        await SoftAsync("thiếu 'Số đếm khác số trả, vui lòng nhập lý do.'", async () =>
+        // Đã đo: lỗi hiện ngay khi gõ và nút "Nhận vào kho" bị khóa (không cần bấm)
+        await SoftAsync("thiếu 'Số đếm khác số trả, vui lòng nhập lý do.' / nút nhận không khóa", async () =>
         {
-            await Btn(dlg, "Nhận vào kho").ClickAsync();
-            await ConfirmIfAskedAsync(wk);
             await Expect(dlg.GetByText("Số đếm khác số trả, vui lòng nhập lý do.")).ToBeVisibleAsync();
+            await Expect(Btn(dlg, "Nhận vào kho")).ToBeDisabledAsync();
         });
         await TypeAsync(box, "12");
-        await SoftAsync("12 > số trả 10,5 không bị chặn", async () => (await box.InputValueAsync()).Should().NotBe("12"));
+        await SoftAsync("12 > số trả 10,5 không báo lỗi / nút nhận không khóa", async () =>
+        {
+            await Expect(dlg.GetByText("Không được vượt quá 10,5.").First).ToBeVisibleAsync();
+            await Expect(Btn(dlg, "Nhận vào kho")).ToBeDisabledAsync();
+        });
         await MustNotSendAsync(sent);
         await RowStatusAsync(wk, Returns, ret.Code, "Chờ kho nhận");
         SoftVerify();

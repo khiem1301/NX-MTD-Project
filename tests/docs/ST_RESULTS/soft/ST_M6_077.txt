@@ -1,2 +1,2 @@
-không điền sẵn 10,5
-chi tiết không đủ 2 dòng đúng số
+không điền sẵn 10,5 [Locator expected to have value '10,5']
+chi tiết không đủ 2 dòng đúng số [Locator expected to be visible]

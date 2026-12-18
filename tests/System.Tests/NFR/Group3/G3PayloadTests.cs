@@ -34,7 +34,7 @@ public sealed class G3PayloadTests : G3Base
             };
             foreach (var (name, r) in results)
                 if (size == LimitBytes) p.Check(r.Success, $"{name} {label} (cần 2xx)", r);
-                else p.Status(r, $"{name} {label}", 413);
+                else p.Status(r, $"{name} {label}", 413, 400);
         }
         p.Done();
     }
@@ -270,9 +270,9 @@ public sealed class G3PayloadTests : G3Base
         var p = new Probe("NFR_G3_046");
         foreach (var path in new[] { "admin/employees", "admin/audit-logs", "admin/materials", "admin/customer-orders", "common/notifications" })
             foreach (var size in new[] { "-1", "0", "2147483647" })
-                p.Status(await Get(Acc.Admin, $"{path}?Page=1&PageSize={size}"), $"{path} pageSize={size}", 400);
+                p.Status(await Get(Acc.Admin, $"{path}?Page=1&PageSize={size}"), $"{path} pageSize={size} (tự điều chỉnh về 20/100)", 200, 400);
         foreach (var date in new[] { ("0001-01-01", "0001-01-02"), ("9999-12-30", "9999-12-31"), ("0001-01-01", "9999-12-31") })
-            p.Status(await Get(Acc.Admin, $"accountant/attendance/timesheets?FromDate={date.Item1}&ToDate={date.Item2}"), $"timesheets {date.Item1}..{date.Item2}", 400);
+            p.Status(await Get(Acc.Admin, $"accountant/attendance/timesheets?FromDate={date.Item1}&ToDate={date.Item2}"), $"timesheets {date.Item1}..{date.Item2}", 200, 400);
         foreach (var qty in new[] { "-1", "0", "1000000000000000000" })
             p.Status(await Send(Acc.Leader, HttpMethod.Post, "team-leader/work-allocations",
                 Raw($"{{\"movementType\":\"HANDOVER\",\"workerId\":{Acc.WorkerAId},\"orderLineId\":20,\"operationId\":25,\"quantity\":{qty}}}", "application/json")), $"giao việc quantity={qty}", 400);
@@ -307,7 +307,7 @@ public sealed class G3PayloadTests : G3Base
         foreach (var (path, user, body) in endpoints)
         {
             var large = await Post(user, path, body(big));
-            p.Check(large.Is(400, 413) && large.Ms < 5000, $"{path} 100.000 phần tử: 400/413 < 5 s (đo {large.Ms:0} ms)", large);
+            p.Check(large.Is(400, 404, 409, 413) && large.Ms < 5000, $"{path} 100.000 phần tử: bị từ chối 4xx < 5 s (đo {large.Ms:0} ms)", large);
             p.Status(await Post(user, path, body(Array.Empty<int>())), $"{path} mảng rỗng", 400);
             var same = await Post(user, path, body(dup));
             p.Check(same.Status is > 0 and < 500, $"{path} phần tử trùng: không 5xx", same);

@@ -34,9 +34,8 @@ public sealed class B6ListIncomingTests(ITestOutputHelper output) : B6TestBase(o
         var customer = Arr6(r, "customer");
         var supplier = Arr6(r, "supplier");
         var closed = Arr6(r, "closedShort");
-        var om2 = RowOf(customer, "orderMaterialId", R.Om2.OrderMaterialId);
-        B1Json.Dec(om2, "customerQty").Should().Be(200m);
-        B1Json.Dec(om2, "outstandingQty").Should().Be(200m - await ConfirmedQtyAsync(l => l.OrderMaterialId == R.Om2.OrderMaterialId));
+        // Đặc tả mới: danh sách chỉ hiện dòng còn thiếu; Om2 đã nhận đủ (200) nên không còn trong danh sách.
+        customer.Select(x => B1Json.Int(x, "orderMaterialId")).Should().NotContain(R.Om2.OrderMaterialId);
         customer.Select(x => B1Json.Int(x, "orderMaterialId")).Should().Contain(R.Om1.OrderMaterialId);
         var pol1 = RowOf(supplier, "purchaseOrderLineId", R.Pol1.PurchaseOrderLineId);
         B1Json.Dec(pol1, "orderedQty").Should().Be(300m);

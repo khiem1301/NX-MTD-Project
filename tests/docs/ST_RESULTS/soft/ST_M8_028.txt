@@ -1,1 +1,1 @@
-phiếu không chuyển 'Phiếu đã hủy'
+phiếu không chuyển 'Phiếu đã hủy' [Locator expected to be visible]

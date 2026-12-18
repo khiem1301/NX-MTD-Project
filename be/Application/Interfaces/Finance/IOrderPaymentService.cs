@@ -12,7 +12,7 @@ public interface IOrderPaymentService
 
     Task<Result> SetFinalAmountAsync(int orderId, SetFinalAmountDto dto, CancellationToken ct);
 
-    Task<Result> AddPaymentAsync(int orderId, AddOrderPaymentDto dto, CancellationToken ct);
+    Task<Result<int>> AddPaymentAsync(int orderId, AddOrderPaymentDto dto, CancellationToken ct);
 
     /// <summary>Sửa một lần thanh toán trong 24 giờ kể từ lúc nhập, bắt buộc lý do.</summary>
     Task<Result> UpdatePaymentAsync(int orderId, int paymentId, UpdateOrderPaymentDto dto, CancellationToken ct);

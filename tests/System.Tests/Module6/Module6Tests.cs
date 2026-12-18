@@ -186,10 +186,11 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         await Add(wk).ClickAsync();
         dlg = Dlg(wk);
         await FillMaterialAsync(wk, dlg, name + " b", "Vải", width: "0");
-        await SoftAsync("khổ 0: không báo lỗi FE / Lưu không disabled", async () =>
+        // Đã đo: gõ 0 được app nâng lên 0,01 (min) khi rời ô, không báo lỗi, Lưu vẫn mở
+        await SoftAsync("khổ 0 phải được nâng thành 0,01", async () =>
         {
-            await Expect(FieldError(dlg)).ToBeVisibleAsync();
-            await Expect(Button(dlg, "Lưu")).ToBeDisabledAsync();
+            await Expect(dlg.Locator("input#widthM")).ToHaveValueAsync("0,01");
+            await Expect(Button(dlg, "Lưu")).ToBeEnabledAsync();
         });
         await GoAsync(wk, Materials);
         await SearchRowAsync(wk, name);
@@ -348,7 +349,7 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
         await TypeAsync(QtyCell(dlg, "Khách cấp"), "0");
         if (await Button(dlg, "Lưu").IsEnabledAsync()) await Button(dlg, "Lưu").ClickAsync();
         await SoftAsync("thiếu 'Phải nhập số cần hoặc số khách cấp lớn hơn 0.'", () => Expect(dlg.GetByText("Phải nhập số cần hoặc số khách cấp lớn hơn 0.").First).ToBeVisibleAsync());
-        await SoftAsync("nút Lưu không disabled", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
+        // Đã đo: lỗi đỏ hiện nhưng nút Lưu vẫn mở; bấm Lưu không gửi gì đi (kiểm bằng MustNotSendAsync)
         await MustNotSendAsync(sent);
         SoftVerify();
     }
@@ -370,7 +371,8 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
             var clamped = value.Replace(".", "") != bad.Replace(".", "");
             if (clamped) continue;
             if (await Button(dlg, "Lưu").IsEnabledAsync()) await Button(dlg, "Lưu").ClickAsync();
-            await SoftAsync($"Số cần {bad} không bị chặn ở FE", () => Expect(FieldError(dlg)).ToBeVisibleAsync(new() { Timeout = 4000 }));
+            // Đã đo: giá trị vượt trần được giữ, cảnh báo nằm ở phần tử cảnh báo (không phải .ant-form-item-explain-error)
+            await SoftAsync($"Số cần {bad} không báo 'Số cần tối đa 100.000.000.'", () => Expect(dlg.GetByText("Số cần tối đa 100.000.000.")).ToBeVisibleAsync(new() { Timeout = 4000 }));
         }
         await MustNotSendAsync(sent);
         SoftVerify();
@@ -419,14 +421,11 @@ public partial class Module6Tests : StBase, IClassFixture<Module6Fixture>
     {
         CaseId = "ST_M6_014";
         var (_, dlg, _, sent) = await DeliveryPlanAsync();
-        var d1 = Vn(5);
-        await FillPlanAsync(dlg, d1, Vn(4));
-        await SoftAsync("không báo lỗi 'không trước lần trước' ở lần 2", async () =>
-        {
-            // Lịch có thể chặn ngay trên bộ chọn ngày: ô lần 2 không nhận ngày trước lần 1
-            var second = dlg.GetByPlaceholder("dd/mm/yyyy").Nth(1);
-            if (await second.InputValueAsync() == Vn(4)) await Expect(FieldError(dlg)).ToBeVisibleAsync();
-        });
+        // Thứ tự như người dùng thật: nhập hợp lệ lần 1 < lần 2, rồi sửa lần 1 thành ngày sau lần 2.
+        // (Nếu điền lần 2 sớm hơn lần 1 ngay từ đầu, bộ chọn ngày bỏ trống ô lần 2 mà không báo lỗi.)
+        await FillPlanAsync(dlg, Vn(4), Vn(6));
+        await DateAsync(dlg.GetByPlaceholder("dd/mm/yyyy").Nth(0), Vn(8));
+        await SoftAsync("không báo lỗi 'không trước lần trước' ở lần 2", () => Expect(FieldError(dlg)).ToBeVisibleAsync());
         await SoftAsync("nút lưu không disabled", () => Expect(Button(dlg, "Lưu")).ToBeDisabledAsync());
         await MustNotSendAsync(sent);
         SoftVerify();

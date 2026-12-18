@@ -1,1 +1,1 @@
-sau hủy không hiện 'Phiếu đã hủy'
+sau hủy không hiện 'Phiếu đã hủy' [Locator expected to be visible]

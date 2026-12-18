@@ -350,8 +350,8 @@ public sealed class B4OrderMarkerTests(ITestOutputHelper output) : B4TestBase(ou
         var r = await UploadXlsxAsync($"{M}order-markers/{D.Od1.OrderId}/products/{B.Pr1.ProductId}/import/preview", token, file, "marker_ok.xlsx");
 
         r.Code.Should().Be(200, r.ToString());
-        B1Json.Bool(r.Data, "canImport").Should().BeTrue();
-        var actions = B1Json.Prop(r.Data, "order-markers")!.Value.EnumerateArray().Select(x => B1Json.Str(x, "action")).ToList();
+        B1Json.Bool(r.Data, "canImport").Should().BeTrue(r.ToString());
+        var actions = B1Json.Prop(r.Data, "orderMarkers")!.Value.EnumerateArray().Select(x => B1Json.Str(x, "action")).ToList();
         actions.Should().NotBeEmpty().And.OnlyContain(a => a == "New" || a == "Update" || a == "Unchanged");
         await Same(before);
     }

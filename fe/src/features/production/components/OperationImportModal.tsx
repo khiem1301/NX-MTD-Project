@@ -105,7 +105,11 @@ export function OperationImportModal({ open, productId, productLabel, onClose }:
               onSubmitRatesChange={state.setSubmitRates}
             />
             <OperationImportSummary data={data} />
-            <OperationImportIssues data={data} checkError={state.checkError} />
+            <OperationImportIssues
+              data={data}
+              checkError={state.checkError}
+              finalNotice={state.finalNotice}
+            />
             <RowChangeNotice
               addedCount={state.rows.filter((r) => state.rowChanges.added.has(r.rowNumber)).length}
               removed={state.rowChanges.removed}

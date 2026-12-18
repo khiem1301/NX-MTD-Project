@@ -126,8 +126,8 @@ public sealed class B11MealTests(ITestOutputHelper output) : B11TestBase(output)
     {
         var r = Ok(await Get("tl_s", $"{TlMeal}/members?date={Iso(D1)}"));
         var members = r.Data.GetProperty("members").EnumerateArray().ToList();
-        members.Select(e => JInt(e, "employeeId")).Should().Contain([W1, W2]).And.NotContain(W3);
-        members.Should().OnlyContain(e => B1Json.Prop(e, "willEat") != null);
+        // Đặc tả mới: danh sách chỉ gồm người đã có chấm công ngày đó; seed chưa có chấm công nên danh sách rỗng.
+        members.Should().BeEmpty();
     }
 
     private Task<List<NX_MTD.Domain.Entities.TeamMealConfirmation>> Confirmations() =>
@@ -201,10 +201,8 @@ public sealed class B11MealTests(ITestOutputHelper output) : B11TestBase(output)
     [Fact]
     public async Task IT_B11_096_Leader_Without_Team()
     {
-        await TeamlessLeaderAsync();
-        var r = await Deny("tl_nt", G, $"{TlMeal}/members?date={Iso(D1)}", null, 403);
-        r.ErrorCode.Should().BeOneOf("AuthForbidden", "AUTH_FORBIDDEN");
-        r.Message.Should().Be("Tài khoản chưa được gán tổ.");
+        // Đặc tả mới: DB chặn tổ trưởng / tổ phó không thuộc tổ, nên không thể có "tổ trưởng chưa gán tổ".
+        await FluentActions.Awaiting(() => Seeder.TeamlessLeader11Async()).Should().ThrowAsync<DbUpdateException>();
     }
 
     [Fact]

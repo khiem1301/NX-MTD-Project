@@ -103,6 +103,9 @@ export type OperationImportPreview = {
   hasComponentColumn: boolean;
   /** STT của dòng đánh x ở cột CUỐI: màn hình chọn sẵn làm công đoạn cuối. */
   finalSttInFile: number | null;
+  /** DEV-ALL-238: công đoạn cuối đang giữ ("mã tên") và dòng của nó trong file (nếu có). */
+  currentFinalStep: string | null;
+  currentFinalStt: number | null;
   /** Chế độ thay thế: công đoạn sẽ ngừng dùng vì không có trong file; và công đoạn đang có việc mở nên giữ nguyên. */
   removeCount: number;
   removed: string[] | null;
@@ -130,6 +133,8 @@ export type OperationImportParams = {
   productId: number;
   sheetName?: string;
   finalStt?: number;
+  /** Đổi công đoạn cuối đang có sang dòng finalStt. */
+  moveFinal?: boolean;
   /** Ngày hiệu lực của đơn giá chia từ giá tổng (yyyy-MM-dd). */
   effectiveDate?: string;
   /** DEV-ALL-213: giá tổng của toàn bộ công đoạn, bắt buộc khi nhập. */

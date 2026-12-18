@@ -6,7 +6,7 @@ import { MAX_PAGE_SIZE } from '@/constants/pagination';
 import { API_DATE } from '@/utils/format';
 import { useAttachments } from '@/hooks/useAttachments';
 import { ATTACHMENT_OWNER, ATTACHMENT_PURPOSE } from '@/types/attachment';
-import { photoRequiredRule } from '../utils/photoRequiredRule';
+import { photoRequiredRule } from '@/components/common/attachments';
 import { uploadReceiptPhotos } from '../utils/uploadReceiptPhotos';
 import { LABELS, MATERIAL_SOURCE } from '../constants';
 import { useOrderMaterials } from './useOrderMaterials';
@@ -49,8 +49,7 @@ export function useReceiptForm(
   const photoRule = receipt
     ? {
         validator: async () => {
-          if (savedPhotos.data && !hasSavedPhoto)
-            throw new Error(MESSAGES.warehouse.documentPhotoRequired);
+          if (savedPhotos.data && !hasSavedPhoto) throw new Error(MESSAGES.attachments.required);
         },
       }
     : photoRequiredRule;

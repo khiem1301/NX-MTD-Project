@@ -335,7 +335,7 @@ public sealed class CustomerOrderService : ICustomerOrderService
     {
         if (dto.Lines is null || dto.Lines.Count == 0)
             return Result.Failure(ErrorCodes.CommonValidation, Messages.OrderLinesRequired, ResultKind.Validation);
-        if (dto.Lines.Any(l => l.OrderedQty is < 1 or > 1_000_000))
+        if (dto.Lines.Any(l => l.OrderedQty is < 1 or > OrderInputCeiling.MaxQtyPerSize))
             return Result.Failure(ErrorCodes.CommonValidation, Messages.OrderQtyInvalid, ResultKind.Validation);
         if (dto.DueDate < dto.ReceivedDate)
             return Result.Failure(ErrorCodes.CommonValidation, Messages.OrderDueBeforeReceived, ResultKind.Validation);

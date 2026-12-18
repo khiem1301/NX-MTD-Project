@@ -984,7 +984,6 @@ CREATE TABLE dbo.MaterialReceiptLine (
     MaterialReceiptId     INT           NOT NULL CONSTRAINT FK_MRL_Receipt REFERENCES dbo.MaterialReceipt(MaterialReceiptId),
     OrderMaterialId       INT           NULL CONSTRAINT FK_MRL_OrderMaterial REFERENCES dbo.OrderMaterial(OrderMaterialId), -- NVL + màu của đơn; NULL = dòng dùng chung
     PurchaseOrderLineId   INT           NULL CONSTRAINT FK_MRL_POL REFERENCES dbo.PurchaseOrderLine(PurchaseOrderLineId),
-    OriginalReceiptLineId INT           NULL CONSTRAINT FK_MRL_OrigLine REFERENCES dbo.MaterialReceiptLine(MaterialReceiptLineId),
     AcceptedQty           DECIMAL(18,3) NOT NULL CONSTRAINT DF_MRL_Accepted DEFAULT 0,  -- số đạt nhập kho; thiếu so với đơn mua xem vw_PurchaseOrderLineStatus
     MaterialId            INT           NULL CONSTRAINT FK_MRL_Material REFERENCES dbo.Material(MaterialId), -- chỉ khi OrderMaterialId NULL
     CONSTRAINT CK_MRL_Qty CHECK (AcceptedQty >= 0),   -- 0 = cả lô lỗi / không giao, vẫn có dòng để gắn yêu cầu thiếu
@@ -1755,7 +1754,7 @@ CREATE TABLE dbo.Attachment (
     RemovedAt     DATETIME2(0)   NULL,         -- lúc gỡ ảnh (IsCurrent = 0); job dọn tệp xóa file và dòng này sau 15 ngày
     UploadedAt    DATETIME2(0)   NOT NULL CONSTRAINT DF_Attachment_UploadedAt DEFAULT (dbo.fn_VnNow()),
     CONSTRAINT CK_Attachment_Owner CHECK (OwnerType IN ('REQUEST','PURCHASE_ORDER','MATERIAL_RECEIPT','MATERIAL_RETURN','DEFECT_RECORD',
-                                                         'DISPATCH_NOTE','VEHICLE_TRIP','PAYROLL','ACCOUNTING_PERIOD','ATTENDANCE_IMPORT')),
+                                                         'DISPATCH_NOTE','VEHICLE_TRIP','PAYROLL','ACCOUNTING_PERIOD','ATTENDANCE_IMPORT','ORDER_PAYMENT')),
     CONSTRAINT CK_Attachment_Purpose CHECK (Purpose IN ('PHOTO','DOCUMENT_PHOTO','PAYMENT_PROOF','SIGNED_ISSUE_SLIP',
                                                          'SIGNED_DELIVERY_NOTE','FUEL_RECEIPT','IMPORT_FILE'))
 );
@@ -2538,10 +2537,13 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRAN;
+        -- Nhân viên vừa tạo (chưa từng sửa): dòng INSERT của AuditLog đã ghi nhận, không ghi thêm dòng UPDATE.
+        DECLARE @fresh BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.Employee WHERE EmployeeId = @EmployeeId AND UpdatedAt IS NULL) THEN 1 ELSE 0 END;
         UPDATE dbo.Employee SET AttendanceCode = @AttendanceCode, UpdatedAt = dbo.fn_VnNow() WHERE EmployeeId = @EmployeeId;
         UPDATE dbo.AttendanceLog SET EmployeeId = @EmployeeId WHERE AttendanceCode = @AttendanceCode AND EmployeeId IS NULL;
-        INSERT dbo.AuditLog (TableName, RecordId, Action, NewValues, ChangedBy)
-        VALUES ('Employee', @EmployeeId, 'UPDATE', CONCAT('{"AttendanceCode":', @AttendanceCode, '}'), @ChangedBy);
+        IF @fresh = 0
+            INSERT dbo.AuditLog (TableName, RecordId, Action, NewValues, ChangedBy)
+            VALUES ('Employee', @EmployeeId, 'UPDATE', CONCAT('{"AttendanceCode":', @AttendanceCode, '}'), @ChangedBy);
         DECLARE @from DATE = (SELECT MIN(WorkDate) FROM dbo.AttendanceLog WHERE EmployeeId = @EmployeeId),
                 @to   DATE = (SELECT MAX(WorkDate) FROM dbo.AttendanceLog WHERE EmployeeId = @EmployeeId);
         IF @from IS NOT NULL EXEC dbo.usp_Attendance_RebuildTimesheet @from, @to, @EmployeeId;

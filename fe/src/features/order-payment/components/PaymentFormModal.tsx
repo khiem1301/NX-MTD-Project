@@ -1,14 +1,15 @@
 import { confirmAmount } from '@/utils/confirmAmount';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { useEffect } from 'react';
-import { Form, Input, Modal, Select } from 'antd';
+import { Form, Input, Modal, Select, type UploadFile } from 'antd';
+import { PhotoPicker, photoRequiredRule } from '@/components/common/attachments';
 import { MoneyInput } from '@/components/common/MoneyInput';
 import dayjs, { type Dayjs } from 'dayjs';
 import { AppDatePicker } from '@/components/common/DateInputs';
 import { REASON_MAX_LENGTH } from '@/constants/limits';
 import { MESSAGES } from '@/constants/messages';
 import { formatCurrency, toApiDate } from '@/utils/format';
-import { ORDER_PAYMENT_METHOD_OPTIONS, ORDER_PAYMENT_TEXT } from '../constants';
+import { MAX_PAYMENT_PHOTOS, ORDER_PAYMENT_METHOD_OPTIONS, ORDER_PAYMENT_TEXT } from '../constants';
 import { useAddOrderPayment, useUpdateOrderPayment } from '../hooks/useOrderPayment';
 import type { OrderPaymentDetail, OrderPaymentLine, OrderPaymentMethod } from '../types';
 import { allowedRange } from '../utils/range';
@@ -28,6 +29,7 @@ type FormValues = {
   paymentMethod: OrderPaymentMethod;
   paymentNote: string | null;
   reason: string;
+  photos?: UploadFile[];
 };
 
 const text = ORDER_PAYMENT_TEXT.pay;
@@ -71,7 +73,7 @@ export function PaymentFormModal({ order, open, editing, onClose }: Props) {
           { onSuccess: onClose },
         );
       } else {
-        add.mutate(body, { onSuccess: onClose });
+        add.mutate({ body, photos: values.photos }, { onSuccess: onClose });
       }
     });
   };
@@ -129,6 +131,11 @@ export function PaymentFormModal({ order, open, editing, onClose }: Props) {
         <Form.Item name="paymentNote" label={optionalLabel(text.note)}>
           <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
+        {!editing && (
+          <Form.Item name="photos" label={text.photos} required rules={[photoRequiredRule]}>
+            <PhotoPicker maxFiles={MAX_PAYMENT_PHOTOS} />
+          </Form.Item>
+        )}
         {editing && (
           <Form.Item
             name="reason"

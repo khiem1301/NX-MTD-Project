@@ -23,6 +23,16 @@ export const MESSAGES = {
     },
     networkError: 'Mất kết nối. Dữ liệu đang nhập vẫn được giữ, vui lòng thử lại.', // MSG28
     unknownError: 'Có lỗi xảy ra. Vui lòng thử lại.',
+    offlineBanner: 'Mất kết nối mạng. Dữ liệu đang nhập vẫn được giữ, chưa lưu được lúc này.',
+    routeError: {
+      offline: { title: 'Mất kết nối mạng', body: 'Trang sẽ tự tải lại khi có mạng.' },
+      stale: {
+        title: 'Không tải được trang',
+        body: 'Có thể hệ thống vừa cập nhật phiên bản mới. Vui lòng tải lại.',
+      },
+      unknown: { title: 'Có lỗi xảy ra', body: 'Vui lòng tải lại trang.' },
+      reload: 'Tải lại',
+    },
     loading: 'Đang tải...',
     retry: 'Thử lại',
     confirm: 'Xác nhận',
@@ -91,7 +101,6 @@ export const MESSAGES = {
     shortageResolved: 'Đã ghi nhận cách xử lý hàng thiếu.',
     confirmNoReplenish:
       'Chốt không bù? Đơn mua: phần thiếu ghi "không bù". NVL khách cấp: giảm số khách cấp, phần thiếu chuyển sang số phải mua.',
-    documentPhotoRequired: 'Cần ít nhất 1 ảnh chứng từ.',
     supplementarySaved: 'Đã gửi phiếu bổ sung cho Quản đốc xác nhận.',
     issueCreated: 'Đã lập phiếu cấp, số lượng đã được giữ chỗ.',
     confirmIssue: 'Xác nhận đã nhận đủ số trên phiếu? Tồn kho sẽ giảm theo số xác nhận.',
@@ -373,8 +382,9 @@ export const MESSAGES = {
       title: 'Trần nhập liệu đơn hàng',
       maxQtyPerSize: 'Số lượng tối đa mỗi size',
       maxUnitPrice: 'Đơn giá tối đa của mã hàng (đ)',
-      emptyHint: 'Để trống nếu không giới hạn.',
-      priceHint: 'Đơn giá vượt mức này chỉ cảnh báo, vẫn lưu được. Để trống nếu không cảnh báo.',
+      qtyHint: 'Đang áp dụng. Hệ thống nhận tối đa {0}.',
+      priceHint: 'Đơn giá vượt mức này chỉ cảnh báo, vẫn lưu được. Hệ thống nhận tối đa {0} đ.',
+      outOfRange: 'Nhập số lớn hơn 0 và không quá {0}.',
       save: 'Lưu',
       saved: 'Đã lưu trần nhập liệu.',
     },
@@ -907,6 +917,8 @@ export const MESSAGES = {
     removed: 'Đã gỡ ảnh.',
     tooLarge: 'Ảnh vượt quá 5 MB.',
     empty: 'Chưa có ảnh.',
+    required: 'Cần ít nhất 1 ảnh chứng từ.',
+    uploadFailed: 'Đã lưu nhưng {0} ảnh chưa tải được. Mở lại để thêm ảnh.',
   },
   home: { greeting: 'Xin chào' },
 } as const;

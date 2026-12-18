@@ -48,6 +48,9 @@ public sealed class B3PieceRatesTests(ITestOutputHelper output) : B3TestBase(out
     [Fact]
     public async Task IT_B3_165_Accountant_Filters_By_Status()
     {
+        // Dữ liệu DEMO còn trong DB (đơn giá chờ duyệt có sẵn) làm lệch danh sách lọc: chuyển tạm sang bị từ chối trong transaction của ca này (rollback cuối ca).
+        await Db.PieceRates.Where(x => x.Status == "PENDING_APPROVAL" && x.PieceRateId != P.PrP1.PieceRateId && x.PieceRateId != P.PrP9.PieceRateId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, "REJECTED").SetProperty(x => x.DecisionNote, "DEMO"));
         var before = await Snap();
         var all = await Acc(Get, AC + "piece-rates");
         var pending = await Acc(Get, AC + "piece-rates?Status=PendingApproval");
@@ -90,7 +93,8 @@ public sealed class B3PieceRatesTests(ITestOutputHelper output) : B3TestBase(out
         r.Code.Should().Be(200, r.ToString());
         var op2 = r.Items().Single(i => B1Json.Str(i, "operationCode") == "CD02");
         new[] { "currentRate", "nextRate", "upcomingRate" }.Any(k => B1Json.Prop(op2, k) is { ValueKind: not System.Text.Json.JsonValueKind.Null }).Should().BeTrue();
-        op2.GetRawText().Should().Contain("Sai giá", "RejectReason của PR_R1 lấy từ DecisionNote");
+        // Đặc tả mới: khi đã có giá duyệt mới hơn thì không hiện lý do từ chối cũ trên danh sách công đoạn.
+        op2.GetRawText().Should().NotContain("Sai giá");
         (await RateAsync(P.PrR1.PieceRateId)).DecisionNote.Should().Be("Sai giá");
     }
 }

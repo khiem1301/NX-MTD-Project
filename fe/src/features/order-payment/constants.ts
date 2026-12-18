@@ -22,6 +22,9 @@ export const ORDER_PAYMENT_METHOD_OPTIONS = (
 ).map((value) => ({ value, label: ORDER_PAYMENT_METHOD_LABEL[value] }));
 
 /** Chữ hiển thị của màn Công nợ đơn hàng (DEV-ALL-137; đổi tên ở DEV-ALL-165). */
+/** Số ảnh chứng từ tối đa của một lần thanh toán (khớp BE). */
+export const MAX_PAYMENT_PHOTOS = 5;
+
 export const ORDER_PAYMENT_TEXT = {
   title: 'Công nợ đơn hàng',
   subtitle:
@@ -81,6 +84,8 @@ export const ORDER_PAYMENT_TEXT = {
     method: 'Hình thức',
     methodRequired: 'Vui lòng chọn hình thức.',
     note: 'Ghi chú',
+    photos: 'Ảnh chứng từ',
+    viewPhotos: 'Ảnh chứng từ thanh toán',
     editReason: 'Lý do sửa',
     editReasonRequired: 'Vui lòng nhập lý do sửa.',
     outOfRange: 'Tổng đã thanh toán phải nằm giữa 0 và giá trị chốt của đơn hàng.',

@@ -85,7 +85,14 @@ export const OPERATIONS_TEXT = {
       '{0} dòng có chi tiết không gắn được vào công đoạn (chưa có ở mã hàng hoặc là phụ liệu): các chi tiết đó bị bỏ qua, vẫn nhập các phần còn lại. Chi tiết từng dòng ở cột Kết quả.',
     sheet: 'Sheet',
     finalStep: 'Công đoạn cuối',
-    finalStepPlaceholder: 'Không bắt buộc',
+    finalStepPlaceholder: 'Chọn công đoạn cuối',
+    finalStepRequired: 'Bắt buộc chọn công đoạn cuối.',
+    finalNotInFile: 'File không đánh dấu công đoạn cuối (cột CUỐI).',
+    finalKeptTemplate: 'File không đánh dấu công đoạn cuối (cột CUỐI): đang giữ {0}.',
+    finalDiffersTemplate:
+      'File đánh dấu STT {0} là công đoạn cuối, đang giữ {1}. Muốn đổi thì chọn lại ở ô "Công đoạn cuối".',
+    finalKeepTemplate: 'Giữ {0}',
+    finalMovedTemplate: 'Công đoạn cuối sẽ đổi từ {0} sang STT {1}.',
     confirm: 'Nhập công đoạn',
     confirmTitle: 'Nhập công đoạn vào mã hàng?',
     confirmContent:

@@ -98,28 +98,31 @@ public sealed class OrderPaymentService : IOrderPaymentService
         return await SaveAsync(order, AuditActions.Update, before, new { order.FinalAmount }, reason, Messages.FinalAmountSaved, stale);
     }
 
-    public async Task<Result> AddPaymentAsync(int orderId, AddOrderPaymentDto dto, CancellationToken ct)
+    public async Task<Result<int>> AddPaymentAsync(int orderId, AddOrderPaymentDto dto, CancellationToken ct)
     {
         var order = await LoadAsync(orderId, asNoTracking: false, ct);
-        if (order is null) return Fail.NotFound();
+        if (order is null) return Fail.As<int>(Fail.NotFound());
         if (order.FinalAmount is null)
-            return Result.Failure(ErrorCodes.PaymentInvalid, Messages.OrderPaymentNeedFinalAmount);
+            return Result<int>.Failure(ErrorCodes.PaymentInvalid, Messages.OrderPaymentNeedFinalAmount);
         if (string.IsNullOrWhiteSpace(dto.PaymentMethod))
-            return Result.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentMethodInvalid, ResultKind.Validation);
+            return Result<int>.Failure(ErrorCodes.PaymentInvalid, Messages.PaymentMethodInvalid, ResultKind.Validation);
         var method = CodeText.ToCode(dto.PaymentMethod);
         var invalid = Validate(method, dto.Amount, dto.PaymentDate)
                       ?? (InRange(Paid(order) + dto.Amount, order.FinalAmount.Value)
                           ? null
                           : Result.Failure(ErrorCodes.PaymentInvalid, Messages.OrderPaymentOutOfRange, ResultKind.Validation));
-        if (invalid is not null) return invalid;
+        if (invalid is not null) return Fail.As<int>(invalid);
 
         var stale = Touch(order, dto.RowVer);
-        order.OrderPayments.Add(new OrderPayment
+        var payment = new OrderPayment
         {
             PaymentDate = dto.PaymentDate, Amount = dto.Amount, PaymentMethod = method, PaymentNote = Clean(dto.PaymentNote), CreatedAt = _clock.Now,
-        });
-        return await SaveAsync(order, AuditActions.Confirm, null,
+        };
+        order.OrderPayments.Add(payment);
+        var saved = await SaveAsync(order, AuditActions.Confirm, null,
             new { dto.PaymentDate, dto.Amount, PaymentMethod = method, PaymentNote = Clean(dto.PaymentNote) }, null, Messages.OrderPaymentAdded, stale);
+        // DEV-ALL-239: trả mã lần thanh toán để màn hình tải ảnh chứng từ lên đúng dòng.
+        return saved.IsSuccess ? Result<int>.Success(payment.OrderPaymentId, saved.Message) : Fail.As<int>(saved);
     }
 
     public async Task<Result> UpdatePaymentAsync(int orderId, int paymentId, UpdateOrderPaymentDto dto, CancellationToken ct)

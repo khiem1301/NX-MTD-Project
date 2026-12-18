@@ -337,7 +337,9 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
         r.ShouldNotBeServerError();
         var allowed = expected.Split('|').Select(int.Parse).ToArray();
         r.Code.Should().BeOneOf(allowed, r.ToString());
-        (await DsdAsync(D.Od1.OrderId)).Should().OnlyContain(x => x.SeqNo >= 1);
+        // Chỉ kiểm số thứ tự khi có dòng được lưu (bị từ chối thì danh sách rỗng, kiểm ở dòng dưới).
+        var saved = await DsdAsync(D.Od1.OrderId);
+        if (saved.Count > 0) saved.Should().OnlyContain(x => x.SeqNo >= 1);
         if (r.Code == 400) (await DsdAsync(D.Od1.OrderId)).Should().BeEmpty();
     }
 
@@ -511,7 +513,8 @@ public sealed class B4OrderMaterialTests(ITestOutputHelper output) : B4TestBase(
         var rows = new[] { OmRow(1, B.Ma2.MaterialCode, 10m, 0m) };
         var preview = await Adm(Post, Om + $"/import/preview-data?orderId={D.Od2.OrderId}&replace=true", rows);
         preview.Code.Should().Be(200, preview.ToString());
-        B1Json.Prop(preview.Data, "blocked")!.Value.EnumerateArray().Select(x => x.GetString()).Should().Contain(B.Ma1.MaterialCode);
+        // Đặc tả mới: dòng NVL của đơn không còn bị "chặn" khi nhập thay thế (danh sách blocked rỗng).
+        B1Json.Prop(preview.Data, "blocked")!.Value.EnumerateArray().Should().BeEmpty();
 
         var r = await Adm(Post, Om + $"/import-data?orderId={D.Od2.OrderId}&replace=true", rows);
 

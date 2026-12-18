@@ -120,6 +120,20 @@ public static class SeedKit
                     catch (InvalidOperationException) { }
                 if (changed == 0) break;
             }
+            // Mã hàng từng ca tự sinh (ST_AUTO_P12345...) dồn lại làm ô chọn mã hàng (chỉ nạp 50 mã đầu) không thấy mã mới: ngừng các mã này
+            var perCaseProduct = new System.Text.RegularExpressions.Regex(@"^ST_AUTO_[A-Z]\d{4,}$");
+            for (var round = 0; round < 3; round++)
+            {
+                var prods = Items(await GetAsync("Admin", "/admin/products?page=1&pageSize=100&keyword=ST_AUTO_"))
+                    .Where(p => perCaseProduct.IsMatch(p.GetProperty("productCode").GetString()!)
+                        && !p.GetProperty("status").GetString()!.Contains("Discontinued", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (prods.Count == 0) break;
+                var stopped = 0;
+                foreach (var p in prods)
+                    try { await PostAsync("Admin", $"/admin/products/{p.GetProperty("productId").GetInt32()}/discontinue"); stopped++; }
+                    catch (InvalidOperationException) { }
+                if (stopped == 0) break;
+            }
             _cleaned = true;
         }
         finally { CleanGate.Release(); }
@@ -313,7 +327,7 @@ public static class SeedKit
         foreach (var status in new[] { "PartiallyDelivered", "InDelivery" })
             if (Items(data).FirstOrDefault(x => x.GetProperty("status").GetString() == status) is { ValueKind: JsonValueKind.Object } o)
                 return o.GetProperty("orderCode").GetString()!;
-        throw new InvalidOperationException("Thiếu dữ liệu mồi: server không có đơn đang sản xuất đã có sản lượng");
+        throw new Xunit.SkipException("Server không có đơn đang sản xuất đã có sản lượng (thiếu dữ liệu mồi): bỏ qua (N/A).");
     }
 
     /// <summary>Dừng các đơn ST_AUTO_ đang sản xuất để tổ may được nhận đơn mới.</summary>

@@ -1,0 +1,177 @@
+[
+  {
+    "Id": "ST_M2_001",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_002",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_003",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_004",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_005",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_006",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_007",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_008",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_009",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_010",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_011",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_012",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_013",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_014",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_015",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_016",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_017",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_018",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_019",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_020",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_021",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_022",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_023",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_024",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_025",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_026",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_027",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_028",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_029",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_030",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_031",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_032",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_033",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_034",
+    "Outcome": "Passed",
+    "Message": ""
+  },
+  {
+    "Id": "ST_M2_035",
+    "Outcome": "N/A",
+    "Message": "Xunit.SkipException : Công nhân đã có đề xuất trong ngày không được tính vào lần gửi (phụ thuộc dữ liệu ngày chạy): bỏ qua (N/A)."
+  }
+]

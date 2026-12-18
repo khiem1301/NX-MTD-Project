@@ -104,7 +104,7 @@ So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Contro
 ### 1.8 DTO Response (rút gọn)
 - `MaterialReceiptListItemDto`: `MaterialReceiptId, ReceiptCode, ReceiptType, OrderId?, OrderCode?, Source, PurchaseOrderId?, PoCode?, ReceiptDate, Status, SubmittedAt, ConfirmedAt?, ConfirmedByName?, LineCount`.
 - `MaterialReceiptDto`: thêm `OriginalReceiptId?, OriginalReceiptCode?, ShortageRequestId?, ShortDeliveryRequestId?, ReturnReason?, Note?, Lines[]`.
-- `MaterialReceiptLineDto`: `MaterialReceiptLineId, OrderMaterialId?, PurchaseOrderLineId?, OriginalReceiptLineId?, MaterialId, MaterialCode, MaterialName, Unit, MaterialColor, UnitPrice?, ToReplenishQty?, AcceptedQty, DeliveryNo?, ExpectedDeliveryCount?`.
+- `MaterialReceiptLineDto`: `MaterialReceiptLineId, OrderMaterialId?, PurchaseOrderLineId?, MaterialId, MaterialCode, MaterialName, Unit, MaterialColor, UnitPrice?, ToReplenishQty?, AcceptedQty, DeliveryNo?, ExpectedDeliveryCount?`.
 - `ShortDeliveryListItemDto`: `RequestId, RequestCode, Status, Resolution?, ReceiptId, ReceiptCode, Source, PoCode?, OrderCode?, CreatedAt, NoReplenishReason?`.
 - `ShortDeliveryDto`: thêm `ResultNote?, Lines[], ExpectedDeliveryCount?(short), ReplenishDeliveryCount(0), ExpectedDeliveryDate?, ExpectedDeliveryDateTo?, ExpectedDeliveryDates?`.
 - `ShortDeliveryLineDto`: `RequestLineId, MaterialReceiptLineId?, MaterialId, MaterialCode, MaterialName, Unit, MaterialColor, ShortfallQty, ReplenishQty?, ReplenishedQty`.
@@ -152,7 +152,6 @@ So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Contro
 | MaterialReceiptId | int | NOT NULL | FK `FK_MRL_Receipt` (ClientSetNull) |
 | OrderMaterialId | int | NULL | FK `FK_MRL_OrderMaterial` |
 | PurchaseOrderLineId | int | NULL | FK `FK_MRL_POL` |
-| OriginalReceiptLineId | int | NULL | FK tự tham chiếu `FK_MRL_OrigLine` |
 | AcceptedQty | decimal(18,3) | NOT NULL | |
 | MaterialId | int | NULL | FK `FK_MRL_Material` |
 - **UNIQUE** `UQ_MRL (MaterialReceiptId, OrderMaterialId)` WHERE `OrderMaterialId IS NOT NULL`.
@@ -233,7 +232,7 @@ So với commit `55b6361f`, cập nhật 07/12/2026. Chỉ đối chiếu Contro
 |---|---|---|---|
 | GET (tất cả endpoint GET, kể cả `/excel`, `/content`, IncomingMaterials) | — | — | — |
 | POST WK `MaterialReceipts` | `MaterialReceipt` (Status mặc định `PENDING`, ReceiptCode sinh `[?]`), `MaterialReceiptLine` | — | — |
-| POST WK `MaterialReceipts/supplementary` | `MaterialReceipt` (có `ShortageRequestId`, `OriginalReceiptId`[?]), `MaterialReceiptLine` (có `OriginalReceiptLineId`[?]) | `[?]` | — |
+| POST WK `MaterialReceipts/supplementary` | `MaterialReceipt` (có `ShortageRequestId`, `OriginalReceiptId`[?]), `MaterialReceiptLine` | `[?]` | — |
 | PUT WK `MaterialReceipts/{id}` | `MaterialReceiptLine` mới `[?]` | `MaterialReceipt` (ReceiptDate, Note, Order/PO, RowVer; trạng thái `[?]`), `MaterialReceiptLine` | `MaterialReceiptLine` cũ `[?]` |
 | POST Manager `{id}/confirm` | `StockTransaction` (qua `usp_Stock_Post`) `[?]`, `StockBalance` (nếu chưa có) `[?]`, `Request`/`RequestLine` SHORT_DELIVERY khi nhập thiếu `[?]` (DTO có `ShortDeliveryRequestId`) | `MaterialReceipt` (`Status`, `ConfirmedBy`, `ConfirmedAt`, `RowVer`), `StockBalance.OnHandQty/UpdatedAt` (comment UC39 "tăng tồn NVL"), `Request`/`RequestLine` (phiếu bổ sung xác nhận → `ReplenishedQty`) `[?]` | — |
 | POST Manager `{id}/return` | — | `MaterialReceipt` (`Status`, `ReturnReason`, `RowVer`) | — |

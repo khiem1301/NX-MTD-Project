@@ -105,12 +105,13 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
     [Fact]
     public async Task IT_B3_074_Second_Final_Step_Is_Rejected()
     {
-        var before = await Snap();
+        // Đặc tả mới: tick công đoạn cuối cho công đoạn mới thì cờ chuyển từ công đoạn cũ sang công đoạn mới (luôn đúng một).
         var r = await Create(SaveOp(Pr1, "CD100", final: true));
 
-        Failed(r, 400, 409);
+        r.Code.Should().Be(200, r.ToString());
         (await FinalActiveCountAsync(Pr1)).Should().Be(1);
-        await AssertSame(before);
+        (await OpByCodeAsync(Pr1, "CD100"))!.IsFinalStep.Should().BeTrue();
+        (await OpAsync(P.Op3.OperationId))!.IsFinalStep.Should().BeFalse();
     }
 
     [Fact]
@@ -118,8 +119,11 @@ public sealed class B3OperationsTests(ITestOutputHelper output) : B3TestBase(out
     {
         var r = await Acc(Put, OpUrl(P.Op2.OperationId), SaveOp(Pr1, "CD02", "Công đoạn CD02", 2, final: true));
 
-        Failed(r, 400, 409);
-        (await OpAsync(P.Op2.OperationId))!.IsFinalStep.Should().BeFalse();
+        // Đặc tả mới: sửa công đoạn thành "cuối" thì cờ chuyển từ công đoạn cuối cũ sang công đoạn này.
+        r.Code.Should().Be(200, r.ToString());
+        (await OpAsync(P.Op2.OperationId))!.IsFinalStep.Should().BeTrue();
+        (await OpAsync(P.Op3.OperationId))!.IsFinalStep.Should().BeFalse();
+        (await FinalActiveCountAsync(Pr1)).Should().Be(1);
     }
 
     [Fact]

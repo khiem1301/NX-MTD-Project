@@ -20,8 +20,10 @@ public sealed class B7ConcurrencyTests(ITestOutputHelper output) : B7ConcurrentT
         var results = await RaceAsync(
             () => PostAsync(WOM, tk, WoBody(wo.OrderId, [WL(l3.OrderLineId, 30)])),
             () => PostAsync(WOM, tk, WoBody(wo.OrderId, [WL(l3.OrderLineId, 30)])));
-        OneWinner(results, 400, 409);
-        (await PlanSumOfOrderAsync(wo.OrderId, l3.OrderLineId)).Should().BeLessThanOrEqualTo(200, "race không được làm vượt trần số đặt");
+        // Đặc tả mới: vượt số đặt chỉ là cảnh báo nên cả hai yêu cầu song song đều lưu được; chỉ cần không lỗi 500 và không mất dòng.
+        AssertRaceNoServerError(results);
+        results.Should().OnlyContain(r => r.Code == 200, Summary(results));
+        (await PlanSumOfOrderAsync(wo.OrderId, l3.OrderLineId)).Should().Be(230, "cả hai lệnh đều được ghi, không mất, không nhân đôi");
     }
 
     private async Task RaceLaysAsync()

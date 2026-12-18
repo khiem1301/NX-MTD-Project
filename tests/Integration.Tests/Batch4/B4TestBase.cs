@@ -27,7 +27,8 @@ public abstract class B4TestBase : B2TestBase
     }
 
     protected static readonly HttpMethod Get = HttpMethod.Get, Post = HttpMethod.Post, Put = HttpMethod.Put, Del = HttpMethod.Delete;
-    protected static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    // Dùng cùng mốc với đồng hồ giả của máy chủ test để hạn giao của seed (tính theo đồng hồ giả) không lệch với ngày thật.
+    protected static readonly DateOnly Today = FixedClock.Default.Today;
 
     // ------------------------------------------------------------------ HTTP
 
@@ -309,11 +310,13 @@ public abstract class B4TestBase : B2TestBase
         var ws = sheetPrefix is null ? wb.Worksheets.First() : wb.Worksheets.First(s => Norm(s.Name).StartsWith(Norm(sheetPrefix)));
         var last = ws.LastRowUsed()?.RowNumber() ?? 1;
         IXLRow? header = null;
-        for (var r = 1; r <= Math.Min(last, 12) && header is null; r++)
-        {
-            var texts = ws.Row(r).CellsUsed().Select(c => Norm(c.GetString())).ToList();
-            if (mustHave.All(k => texts.Any(t => t.Contains(Norm(k))))) header = ws.Row(r);
-        }
+        // Ưu tiên ô tiêu đề đúng bằng, rồi bắt đầu bằng tên cột (vd "Dài (m)"): dòng hướng dẫn dài (có chứa cả "Mã NVL" lẫn "Số cần") không được nhận nhầm là dòng tiêu đề.
+        foreach (var mode in new[] { 0, 1, 2 })
+            for (var r = 1; r <= Math.Min(last, 12) && header is null; r++)
+            {
+                var texts = ws.Row(r).CellsUsed().Select(c => Norm(c.GetString())).ToList();
+                if (mustHave.All(k => texts.Any(t => mode == 0 ? t == Norm(k) : mode == 1 ? t.StartsWith(Norm(k)) : t.Contains(Norm(k))))) header = ws.Row(r);
+            }
 
         if (header is null)
         {
@@ -356,7 +359,7 @@ public abstract class B4TestBase : B2TestBase
 
     /// <summary>om_ok.xlsx: các dòng NVL của đơn (mã NVL, số cần, khách cấp). om_err.xlsx = một dòng có số cần âm.</summary>
     protected async Task<byte[]> OmFileAsync(int orderId, params (string Code, decimal Required, decimal Customer)[] rows) =>
-        FillSheet(await TemplateOf("order-materials", null, orderId), null, ["Mã NVL", "Số cần"],
+        FillSheet(await TemplateOf("order-materials", null, orderId), "NVL của đơn", ["Mã NVL", "Số cần"],
             rows.Select(r => new Dictionary<string, object?> { ["Mã NVL"] = r.Code, ["Số cần"] = r.Required, ["Khách cấp"] = r.Customer }));
 
     protected async Task<byte[]> OrderFileAsync(params (string ProductCode, string Color, decimal Price, int M, int L)[] rows) =>

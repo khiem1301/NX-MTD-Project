@@ -1,0 +1,4 @@
+không hiện hộp 'Xác nhận tạo đơn mua?' [Locator expected to be visible]
+WK không thấy NVL ST_AUTO_121835068 ở tab 'Mua nhà cung cấp' [Locator expected to be visible]
+không hiện hộp 'Xác nhận tạo đơn mua?' [Locator expected to be visible]
+WK không thấy NVL ST_AUTO_121868708 ở tab 'Mua nhà cung cấp' [Locator expected to be visible]

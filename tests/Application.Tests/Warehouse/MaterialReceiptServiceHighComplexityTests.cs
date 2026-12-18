@@ -784,7 +784,6 @@ public class MaterialReceiptServiceHighComplexityTests
         var (po, line, om, _) = PlacePo();
         var receipt = SeedReceipt(10, ReceiptStatuses.Pending);
         var old = SeedLine(receipt, 100, 1001, polId: line.PurchaseOrderLineId);
-        old.OriginalReceiptLineId = 500;
         _attachments.Add(new Attachment { OwnerType = AttachmentOwnerTypes.MaterialReceipt, OwnerId = old.MaterialReceiptLineId, IsCurrent = true });
         FixupReceiptLinesOnSave(receipt);
 

@@ -1,0 +1,4 @@
+không khai được 2 chi tiết cắt lẻ trùng nhau (ô Chi tiết không có lựa chọn) [Timeout 15000ms exceeded.]
+thiếu toast duplicateExtra [Locator expected to be visible]
+không khai được 2 chi tiết cắt lẻ trùng nhau (ô Chi tiết không có lựa chọn) [Timeout 15000ms exceeded.]
+thiếu toast duplicateExtra [Locator expected to be visible]

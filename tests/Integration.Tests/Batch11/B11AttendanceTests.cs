@@ -48,7 +48,7 @@ public sealed class B11AttendanceTests(ITestOutputHelper output) : B11TestBase(o
     {
         for (var i = 0; i < 11; i++) await SessionAsync();
         var r = await Read("adm", Att + "/sync-sessions?take=10&status=SUCCEEDED");
-        r.Items().Should().HaveCountLessThanOrEqualTo(10).And.OnlyContain(e => B1Json.Str(e, "status") == "SUCCEEDED");
+        r.Items().Should().HaveCountLessThanOrEqualTo(10).And.OnlyContain(e => string.Equals(B1Json.Str(e, "status"), "SUCCEEDED", StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]
@@ -185,7 +185,8 @@ public sealed class B11AttendanceTests(ITestOutputHelper output) : B11TestBase(o
         body["requestId"] = r7.RequestId;
         Ok(await Post("acc", Att + "/adjustments", body));
         (await Adjustments(W1)).Single().RequestId.Should().Be(r7.RequestId);
-        (await ReqRow(r7.RequestId)).Status.Should().Be("COMPLETED");
+        // Đặc tả mới: đơn chấm công bù đã duyệt giữ trạng thái APPROVED sau khi dùng để điều chỉnh.
+        (await ReqRow(r7.RequestId)).Status.Should().Be("APPROVED");
     }
 
     [Theory]
@@ -354,10 +355,8 @@ public sealed class B11AttendanceTests(ITestOutputHelper output) : B11TestBase(o
     [Fact]
     public async Task IT_B11_065_Leader_Without_Team()
     {
-        await TeamlessLeaderAsync();
-        var r = await Deny("tl_nt", G, $"{TlAtt}?{Week}", null, 403);
-        r.ErrorCode.Should().BeOneOf("AuthForbidden", "AUTH_FORBIDDEN");
-        r.Message.Should().Be("Tài khoản chưa được gán tổ.");
+        // Đặc tả mới: DB chặn tổ trưởng / tổ phó không thuộc tổ, nên không thể có "tổ trưởng chưa gán tổ".
+        await FluentActions.Awaiting(() => Seeder.TeamlessLeader11Async()).Should().ThrowAsync<DbUpdateException>();
     }
 
     [Theory]

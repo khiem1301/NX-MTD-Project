@@ -19,7 +19,7 @@ public class AuthServiceTests
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_accounts, _hasher, _tokens, NullLogger<AuthService>.Instance);
+        _sut = new AuthService(_accounts, _hasher, _tokens, NullLogger<AuthService>.Instance, Substitute.For<IUnitOfWork>());
         _tokens.CreateTokens(Arg.Any<AuthUser>()).Returns(new TokenPair("access", DateTime.UtcNow, "refresh", DateTime.UtcNow));
     }
 
@@ -115,5 +115,30 @@ public class AuthServiceTests
 
         result.ErrorCode.Should().Be(ErrorCodes.AuthInvalidRefreshToken);
         result.Kind.Should().Be(ResultKind.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Login_ManyWrongPasswords_NeverLocksAccount()
+    {
+        // Công nhân lớn tuổi hay nhập sai: hệ thống không khóa tài khoản theo số lần sai (NFR_G3_031)
+        GivenAccount(MakeAccount(), passwordOk: false);
+        for (var i = 0; i < 50; i++)
+            (await _sut.LoginAsync(new LoginDto("tl", "sai"), default)).ErrorCode.Should().Be(ErrorCodes.AuthInvalidCredentials);
+
+        _hasher.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        (await _sut.LoginAsync(new LoginDto("tl", "dung"), default)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Logout_RotatesSecurityStamp()
+    {
+        var account = MakeAccount(stamp: Guid.NewGuid());
+        var before = account.SecurityStamp;
+        _accounts.GetByIdAsync(5).Returns(account);
+
+        var result = await _sut.LogoutAsync(5, default);
+
+        result.IsSuccess.Should().BeTrue();
+        account.SecurityStamp.Should().NotBe(before);
     }
 }

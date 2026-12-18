@@ -282,6 +282,12 @@
 | DEV-ALL-234 | 05/12/2026 | AI | UC40, UC51 | Vải "thực dùng" của lệnh cắt = tổng số mét nhập ở bàn cắt | Mở |
 | DEV-ALL-235 | 12/12/2026 | AI | Phiếu nhập NVL, phiếu bổ sung | Tạo phiếu nhập và phiếu bổ sung bắt buộc có ít nhất 1 ảnh chứng từ | Mở |
 | DEV-ALL-236 | 12/12/2026 | AI | Màn NVL chờ nhận | Thêm cột Trạng thái (tab Khách cấp) và nhãn Chờ xác nhận / Chờ giao bù ở hai tab chờ nhận | Mở |
+| DEV-ALL-237 | 12/12/2026 | AI | UC25, nhập công đoạn từ Excel | Lưu bắt buộc xác định được công đoạn cuối | Mở |
+| DEV-ALL-239 | 12/12/2026 | AI | Thanh toán đơn hàng, `Attachment` | Ghi nhận thanh toán bắt buộc có ảnh chứng từ | Mở |
+| DEV-ALL-240 | 12/12/2026 | AI | UC09, UC25, trần nhập liệu đơn hàng | Chưa cấu hình thì áp trần hệ thống (không còn "không giới hạn"); Admin chỉ đặt được số > 0 và không quá mức hệ thống | Mở |
+| DEV-ALL-238 | 12/12/2026 | AI | UC25, nhập công đoạn từ Excel | Luôn xem và đổi được công đoạn cuối khi nhập, cảnh báo khi file không đánh dấu | Mở |
+| DEV-ALL-241 | 13/12/2026 | AI | `MaterialReceiptLine`, phiếu bổ sung | Bỏ cột `OriginalReceiptLineId` (liên kết dòng bù với dòng gốc) | Mở |
+| DEV-ALL-242 | 14/12/2026 | AI | NFR, MSG28, toàn bộ màn hình | Thêm cảnh báo mất mạng và màn lỗi tải trang; mất mạng thì thao tác ghi báo lỗi ngay | Mở |
 
 ---
 
@@ -4197,4 +4203,71 @@
 - **Ảnh hưởng người khác:** Thủ kho.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: màn NVL chờ nhận
+- **Trạng thái:** Mở
+
+### DEV-ALL-237 · Nhập công đoạn từ Excel bắt buộc xác định được công đoạn cuối
+
+- **Code cũ (DEV-KI-01-2, DEV-ALL-116):** công đoạn cuối khi nhập là tùy chọn; không chọn thì mã hàng không có công đoạn cuối. Cột CUỐI chỉ để màn hình chọn sẵn.
+- **Code làm:** nhập xong mã hàng phải có công đoạn cuối: đang có sẵn, hoặc dòng được chọn trên màn hình, hoặc (khi không chọn) dòng đánh `x` ở cột CUỐI. Không xác định được thì máy chủ từ chối (400 `OPERATION_FINAL_STEP_REQUIRED`), màn hình báo lỗi ở ô "Công đoạn cuối" và khóa nút nhập. Chế độ thay thế xóa mất công đoạn cuối cũ thì phải chọn lại; hệ thống xóa và lưu trước rồi mới ghi công đoạn mới (cùng giao dịch) vì chỉ mục `UX_Operation_FinalStep`.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Kế toán; test tích hợp `B3DeltaTests`, `B3OperationImportTests` phải gửi `finalStt`.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC25 (nhập công đoạn từ Excel)
+- **Trạng thái:** Mở
+
+### DEV-ALL-238 · Xem, đổi công đoạn cuối ngay trên hộp thoại nhập
+
+- **Code cũ (DEV-ALL-215, DEV-ALL-237):** mã hàng đã có công đoạn cuối thì ẩn ô "Công đoạn cuối", không xem, không đổi được và không cảnh báo; chọn dòng khác bằng API thì 409.
+- **Code làm:** ô "Công đoạn cuối" luôn hiện; chọn sẵn theo cột CUỐI của file (kể cả khi khác công đoạn đang giữ), file không đánh dấu thì giữ công đoạn đã lưu. Công đoạn đã lưu không có trong file thì có lựa chọn "Giữ ...". Các cảnh báo nằm cạnh nhau. Cảnh báo khi file không đánh dấu cột CUỐI, khi file đánh dấu dòng khác công đoạn đang giữ, và khi sắp đổi; hộp xác nhận nhắc việc đổi. Chọn dòng khác thì gửi `moveFinal=true`: máy chủ bỏ cờ cũ rồi gắn cờ mới trong cùng giao dịch, có ghi log. Không gửi `moveFinal` thì vẫn 409 như trước.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Kế toán.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC25 (nhập công đoạn từ Excel)
+- **Trạng thái:** Mở
+
+### DEV-ALL-239 · Ảnh chứng từ bắt buộc khi ghi nhận thanh toán đơn hàng
+
+- **Code cũ (DEV-ALL-137):** lần thanh toán đơn hàng không có ảnh.
+- **Code làm:** form thêm lần thanh toán bắt buộc 1–5 ảnh; mỗi dòng thanh toán có nút xem ảnh, còn trong 24 giờ thì thêm / gỡ được. Ảnh tải lên sau khi lần thanh toán được tạo (như DEV-ALL-235), nên quy tắc bắt buộc nằm ở giao diện; API vẫn nhận lần thanh toán không ảnh. `POST .../payments` trả mã lần thanh toán. Thêm loại chứng từ `ORDER_PAYMENT` vào `CK_Attachment_Owner` (`SQL/patches/2026-12-12_order_payment_proof.sql`).
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Kế toán. Bản deploy phải chạy patch trước khi chạy BE mới.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: thanh toán đơn hàng
+  - [ ] `NX-MTD_Database_Giai_thich.md`: `Attachment.OwnerType`
+- **Trạng thái:** Mở
+
+### DEV-ALL-240 · Trần nhập liệu luôn có giá trị, không vượt mức hệ thống
+
+- **Code cũ (DEV-ALL-228):** 0 / để trống = không giới hạn; Admin nhập được số không âm bất kỳ, kể cả lớn hơn mức đơn hàng lưu được.
+- **Code làm:** mức hệ thống là 1.000.000 cái mỗi size và 100.000.000 đ đơn giá CMT (mức validator đơn hàng đang nhận, không phải sức chứa của cột DB). Chưa cấu hình, hoặc giá trị cũ bằng 0 / vượt mức, thì áp mức hệ thống; màn cấu hình hiện đúng số đang áp dụng. Lưu cấu hình yêu cầu 0 < trần ≤ mức hệ thống.
+- **Lý do:** người dùng yêu cầu.
+- **Ảnh hưởng người khác:** Admin, người tạo / sửa đơn. Không đổi DB.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: cấu hình trần nhập liệu
+- **Trạng thái:** Mở
+
+### DEV-ALL-241 · Bỏ cột MaterialReceiptLine.OriginalReceiptLineId
+
+- **Ngày / Người / Task:** 13/12/2026 · AI · DEV-ALL-241
+- **Ảnh hưởng tới:** bảng `MaterialReceiptLine`, ERD, phiếu nhập bổ sung
+- **Tài liệu gốc ghi:** `NX-MTD_Database.sql` có cột `OriginalReceiptLineId` (FK tự tham chiếu `FK_MRL_OrigLine`) trỏ về dòng phiếu gốc.
+- **Code làm:** bỏ cột, khóa ngoại và field `originalReceiptLineId` trong DTO dòng phiếu nhập. Dòng gốc suy ra qua `MaterialReceipt.ShortageRequestId` → `RequestLine.MaterialReceiptLineId`. Cách tính số đã nhận / còn phải bù không đổi. Patch: `SQL/patches/2026-12-13_drop_mrl_original_line.sql`.
+- **Lý do:** cột thừa, không chỗ nào dùng để tính hay hiển thị; người dùng yêu cầu bỏ.
+- **Ảnh hưởng người khác:** DB đang chạy phải chạy patch (BE mới vẫn chạy được trên DB cũ; BE cũ không chạy được trên DB đã patch).
+- **Cần sửa trong tài liệu:**
+  - [ ] `NX-MTD_Database_Giai_thich.md`, ERD trong Report-3: bỏ quan hệ tự tham chiếu của `MaterialReceiptLine`
+  - [ ] Report-5.1 (UTCID104), Report-5.2 và `IT_B6_TestCases`: bỏ kỳ vọng về `OriginalReceiptLine`
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-242 · Cảnh báo mất mạng và màn lỗi tải trang
+
+- **Ngày / Người / Task:** 14/12/2026 · AI · DEV-ALL-242
+- **Ảnh hưởng tới:** MSG28, mọi màn hình web. Không đổi API, DB.
+- **Tài liệu gốc ghi:** chỉ có thông báo MSG28 khi mất kết nối; không mô tả cảnh báo mất mạng hay màn lỗi tải trang.
+- **Code đang làm:** (1) máy mất mạng thì hiện cảnh báo nổi ở đầu trang; (2) không tải được trang (mất mạng, vừa deploy bản mới) thì hiện màn lỗi có nút "Tải lại", có mạng thì tự tải lại một lần; (3) mất mạng thì thao tác ghi báo MSG28 ngay, không tự gửi khi có mạng lại.
+- **Lý do:** người dùng gặp màn "Unexpected Application Error" tiếng Anh trên bản deploy.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: bổ sung màn lỗi và cảnh báo mất mạng vào phần yêu cầu phi chức năng / MSG
 - **Trạng thái:** Mở

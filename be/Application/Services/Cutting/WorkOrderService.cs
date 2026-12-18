@@ -418,6 +418,9 @@ public sealed class WorkOrderService : IWorkOrderService
         if (order is null) return WarehouseFailures.NotFound<WorkOrderDto>();
         if (OrderStatuses.Closed.Contains(order.Status))
             return Fail(ErrorCodes.WarehouseOrderClosed, WarehouseMessages.OrderClosed);
+        // Đơn mới tạo (chưa bắt đầu sản xuất) chưa được lập lệnh cắt.
+        if (order.Status == OrderStatuses.New)
+            return Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.WorkOrderOrderNotStarted);
         // Không đặt hạn trong quá khứ (sửa lệnh cũ mà giữ nguyên hạn thì không kiểm lại).
         if (dto.DueDate < _clock.Today && dto.DueDate != previousDueDate)
             return Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.WorkOrderDueInPast);

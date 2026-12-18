@@ -1,0 +1,6 @@
+trống: không báo required / OK không disabled [Locator expected to be disabled]
+thiếu toast 'Đã đóng lệnh cắt thiếu, lệnh cắt hoàn thành.' [Locator expected to be visible]
+trạng thái không là 'Hoàn thành' sau F5 [Locator expected to be visible]
+trống: không báo required / OK không disabled [Locator expected to be disabled]
+thiếu toast 'Đã đóng lệnh cắt thiếu, lệnh cắt hoàn thành.' [Locator expected to be visible]
+trạng thái không là 'Hoàn thành' sau F5 [Locator expected to be visible]

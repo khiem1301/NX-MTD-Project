@@ -344,6 +344,7 @@ public class Module13Tests : StBase
             await SoftAsync("ghi chú 501 không bị chặn", async () => (await note.InputValueAsync()).Length.Should().BeLessOrEqualTo(500));
             await TypeAsync(amount, "20000000");
             await note.FillAsync("");
+            await dlg.Locator("input[type=file]").First.SetInputFilesAsync(Png);   // bản mới bắt buộc ảnh chứng từ (DEV-ALL-237)
             await Button(dlg, "Lưu").ClickAsync();
             await ConfirmModalIfAskedAsync(acc);
             await SoftAsync("thiếu toast 'Đã ghi nhận lần thanh toán.'", () => AssertToastAsync(acc, "Đã ghi nhận lần thanh toán."));
@@ -364,6 +365,7 @@ public class Module13Tests : StBase
             await Btn(acc, "Thêm lần thanh toán").ClickAsync();
             var pay = Modal(acc, "Thêm lần thanh toán");
             await TypeAsync(pay.GetByLabel("Số tiền"), "20000000");
+            await pay.Locator("input[type=file]").First.SetInputFilesAsync(Png);   // bản mới bắt buộc ảnh chứng từ (DEV-ALL-237)
             await Button(pay, "Lưu").ClickAsync();
             await ConfirmAmountAsync(acc);
             await ConfirmModalIfAskedAsync(acc);
@@ -401,6 +403,7 @@ public class Module13Tests : StBase
             await Btn(acc, "Thêm lần thanh toán").ClickAsync();
             var pay = Modal(acc, "Thêm lần thanh toán");
             await TypeAsync(pay.GetByLabel("Số tiền"), "20000000");
+            await pay.Locator("input[type=file]").First.SetInputFilesAsync(Png);   // bản mới bắt buộc ảnh chứng từ (DEV-ALL-237)
             await Button(pay, "Lưu").ClickAsync();
             await ConfirmAmountAsync(acc);
             await ConfirmModalIfAskedAsync(acc);
@@ -442,7 +445,7 @@ public class Module13Tests : StBase
             }
             await Button(Modal(a, "Thêm lần thanh toán"), "Lưu").ClickAsync();
             await ConfirmModalIfAskedAsync(a);
-            await AssertToastAsync(a, "Đã ghi nhận lần thanh toán.");
+            await SoftAsync("tab 1 ghi nhận lần thanh toán phải có toast (M13_017)", () => AssertToastAsync(a, "Đã ghi nhận lần thanh toán."));
             await Button(Modal(b, "Thêm lần thanh toán"), "Lưu").ClickAsync(new() { Force = true });
             await SoftAsync("tab 2 không nhận lỗi BE rõ ràng", () => Expect(Errors(b).First).ToBeVisibleAsync());
             SoftVerify();

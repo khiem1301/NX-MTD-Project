@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NX_MTD.API.Common;
+using NX_MTD.Application.Common;
 using NX_MTD.Application.DTOs;
 using NX_MTD.Application.Interfaces;
 
@@ -26,8 +27,16 @@ public sealed class PurchasePaymentsController : AccountantBaseController
     public async Task<IActionResult> Get(int id, CancellationToken ct) => this.ToResponse(await _flow.GetAsync(id, ct));
 
     [HttpPost("{id:int}/confirm")]
-    public async Task<IActionResult> Confirm(int id, [FromBody] ConfirmPaymentDto dto, CancellationToken ct) =>
-        this.ToResponse(await _flow.ConfirmPaymentAsync(id, dto, ct));
+    public async Task<IActionResult> Confirm(int id, [FromBody] ConfirmPaymentDto dto, CancellationToken ct)
+    {
+        var result = await _flow.ConfirmPaymentAsync(id, dto, ct);
+        if (!result.IsSuccess) return this.ToResponse(result);
+        // Trả lại chi tiết đơn (kèm danh sách lần thanh toán) để màn hình cập nhật ngay, không phải gọi lại.
+        var detail = await _flow.GetAsync(id, ct);
+        return detail.IsSuccess
+            ? this.ToResponse(Result<PurchaseOrderFlowDto>.Success(detail.Data!, result.Message))
+            : this.ToResponse(result);
+    }
 
     /// <summary>Sửa một lần thanh toán trong 24 giờ kể từ lúc nhập, bắt buộc lý do. Không có thao tác xóa.</summary>
     [HttpPut("{id:int}/payments/{paymentId:int}")]

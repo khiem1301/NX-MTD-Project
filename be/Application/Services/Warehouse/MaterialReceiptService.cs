@@ -84,7 +84,7 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
                 r.ReceiptDate, r.Status, r.ReturnReason, r.Note, r.SubmittedAt, r.ConfirmedAt,
                 r.ConfirmedByNavigation == null ? null : r.ConfirmedByNavigation.FullName,
                 r.MaterialReceiptLines.OrderBy(l => l.MaterialReceiptLineId).Select(l => new MaterialReceiptLineDto(
-                    l.MaterialReceiptLineId, l.OrderMaterialId, l.PurchaseOrderLineId, l.OriginalReceiptLineId,
+                    l.MaterialReceiptLineId, l.OrderMaterialId, l.PurchaseOrderLineId,
                     l.OrderMaterial != null ? l.OrderMaterial.MaterialId : l.MaterialId!.Value,
                     l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialCode : l.Material!.MaterialCode,
                     l.OrderMaterial != null ? l.OrderMaterial.Material.MaterialName : l.Material!.MaterialName,
@@ -343,7 +343,6 @@ public sealed class MaterialReceiptService : IMaterialReceiptService
                 {
                     OrderMaterialId = orderMaterialId,
                     PurchaseOrderLineId = src.PurchaseOrderLineId,
-                    OriginalReceiptLineId = src.MaterialReceiptLineId,
                     MaterialId = orderMaterialId is null ? pol?.MaterialId : null,
                     AcceptedQty = l.AcceptedQty,
                 };
