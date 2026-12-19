@@ -125,7 +125,8 @@ export function QcCreateModal({ open, onClose }: { open: boolean; onClose: () =>
             { type: 'number', max: OUTPUT_MAX_QTY, message: text.form.qtyMax },
           ]}
         >
-          <QtyInput min={1} max={OUTPUT_MAX_QTY} style={{ width: 180 }} />
+          {/* Không đặt min={1}: antd sẽ tự sửa 0 thành 1 khi rời ô; để rule bên trên báo lỗi và khóa nút Lưu. */}
+          <QtyInput max={OUTPUT_MAX_QTY} style={{ width: 180 }} />
         </Form.Item>
       </Form>
     </Modal>
