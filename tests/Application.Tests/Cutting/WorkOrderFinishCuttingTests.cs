@@ -47,7 +47,7 @@ public class WorkOrderFinishCuttingTests : ProductionTestBase
 
     private WorkOrderService Sut() => new(Uow, Substitute.For<IStockService>(), new FabricPlanner(Uow),
         Substitute.For<IDocumentCodeGenerator>(), Notifier, NullLogger<WorkOrderService>.Instance, Clock,
-        new WorkOrderFabricChecker(Uow, Substitute.For<IStockService>(), new FabricPlanner(Uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
+        new WorkOrderFabricChecker(Uow, Substitute.For<IStockService>(), new FabricPlanner(Uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>(), Substitute.For<NX_MTD.Application.Interfaces.IAuditLogService>());
 
     private readonly Material _fabric = new()
     {

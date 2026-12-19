@@ -9,7 +9,7 @@ public static class WarehouseMessages
     public const string InvalidStatus = "Phiếu không ở trạng thái cho phép thao tác này.";
     public const string WorkOrderDueBeforeStart = "Hạn lệnh cắt phải sau ngày bắt đầu của đơn hàng ({0}).";
     public const string WorkOrderDueInPast = "Không đặt lệnh cắt có hạn trong quá khứ.";
-    public const string WorkOrderOrderNotStarted = "Đơn hàng chưa vào sản xuất, chưa lập được lệnh cắt.";
+    public const string WorkOrderMaterialsAwaiting = "Đơn chưa nhận NVL nào (đang chờ NVL), chưa lập được lệnh cắt.";
     public const string OrderClosed = "Đơn hàng đã đóng, không thể lập thêm phiếu.";
     public const string TeamMismatch = "Phiếu không thuộc tổ của bạn.";
     public const string CuttingTeamOnly = "Chức năng này chỉ dành cho tổ trưởng / tổ phó tổ cắt.";

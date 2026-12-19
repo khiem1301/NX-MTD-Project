@@ -22,6 +22,7 @@ public class WorkOrderServiceHighComplexityTests
     private readonly IDocumentCodeGenerator _codes = Substitute.For<IDocumentCodeGenerator>();
     private readonly INotificationService _notifier = Substitute.For<INotificationService>();
     private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
     private readonly List<WorkOrder> _workOrders = [];
     private readonly List<CustomerOrder> _orders = [];
@@ -147,7 +148,7 @@ public class WorkOrderServiceHighComplexityTests
     }
 
     private WorkOrderService Sut() => new(_uow, _stock, new FabricPlanner(_uow), _codes, _notifier,
-        NullLogger<WorkOrderService>.Instance, _clock, new WorkOrderFabricChecker(_uow, _stock, new FabricPlanner(_uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>());
+        NullLogger<WorkOrderService>.Instance, _clock, new WorkOrderFabricChecker(_uow, _stock, new FabricPlanner(_uow), new BranchAndBoundMarkerSolver()), Substitute.For<NX_MTD.Application.Interfaces.IAppLock>(), _audit);
 
     private WorkOrder SeedWorkOrder(int id, int team = CuttingTeam1, string status = WorkOrderStatuses.Open, int? sourceRequestId = null)
     {
@@ -594,6 +595,43 @@ public class WorkOrderServiceHighComplexityTests
         result.Data.WorkOrderCode.Should().Be("LC2611-001");
         await _notifier.Received().NotifyTeamLeadersAsync(CuttingTeam1, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
         await _notifier.Received().NotifyRoleAsync(RoleCodes.WarehouseKeeper, Arg.Any<NotificationMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(OrderMaterialStatuses.Partial)]
+    [InlineData(OrderMaterialStatuses.Complete)]
+    public async Task CreateAsync_moves_new_order_with_materials_into_production(string materialStatus)
+    {
+        // Arrange
+        var order = SeedOrder(OrderStatuses.New);
+        order.MaterialStatus = materialStatus;
+        SeedOrderLine();
+        SeedFabricMarkerStack();
+
+        // Act
+        var result = await Sut().CreateAsync(CreateDto(due: Today.AddDays(5)), default);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        order.Status.Should().Be(OrderStatuses.InProduction);
+        _audit.Received(1).Add(Arg.Is<AuditEntry>(e => e.TableName == nameof(CustomerOrder)));
+    }
+
+    [Fact]
+    public async Task CreateAsync_rejects_new_order_still_awaiting_materials()
+    {
+        // Arrange
+        var order = SeedOrder(OrderStatuses.New);
+        order.MaterialStatus = OrderMaterialStatuses.Awaiting;
+        SeedOrderLine();
+
+        // Act
+        var result = await Sut().CreateAsync(CreateDto(due: Today.AddDays(5)), default);
+
+        // Assert
+        result.Message.Should().Be(WarehouseMessages.WorkOrderMaterialsAwaiting);
+        order.Status.Should().Be(OrderStatuses.New);
+        _workOrders.Should().BeEmpty();
     }
 
     [Fact]

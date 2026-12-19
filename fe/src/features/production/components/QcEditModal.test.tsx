@@ -52,4 +52,18 @@ describe('QcEditModal — sửa số hàng đạt phải ghi lý do', () => {
       body: { finishedQty: 8, reason: 'Đếm lại', rowVer: 'AAA=' },
     });
   });
+
+  it('nhập 0 thì giữ nguyên 0 khi rời ô, báo lỗi và không lưu', async () => {
+    open('qa-qc');
+    const qty = screen.getByLabelText('Số hàng đạt');
+
+    fireEvent.focus(qty);
+    fireEvent.change(qty, { target: { value: '0' } });
+    fireEvent.blur(qty);
+
+    expect(await screen.findByText('Số hàng đạt phải lớn hơn 0.')).toBeInTheDocument();
+    expect(qty).toHaveValue('0');
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
 });

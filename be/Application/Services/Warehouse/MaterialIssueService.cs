@@ -213,27 +213,13 @@ public sealed class MaterialIssueService : IMaterialIssueService
     /// </summary>
     private async Task AfterReceivedAsync(MaterialIssue issue, CancellationToken ct)
     {
-        if (issue.WarehouseType == WarehouseTypes.SemiFinished) await StartProductionAsync(issue.OrderId, ct);
+        if (issue.WarehouseType == WarehouseTypes.SemiFinished) await OrderProductionStart.ApplyAsync(_uow, _audit, _clock.Now, issue.OrderId, "Tổ may đã nhận BTP", ct);
         if (issue.RequestId is not { } requestId) return;
         // Đọc trạng thái rồi mới kiểm: EF Core không dịch được IReadOnlySet.Contains sang SQL.
         var status = await _uow.Repository<Request>().Query().Where(r => r.RequestId == requestId)
             .Select(r => r.Status).FirstOrDefaultAsync(ct);
         if (status is not null && RequestStatuses.Completable.Contains(status))
             await _requests.MarkCompletedAsync(requestId, issue.IssueCode, ct);
-    }
-
-    /// <summary>
-    /// Tổ may xác nhận nhận BTP (swimlane III.3.4) thì đơn chuyển sang IN_PRODUCTION nếu còn NEW và NVL không còn chờ.
-    /// Nút "Chuyển sang sản xuất" của Admin vẫn dùng được; bước nào đến trước thì đổi trạng thái.
-    /// </summary>
-    private async Task StartProductionAsync(int orderId, CancellationToken ct)
-    {
-        var order = await _uow.Repository<CustomerOrder>().Query().FirstOrDefaultAsync(o => o.OrderId == orderId, ct);
-        if (order is null || order.Status != OrderStatuses.New || order.MaterialStatus == OrderMaterialStatuses.Awaiting) return;
-        order.Status = OrderStatuses.InProduction;
-        order.UpdatedAt = _clock.Now;
-        _audit.Add(new AuditEntry(nameof(CustomerOrder), order.OrderId, AuditActions.Update,
-            new { Status = OrderStatuses.New }, new { order.Status }, "Tổ may đã nhận BTP"));
     }
 
     public async Task<Result> RejectAsync(int issueId, ReasonDto dto, int teamId, CancellationToken ct)

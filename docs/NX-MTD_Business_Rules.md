@@ -59,7 +59,7 @@
 | BR-ORD-04 | Định mức chi tiết lưu theo chi tiết × vải, mỗi chi tiết **1 dòng** kèm **số chi tiết / bộ** (`PiecesPerGarment`, 1–99); tay áo lưu 1 dòng với số chi tiết/bộ = 2, không phân biệt tay trái / tay phải. Số chi tiết/bộ chỉ dùng khi cắt lẻ / cắt bù một chi tiết (1 lớp cắt được số sản phẩm của size × số chi tiết/bộ miếng); cắt cả bộ tính theo bìa (bìa đã gồm đủ chi tiết). Công đoạn và sản lượng tính theo **sản phẩm**, không theo số chi tiết ("tra tay" ghi 1 lần / áo). | Code, 25/11 | Code ✅ |
 | BR-ORD-05 | Mỗi chi tiết cắt một vải; công đoạn chỉ gắn chi tiết vải. | DEV-ALL-86 | Code ✅ |
 | BR-ORD-06 | NVL của đơn: mỗi (đơn, NVL, màu) một dòng, số cần nhập tay theo số khách báo. Thiếu NVL thì xin khách trước, khách không cấp mới mua. | AI_Context §4.1 | Code ✅ |
-| BR-ORD-07 | Đơn chỉ chuyển Mới → Đang sản xuất khi tình trạng NVL khác "Chờ NVL". | AI_Context §4.1 | Code ✅ |
+| BR-ORD-07 | Đơn chỉ chuyển Mới → Đang sản xuất khi tình trạng NVL khác "Chờ NVL"; lập lệnh cắt hoặc tổ may nhận BTP thì đơn tự chuyển. | AI_Context §4.1, DEV-ALL-253 | Code ✅ |
 | BR-ORD-08 | Đơn có địa chỉ giao hàng; số lần giao = số ngày giao, dùng chung cho cả đơn. | DEV-ALL-147, 95, 113 | Code ✅ |
 | BR-ORD-09 | Dừng đơn bị chặn khi hàng đã xuất hết; hủy / dừng đơn tự hủy phiếu xuất, lệnh cắt, KPI đang chờ. Dừng đơn bắt buộc lý do. | DEV-ALL-81 | Code ✅ |
 | BR-ORD-10 | Đơn hàng có giá trị chốt (có thể âm) và thanh toán nhiều lần. | DEV-ALL-137 | Code ✅ |
