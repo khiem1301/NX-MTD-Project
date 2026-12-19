@@ -59,7 +59,7 @@ export function OrderHeaderFields({
             options={customers
               .filter((c) => c.status === 'Active' || c.customerId === currentCustomerId)
               .map((c) => ({ value: c.customerId, label: c.customerName }))}
-            dropdownRender={(menu) => (
+            popupRender={(menu) => (
               <>
                 {menu}
                 <Divider style={{ margin: '8px 0' }} />

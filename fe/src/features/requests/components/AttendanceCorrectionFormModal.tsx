@@ -53,7 +53,8 @@ export function AttendanceCorrectionFormModal({ open, editing, onClose, onSaved 
   const [form] = Form.useForm<FormValues>();
   const formErrors = useFormErrors(form);
   const { user } = useAuth();
-  const members = useTeamMemberLookup(user?.teamId ?? null);
+  // Trang luôn gắn hộp thoại này nhưng chỉ tổ trưởng / tổ phó có nút mở: chỉ tải danh sách tổ khi mở, kẻo vai trò khác (Công nhân) gọi API bị 403.
+  const members = useTeamMemberLookup(open ? (user?.teamId ?? null) : null);
   const create = useCreateRequest();
   const update = useUpdateRequest(editing?.requestId ?? 0);
   const codes = Form.useWatch('employeeCodes', form) ?? [];

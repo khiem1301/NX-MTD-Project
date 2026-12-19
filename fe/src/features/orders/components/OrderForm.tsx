@@ -75,6 +75,12 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
   const [editStagedBlock, setEditStagedBlock] = useState<string>();
   const editingStaged = editStagedBlock === undefined ? undefined : stagedOfBlock(editStagedBlock);
   const [budgetErrors, setBudgetErrors] = useState<BudgetErrors>({});
+  const syncBudgetErrors = () =>
+    setBudgetErrors((prev) => {
+      const next: BudgetErrors = {};
+      for (const name of BUDGET_FIELD_NAMES) next[name] = form.getFieldError(name)[0];
+      return BUDGET_FIELD_NAMES.every((n) => prev[n] === next[n]) ? prev : next;
+    });
   const saving = create.isPending || update.isPending;
   const budgetError = useBudgetTotalError(form);
   const goBack = () => navigate(isEdit ? ROUTES.orderDetail(orderId as number) : ROUTES.orders);
@@ -117,6 +123,8 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
           disabled={!editable || saving}
           initialValues={initialValues}
           onValuesChange={() => setDirty(true)}
+          // Lỗi của hai ô tỷ lệ % hiện ở thanh đáy; antd không còn gọi onMetaChange truyền vào Form.Item nên đọc lỗi tại đây.
+          onFieldsChange={syncBudgetErrors}
           onFinish={handleFinish}
           scrollToFirstError
         >
@@ -135,9 +143,6 @@ export function OrderForm({ orderId, detail, copyFrom }: OrderFormProps) {
               hidden
               noStyle
               rules={[{ required: true, message: MESSAGES.orders.budgetPercentRequired }]}
-              onMetaChange={({ errors }) =>
-                setBudgetErrors((prev) => ({ ...prev, [name]: errors[0] }))
-              }
             >
               <input type="hidden" />
             </Form.Item>

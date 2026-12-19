@@ -45,14 +45,18 @@ export function ReturnCreateModal({ open, onClose }: ReturnCreateModalProps) {
 
   const isMaterial = kind === RETURN_KIND.MATERIAL;
   const query = returnableQueryOf({ kind, isCutting, workOrderId, orderId });
-  const returnable = useReturnable(query);
+  // Chỉ tải khi hộp thoại đang mở: trang luôn gắn hộp thoại này nhưng chỉ tổ trưởng / tổ phó mới có nút mở, vai trò khác
+  // (Thủ kho) mà gọi API của Tổ trưởng sẽ nhận 403 ngay khi vào trang (NFR_G3_050).
+  const returnable = useReturnable(open ? query : undefined);
   const lines = returnable.data ?? [];
   const canSuggest = isCutting && lines.length > 0 && lines.every((l) => l.usedQty !== null);
 
   // Điền sẵn số vải còn lại sau cắt khi danh sách của lệnh cắt về.
   useEffect(() => {
+    // Hộp thoại đóng thì form chưa gắn vào Form nào: gọi setFieldValue sẽ sinh cảnh báo React.
+    if (!open) return;
     form.setFieldValue('qty', suggestedQtys(returnable.data ?? [], isCutting));
-  }, [returnable.data, isCutting, form]);
+  }, [open, returnable.data, isCutting, form]);
 
   const handleKindChange = (next: string | number) => {
     setKind(next === RETURN_KIND.SEMI_FINISHED ? RETURN_KIND.SEMI_FINISHED : RETURN_KIND.MATERIAL);
