@@ -2,16 +2,24 @@ import { fill, formatQty } from '@/utils/format';
 import { LABELS } from '../constants';
 import type { OrderMaterial, PurchaseOrderLine } from '../types';
 
-/** Một NVL chọn được trên dòng phiếu nhập; `outstanding` = số còn phải nhận để điền sẵn. */
+/**
+ * Một NVL chọn được trên dòng phiếu nhập; `outstanding` = số còn phải nhận để điền sẵn. `material` / `unit` hiện ở hai cột riêng
+ * của dòng (DEV-ALL-252), `label` là chữ đầy đủ trong danh sách thả xuống (kèm tình trạng nhận).
+ */
 export type ReceiptLineOption = {
   value: number;
   label: string;
+  material: string;
+  unit: string;
   outstanding: number;
   disabled: boolean;
 };
 
+const materialName = (code: string, name: string, color: string | null) =>
+  `${code} ${name}${color ? ` - ${color}` : ''}`;
+
 const materialText = (code: string, name: string, color: string | null, unit: string) =>
-  `${code} ${name}${color ? ` - ${color}` : ''} (${unit})`;
+  `${materialName(code, name, color)} (${unit})`;
 
 /**
  * NVL khách cấp của đơn: chỉ NVL khách có cấp (NVL phải mua nhập theo đơn mua). NVL đã nhận đủ số khách cấp, hoặc đơn đã nhận đủ số
@@ -29,6 +37,8 @@ export const customerLineOptions = (rows: OrderMaterial[]): ReceiptLineOption[] 
         : `${LABELS.outstandingQty} ${formatQty(Math.max(0, outstanding))}`;
       return {
         value: om.orderMaterialId,
+        material: materialName(om.materialCode, om.materialName, om.materialColor),
+        unit: om.unit,
         outstanding,
         disabled: outstanding <= 0 || reached,
         label: `${materialText(om.materialCode, om.materialName, om.materialColor, om.unit)} · ${status}`,
@@ -53,6 +63,8 @@ export const purchaseLineOptions = (
       : `${LABELS.outstandingQty} ${formatQty(Math.max(0, outstanding))}`;
     return {
       value: l.purchaseOrderLineId,
+      material: materialName(l.materialCode, l.materialName, l.materialColor),
+      unit: l.unit,
       outstanding,
       disabled: outstanding <= 0 || reached,
       label: `${materialText(l.materialCode, l.materialName, l.materialColor, l.unit)} · ${status}`,

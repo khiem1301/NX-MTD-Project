@@ -3,10 +3,11 @@ import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { fill, formatCurrency } from '@/utils/format';
+import { formatQty } from '@/utils/format';
 import { QtyInput } from '@/components/common/QtyInput';
 import { PM_LABELS } from '../constants';
 import type { DailyAllocationRow } from '../types';
-import { maxGiveOf, minGiveOf } from '../utils/dailyBoard';
+import { isUnderGive, maxGiveOf, minGiveOf } from '../utils/dailyBoard';
 import { OperationComponentsLine } from './OperationComponentsLine';
 
 export type DailyTableRow =
@@ -21,6 +22,8 @@ export type DailyTableRow =
       changedCount: number;
       /** Số công đoạn trong nhóm vượt số giao được (đang chặn lưu), để thấy được cả khi nhóm đang đóng. */
       overCount: number;
+      /** Số công đoạn trong nhóm có số giao nhỏ hơn số công nhân đã làm (đang chặn lưu). */
+      underCount: number;
     }
   | { kind: 'operation'; key: string; row: DailyAllocationRow };
 
@@ -61,6 +64,7 @@ export const dailyModalColumns = ({
             <Tag color="blue">{fill(PM_LABELS.groupChanged, r.changedCount)}</Tag>
           )}
           {r.overCount > 0 && <Tag color="red">{fill(PM_LABELS.groupOver, r.overCount)}</Tag>}
+          {r.underCount > 0 && <Tag color="red">{fill(PM_LABELS.groupUnder, r.underCount)}</Tag>}
         </Space>
       ) : (
         <>
@@ -109,15 +113,25 @@ export const dailyModalColumns = ({
         </span>
       ) : (
         <>
+          {/* Không truyền min cho antd (nó âm thầm kéo số về min): dưới số đã làm thì báo lỗi và khóa nút Lưu. */}
           <QtyInput
             aria-label={fill(PM_LABELS.operationInput, r.row.operationCode)}
             disabled={!editable}
-            min={minGiveOf(r.row)}
+            status={isUnderGive(r.row, valueOf(r.row)) ? 'error' : undefined}
             limit={maxGiveOf(r.row)}
             style={{ width: 120 }}
             value={valueOf(r.row)}
             onChange={(v) => onQuantityChange(r.row, v)}
           />
+          {isUnderGive(r.row, valueOf(r.row)) && (
+            <Typography.Text type="danger" style={{ display: 'block', fontSize: 12 }}>
+              {fill(
+                PM_LABELS.belowMin,
+                formatQty(minGiveOf(r.row)),
+                formatQty(r.row.outputQty),
+              )}
+            </Typography.Text>
+          )}
           {r.row.pendingQty > 0 && (
             <Tag color="gold" style={{ marginTop: 4 }}>
               {fill(PM_LABELS.pendingConfirm, r.row.pendingQty)}

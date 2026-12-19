@@ -33,8 +33,11 @@ public sealed class RequestAccess
         return code != RoleCodes.TeamLeader || (chosen.TeamId is not null && chosen.TeamId == _user.TeamId);
     }
 
+    /// <summary>Admin xem được mọi đơn, kể cả đơn do vai trò khác xử lý; quyền xử lý vẫn theo <see cref="IsHandler"/> (Admin chỉ xử lý đơn gửi Quản đốc).</summary>
+    public bool CanViewAll => _user.Role == Roles.Admin;
+
     public bool CanView(string requestType, int? createdBy, int? createdByTeamId, ChosenHandler? chosen = null) =>
-        IsCreatorSide(createdBy, createdByTeamId) || IsHandler(requestType, chosen);
+        CanViewAll || IsCreatorSide(createdBy, createdByTeamId) || IsHandler(requestType, chosen);
 
     public IReadOnlyCollection<string> HandledTypes() =>
         RequestTypePolicies.All.Values.Where(p => !p.HandlerChosenOnCreate && HandlesRole(p.HandlerRole))

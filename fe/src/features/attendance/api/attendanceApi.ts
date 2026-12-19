@@ -5,6 +5,7 @@ import type { RjEmployee } from '@/types/rjEmployee';
 import type {
   AdjustmentFilter,
   AttendanceAdjustment,
+  CorrectionRequest,
   CreateAdjustmentPayload,
   AttendanceExcelPreview,
   AttendanceImportResult,
@@ -123,7 +124,14 @@ export const attendanceApi = {
   },
 
   createAdjustment: async (body: CreateAdjustmentPayload): Promise<void> => {
-    await apiClient.post(API.attendance.adjustments, body);
+    await apiClient.post(API.attendance.adjustmentsBatch, body);
+  },
+
+  getCorrectionRequest: async (requestId: number): Promise<CorrectionRequest> => {
+    const res = await apiClient.get<ApiResponse<CorrectionRequest>>(
+      API.attendance.correctionRequest(requestId),
+    );
+    return res.data.data;
   },
 
   // ---------- Import Excel dự phòng (UC29) ----------

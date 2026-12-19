@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Alert, Button, Form, Input, Space } from 'antd';
 import { QtyInput } from '@/components/common/QtyInput';
-import { MEAL_TEXT } from '../constants';
+import { MAX_MEAL_COUNT, MEAL_TEXT } from '../constants';
 import { useSetGuestMeal } from '../hooks/useMeal';
 import type { DailyMealSummary } from '../types';
 import { optionalLabel } from '@/utils/optionalLabel';
@@ -47,9 +47,14 @@ export function GuestMealForm({ date, summary }: Props) {
           rules={[
             { required: true, message: 'Vui lòng nhập số suất khách.' },
             { type: 'number', min: 0, message: 'Số suất khách phải lớn hơn hoặc bằng 0.' },
+            {
+              type: 'number',
+              max: MAX_MEAL_COUNT,
+              message: `Số suất khách tối đa ${MAX_MEAL_COUNT.toLocaleString('vi-VN')} suất.`,
+            },
           ]}
         >
-          <QtyInput min={0} style={{ width: '100%' }} disabled={locked} />
+          <QtyInput min={0} max={MAX_MEAL_COUNT} style={{ width: '100%' }} disabled={locked} />
         </Form.Item>
 
         <Form.Item name="guestNote" label={optionalLabel(MEAL_TEXT.guestForm.guestNote)}>

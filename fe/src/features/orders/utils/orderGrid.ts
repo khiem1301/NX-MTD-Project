@@ -11,6 +11,13 @@ export type ProductBlock = {
   rows: GridRow[];
 };
 
+/**
+ * Giá trị gốc của một dòng màu lấy từ file Excel lúc Áp dụng (theo khóa dòng): màu và số lượng từng size do file ghi (size file không có
+ * mà được điền 0 cũng tính). Form đơn so với đây để đánh dấu ô sửa tay khác với Excel (ngoài popup nhập).
+ */
+export type ImportedRow = { color: string; qty: Record<string, number> };
+export type ImportBaseline = Record<string, ImportedRow>;
+
 export const DEFAULT_SIZES = ['S', 'M', 'L', 'XL'];
 
 export const sortSizes = (sizes: string[]): string[] => {

@@ -66,9 +66,21 @@ public interface IAttendanceRepository
     /// là tổ trưởng), nên chỉ lấy theo id để service kiểm tra loại đơn và trạng thái đã duyệt.</summary>
     Task<Request?> GetAdjustmentRequestAsync(int requestId, CancellationToken ct);
 
+    /// <summary>Nhân viên theo id (mã, tên, tổ, trạng thái) cho chấm hộ nhiều người; id không có thì không trả.</summary>
+    Task<IReadOnlyList<AdjustmentTarget>> GetAdjustmentTargetsAsync(IReadOnlyCollection<int> employeeIds, CancellationToken ct);
+
+    /// <summary>Nhân viên theo mã (so khớp không phân biệt hoa thường) — đọc đơn Chấm công bù.</summary>
+    Task<IReadOnlyList<AdjustmentTarget>> GetAdjustmentTargetsByCodeAsync(IReadOnlyCollection<string> employeeCodes, CancellationToken ct);
+
+    /// <summary>Id các nhân viên (trong danh sách) đã có chấm bù ngày này.</summary>
+    Task<IReadOnlyList<int>> GetAdjustedEmployeeIdsAsync(IReadOnlyCollection<int> employeeIds, DateOnly workDate, CancellationToken ct);
+
     /// <summary>Gọi usp_Attendance_ApplyAdjustment rồi trả id vừa tạo.</summary>
     Task<int> ApplyAdjustmentAsync(CreateAttendanceAdjustmentDto dto, int changedBy, CancellationToken ct);
 
     Task<(IReadOnlyList<AttendanceAdjustmentDto> Items, int TotalItems)> GetAdjustmentsAsync(
         AdjustmentQuery query, CancellationToken ct);
 }
+
+/// <summary>Nhân viên được chấm hộ: đủ thông tin để báo lỗi theo mã và tên.</summary>
+public sealed record AdjustmentTarget(int EmployeeId, string EmployeeCode, string FullName, string? TeamCode, string Status);

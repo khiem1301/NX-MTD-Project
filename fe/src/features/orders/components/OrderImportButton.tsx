@@ -3,7 +3,7 @@ import { Button, message } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { MESSAGES } from '@/constants/messages';
 import { fill } from '@/utils/format';
-import type { ProductBlock } from '../utils/orderGrid';
+import type { ImportBaseline, ProductBlock } from '../utils/orderGrid';
 import type { ProductImportSelection } from '../utils/productExcelImports';
 import { mergeOrderImport } from '../utils/orderImport';
 import type { SaveProductPayload } from '../types';
@@ -14,7 +14,12 @@ const text = MESSAGES.orders.orderImport;
 type OrderImportButtonProps = {
   orderId?: number | null;
   blocks: ProductBlock[];
-  onApply: (blocks: ProductBlock[], labels: Record<number, string>) => void;
+  /** baseline: giá trị gốc từ file của các dòng màu vừa nhập, để form đánh dấu ô sửa khác Excel. */
+  onApply: (
+    blocks: ProductBlock[],
+    labels: Record<number, string>,
+    baseline: ImportBaseline,
+  ) => void;
   /** DEV-ALL-151: khai mã chưa có, chưa ghi. Trả tempId âm; null khi mã đã có trên đơn. */
   onStageProduct?: (body: SaveProductPayload, selection: ProductImportSelection) => number | null;
   /** Đóng hộp nhập mà không Áp dụng thì bỏ các mã vừa khai trong hộp. */
@@ -47,7 +52,7 @@ export function OrderImportButton({
           stagedProducts={stagedProducts}
           onApply={(rows) => {
             const merged = mergeOrderImport(blocks, rows);
-            onApply(merged.blocks, merged.labels);
+            onApply(merged.blocks, merged.labels, merged.baseline);
             void message.success(fill(text.applied, rows.filter((r) => r.error === null).length));
             setOpen(false);
           }}

@@ -49,6 +49,12 @@ public interface IAttendanceService
     /// <summary>Kế toán chấm bù cho nhân viên (GBR-25: bắt buộc lý do).</summary>
     Task<Result> CreateAdjustmentAsync(CreateAttendanceAdjustmentDto dto, int changedBy, CancellationToken ct);
 
+    /// <summary>Kế toán chấm bù cho nhiều nhân viên một lần (DEV-ALL-249): kiểm hết trước, có một người không hợp lệ thì không lưu ai.</summary>
+    Task<Result> CreateAdjustmentsAsync(CreateAttendanceAdjustmentBatchDto dto, int changedBy, CancellationToken ct);
+
+    /// <summary>Đọc nhân viên, ngày, giờ vào / ra từ đơn Chấm công bù để điền sẵn form chấm hộ (DEV-ALL-249).</summary>
+    Task<Result<AttendanceCorrectionRequestDto>> GetCorrectionRequestAsync(int requestId, CancellationToken ct);
+
     /// <summary>Danh sách chấm bù của Kế toán.</summary>
     Task<Result<PagedResult<AttendanceAdjustmentDto>>> GetAdjustmentsAsync(AdjustmentQuery query, CancellationToken ct);
 

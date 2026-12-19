@@ -22,6 +22,19 @@ public static class OrderInputCeiling
     public const decimal MaxUnitPrice = 100_000_000m;
 }
 
+/// <summary>
+/// DEV-ALL-252: trần số suất ăn và đơn giá suất ăn một ngày. Cột đếm là INT, giá DECIMAL(18,2) và tổng tiền = số suất × đơn giá nên
+/// phải chặn từ đầu vào để phép nhân không tràn. FE giữ cùng giá trị ở <c>features/meal/constants.ts</c>.
+/// </summary>
+public static class MealInputLimits
+{
+    /// <summary>Số suất của một tổ / suất khách một ngày.</summary>
+    public const int MaxCount = 100_000;
+
+    /// <summary>Đơn giá một suất (đồng).</summary>
+    public const decimal MaxPrice = 10_000_000m;
+}
+
 /// <summary>Giá trị lớn nhất cột số lưu được; vượt quá thì SQL báo tràn (500) nên validator chặn trước.</summary>
 public static class NumericLimits
 {

@@ -118,6 +118,9 @@ export const maxGiveOf = (row: DailyAllocationRow) => row.allocatedQty + row.una
 /** Số giao tối thiểu ở dòng: tồn từ hôm trước cộng số giao phải đủ phần đã báo sản lượng trong ngày. */
 export const minGiveOf = (row: DailyAllocationRow) => Math.max(0, row.outputQty - row.carriedQty);
 
+/** Số giao nhỏ hơn số giao tối thiểu của dòng (công nhân đã làm quá số này): ô báo lỗi và không cho lưu, không tự sửa số. */
+export const isUnderGive = (row: DailyAllocationRow, value: number) => value < minGiveOf(row);
+
 /** Số giao vượt số giao tối đa của dòng: ô báo lỗi và không cho lưu. */
 export const isOverGive = (row: DailyAllocationRow, value: number) => value > maxGiveOf(row);
 

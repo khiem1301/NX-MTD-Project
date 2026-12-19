@@ -1,19 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { Button, Descriptions, Form, Input, Modal, Select, Space, message } from 'antd';
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Dayjs } from 'dayjs';
 import { MESSAGES } from '@/constants/messages';
 import { REQUEST_TYPE } from '@/constants/requestTypes';
 import { useCreateRequest } from '@/hooks/useRequests';
 import { useOrderLineComponents } from '@/hooks/useLookups';
-import { formatDate, toApiDate } from '@/utils/format';
+import { formatDate } from '@/utils/format';
 import { withoutPicked } from '@/utils/pickedOptions';
 import { PRODUCTION_TEXT } from '../constants';
 import { PRODUCTION_KEY } from '../hooks/productionKeys';
 import type { Defect } from '../types';
-import { AppDatePicker } from '@/components/common/DateInputs';
 import { MODAL_WIDTH } from '@/components/common/modalSize';
 import { QtyInput } from '@/components/common/QtyInput';
 import { HintTip } from '@/components/common/HintTip';
@@ -23,7 +21,6 @@ type Props = { defect: Defect | null; onClose: () => void };
 
 type FormValues = {
   panels: { productComponentMaterialId?: number; quantity: number }[];
-  targetDate?: Dayjs;
   content?: string;
 };
 
@@ -32,6 +29,8 @@ const text = PRODUCTION_TEXT.replacement;
 /**
  * KI-09 (UC56, UC07 "cắt bù") — tổ trưởng / tổ phó tạo đơn cắt bù từ một phiếu hàng hỏng Scrap, gửi Quản đốc duyệt.
  * Mỗi chi tiết là một dòng đơn (chi tiết cắt của mã hàng + số lượng); BE kiểm phiếu, tổ, dòng đơn, chi tiết và số lượng.
+ * Chi tiết thuộc công đoạn bị lỗi (OperationComponent) được điền sẵn với số lượng = số hàng đã hủy; tổ trưởng bỏ bớt hoặc chọn thêm.
+ * Đơn không có ngày cần (DEV-ALL-250).
  */
 export function ReplacementCuttingModal({ defect, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
@@ -39,16 +38,32 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
   const panels = Form.useWatch('panels', form);
   const create = useCreateRequest();
   const queryClient = useQueryClient();
-  const components = useOrderLineComponents(defect?.orderLineId);
+  const components = useOrderLineComponents(defect?.orderLineId, defect?.operationId);
+  /** Phiếu đã được điền sẵn chi tiết: điền một lần cho mỗi lần mở, không đè lên chỗ tổ trưởng đã sửa. */
+  const filledFor = useRef<number | null>(null);
 
   useEffect(() => {
     if (defect) {
+      filledFor.current = null;
       form.resetFields();
       form.setFieldsValue({
         panels: [{ productComponentMaterialId: undefined, quantity: Math.min(1, defect.quantity) }],
       });
     }
   }, [defect, form]);
+
+  useEffect(() => {
+    if (!defect || !components.data || filledFor.current === defect.defectRecordId) return;
+    filledFor.current = defect.defectRecordId;
+    const ofOperation = components.data.filter((c) => c.ofOperation);
+    if (ofOperation.length === 0) return;
+    form.setFieldsValue({
+      panels: ofOperation.map((c) => ({
+        productComponentMaterialId: c.productComponentMaterialId,
+        quantity: defect.quantity,
+      })),
+    });
+  }, [defect, components.data, form]);
 
   const handleFinish = (values: FormValues) => {
     if (!defect) return;
@@ -57,7 +72,6 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
         requestType: REQUEST_TYPE.ReplacementCutting,
         title: `Cắt bù ${defect.defectCode}`,
         content: values.content?.trim() || null,
-        targetDate: values.targetDate ? toApiDate(values.targetDate) : null,
         orderId: defect.orderId,
         defectRecordId: defect.defectRecordId,
         lines: values.panels.map((p) => ({
@@ -163,9 +177,6 @@ export function ReplacementCuttingModal({ defect, onClose }: Props) {
               </Space>
             )}
           </Form.List>
-        </Form.Item>
-        <Form.Item name="targetDate" label={text.targetDate}>
-          <AppDatePicker />
         </Form.Item>
         <Form.Item name="content" label={optionalLabel(text.content)}>
           <Input.TextArea rows={2} maxLength={500} showCount />

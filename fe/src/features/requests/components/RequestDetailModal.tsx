@@ -4,11 +4,12 @@ import { NoteModal } from '@/components/common/NoteModal';
 import { QueryError } from '@/components/common/QueryError';
 import { StatusTag } from '@/components/common/StatusTag';
 import { MESSAGES } from '@/constants/messages';
-import { REQUEST_TYPE_LABEL } from '@/constants/requestTypes';
+import { REQUEST_TYPE, REQUEST_TYPE_LABEL } from '@/constants/requestTypes';
 import { ROLE_LABEL } from '@/constants/hr';
 import { fill, formatDate, formatDateTime, formatQty } from '@/utils/format';
 import { RequestProgress } from './RequestProgress';
 import { DEFAULT_MAX_PHOTOS, GENERIC_FORM_TYPES, REQUEST_STATUS_TAG } from '../constants';
+import { AttendanceCorrectionFormModal } from './AttendanceCorrectionFormModal';
 import { RequestFormModal } from './RequestFormModal';
 import { RequestHistory } from './RequestHistory';
 import { DetailModal, ModalActions } from '@/components/common/DetailModal';
@@ -152,7 +153,8 @@ export function RequestDetailModal() {
           />
           <ModalActions>
             {data.permissions.canEdit &&
-              (GENERIC_FORM_TYPES.includes(data.requestType) ? (
+              (GENERIC_FORM_TYPES.includes(data.requestType) ||
+              data.requestType === REQUEST_TYPE.AttendanceCorrection ? (
                 <Button onClick={() => setEditing(true)}>{MESSAGES.requests.edit}</Button>
               ) : (
                 <Typography.Text type="secondary">
@@ -202,13 +204,22 @@ export function RequestDetailModal() {
               onSubmit={submit}
             />
           )}
-          <RequestFormModal
-            open={editing}
-            editing={data}
-            maxPhotos={data.maxPhotos}
-            onClose={() => setEditing(false)}
-            onSaved={() => setEditing(false)}
-          />
+          {data.requestType === REQUEST_TYPE.AttendanceCorrection ? (
+            <AttendanceCorrectionFormModal
+              open={editing}
+              editing={data}
+              onClose={() => setEditing(false)}
+              onSaved={() => setEditing(false)}
+            />
+          ) : (
+            <RequestFormModal
+              open={editing}
+              editing={data}
+              maxPhotos={data.maxPhotos}
+              onClose={() => setEditing(false)}
+              onSaved={() => setEditing(false)}
+            />
+          )}
         </>
       )}
     </DetailModal>

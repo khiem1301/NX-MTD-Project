@@ -82,8 +82,8 @@ export const QC_TEXT = {
   title: 'Hàng hoàn thiện (QC)',
   managerTitle: 'Sửa số hàng đạt QC',
   subtitle:
-    'QA/QC nhập số hàng đạt theo đợt kiểm. Số đạt không vượt hàng đang có trên chuyền. Sau hết ca chỉ Quản đốc sửa.',
-  managerSubtitle: 'Quản đốc sửa hoặc xóa đợt QC, kể cả sau hết ca. Phải ghi lý do.',
+    'QA/QC nhập số hàng đạt theo đợt kiểm. Số đạt không vượt hàng đang có trên chuyền. Sửa được trong 24 giờ kể từ lúc tạo đợt kiểm và phải ghi lý do; sau đó chỉ Quản đốc sửa.',
+  managerSubtitle: 'Quản đốc sửa hoặc xóa đợt QC, kể cả sau 24 giờ. Phải ghi lý do.',
   add: 'Thêm đợt kiểm',
   addTitle: 'Thêm đợt kiểm hoàn thiện',
   editTitle: 'Sửa số hàng đạt',
@@ -114,7 +114,7 @@ export const QC_TEXT = {
     qty: 'Số hàng đạt',
     qtyMin: 'Số hàng đạt phải lớn hơn 0.',
     qtyMax: 'Số hàng đạt tối đa 1.000.000.',
-    reason: 'Lý do (bắt buộc khi sửa sau hết ca)',
+    reason: 'Lý do sửa (bắt buộc)',
   },
   done: {
     created: 'Đã thêm đợt kiểm.',

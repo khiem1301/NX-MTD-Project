@@ -1515,7 +1515,7 @@ Mọi số liệu ở phân hệ này gắn theo `OrderLineId` (dòng đơn) và
 | `FinishedQty` | INT |  | `CK_QC_Qty` | số âm chỉ ở dòng gắn phiếu QC_LOSS |
 | `InspectorId` | INT |  | FK → `Employee.EmployeeId` |  |
 | `DefectRecordId` | INT | ✓ | FK → `DefectRecord.DefectRecordId` | Phiếu QC_LOSS sinh ra dòng âm này; trống = đợt QC thường (DEV-ALL-212) |
-| `EditDeadline` | DATETIME2(0) |  |  | hết ca |
+| `EditDeadline` | DATETIME2(0) |  |  | 24 giờ kể từ lúc tạo đợt (DEV-ALL-248) |
 | `CreatedAt` | DATETIME2(0) |  | Mặc định `(dbo.fn_VnNow())` |  |
 | `UpdatedAt` | DATETIME2(0) | ✓ |  |  |
 | `RowVer` | ROWVERSION |  | khóa lạc quan (concurrency) |  |

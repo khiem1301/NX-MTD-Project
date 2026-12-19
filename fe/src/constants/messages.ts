@@ -6,6 +6,17 @@ export const MESSAGES = {
       hint: 'Đã sửa so với file Excel. Giá trị gốc: {0}',
       empty: '(trống)',
     },
+    /** DEV-ALL-251: cảnh báo và xác nhận khi lưu dữ liệu đã sửa khác file Excel. */
+    excelEdits: {
+      title: 'Dữ liệu đã sửa khác với file Excel',
+      warning: 'So với file Excel, bạn đã {0}. Dữ liệu sẽ được lưu theo bản đã sửa, không còn khớp với file.',
+      question: 'Bạn vẫn muốn lưu?',
+      okText: 'Vẫn lưu',
+      cancelText: 'Quay lại kiểm tra',
+      edited: 'sửa {0} ô',
+      added: 'thêm {0} dòng',
+      removed: 'xóa {0} dòng',
+    },
     /** Ô "Thay thế dữ liệu cũ" của các hộp thoại nhập Excel. */
     rowChanges: {
       newTag: 'Mới thêm',
@@ -823,6 +834,8 @@ export const MESSAGES = {
   requests: {
     myTitle: 'Đơn từ của tôi',
     inboxTitle: 'Đơn cần xử lý',
+    adminViewHint:
+      'Admin xem được mọi đơn, kể cả đơn do vai trò khác xử lý. Admin chỉ duyệt / từ chối được đơn gửi Quản đốc.',
     create: 'Tạo đơn',
     edit: 'Sửa đơn',
     type: 'Loại đơn',
@@ -867,6 +880,9 @@ export const MESSAGES = {
     photoUploadFailed: 'Đơn đã gửi nhưng {0} ảnh chưa tải được. Mở đơn để thêm lại ảnh.',
     allOpen: 'Đang mở',
     allStatuses: 'Tất cả',
+    handledBy: 'Người xử lý',
+    handledByMe: 'Tôi (Admin) cần xử lý',
+    handledByOthers: 'Vai trò khác xử lý',
     all: 'Tất cả',
     handlerRole: 'Người xử lý',
     handlerRolePlaceholder: 'Chọn người xử lý đơn',
@@ -907,6 +923,29 @@ export const MESSAGES = {
     stepCancelled: 'Đã hủy',
     stepNotCompleted: 'Không hoàn thành',
     contentPlaceholder: 'Cần gì, vì sao',
+    /** Đơn Chấm công bù nhiều nhân viên (DEV-ALL-249). */
+    correction: {
+      create: 'Tạo đơn chấm công bù',
+      edit: 'Sửa đơn chấm công bù',
+      hint: 'Chọn nhân viên của tổ cần chấm bù. Tất cả dùng chung giờ vào / ra. Sau khi đơn được duyệt, Kế toán chấm hộ cả danh sách một lần.',
+      workDate: 'Ngày cần chấm bù',
+      workDateRequired: 'Chọn ngày cần chấm bù.',
+      employees: 'Nhân viên',
+      employeesPlaceholder: 'Chọn nhân viên trong tổ',
+      employeesRequired: 'Chọn ít nhất một nhân viên.',
+      employeesMax: 'Một đơn tối đa {0} nhân viên.',
+      selectAll: 'Chọn cả tổ',
+      clearAll: 'Bỏ chọn hết',
+      selectedCount: 'Đã chọn {0} nhân viên',
+      checkIn: 'Giờ vào',
+      checkOut: 'Giờ ra',
+      timeLabel: 'Giờ vào / giờ ra (chung cho cả danh sách)',
+      needTime: 'Nhập giờ vào hoặc giờ ra.',
+      timeOrder: 'Giờ ra phải sau giờ vào.',
+      note: 'Lý do / ghi chú',
+      noteRequired: 'Nhập lý do chấm bù.',
+      title: 'Chấm công bù {0} ({1} người)',
+    },
   },
   attachments: {
     title: 'Ảnh đính kèm',

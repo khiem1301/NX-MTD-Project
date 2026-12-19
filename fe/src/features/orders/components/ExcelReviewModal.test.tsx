@@ -18,6 +18,12 @@ jest.mock('@/hooks/useLookups', () => ({
 
 const check = excelBundleApi.check as jest.Mock;
 
+/** Hộp xác nhận tĩnh của antd còn sót trong DOM sau mỗi test (hoạt ảnh đóng không chạy với đồng hồ giả): bấm nút của hộp mới nhất. */
+const clickLast = (name: string) => {
+  const buttons = screen.getAllByRole('button', { name });
+  fireEvent.click(buttons[buttons.length - 1] as Element);
+};
+
 const bundle: ExcelBundle = {
   hasProducts: false,
   products: [],
@@ -113,9 +119,42 @@ it('hiện dòng lỗi; sửa ô thì kiểm lại; Xác nhận trả bản đã
   expect(check).toHaveBeenCalledTimes(2);
 
   fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }));
+  // DEV-ALL-251: đã sửa 1 ô khác file Excel nên phải xác nhận lại trước khi lưu.
+  expect(onConfirm).not.toHaveBeenCalled();
+  expect((await screen.findAllByText('Dữ liệu đã sửa khác với file Excel')).length).toBeGreaterThan(0);
+  expect(screen.getByText(/bạn đã sửa 1 ô/)).toBeTruthy();
+  clickLast('Vẫn lưu');
+  await waitFor(() => expect(onConfirm).toHaveBeenCalled());
   const confirmed = onConfirm.mock.calls[0][0] as ExcelBundle;
   expect(confirmed.spec.components.map((c) => c.name)).toEqual(['Cổ', 'Thân']);
   expect(onConfirm.mock.calls[0][2]).toBe(false);
+});
+
+it('DEV-ALL-251: chọn Quay lại kiểm tra thì không lưu; chưa sửa gì thì xác nhận luôn không hỏi', async () => {
+  const onConfirm = jest.fn();
+  const first = renderModal(onConfirm);
+  await act(async () => {
+    jest.advanceTimersByTime(600);
+  });
+  fireEvent.change(screen.getAllByRole('textbox')[1] as Element, { target: { value: 'Thân' } });
+  await act(async () => {
+    jest.advanceTimersByTime(600);
+  });
+  await waitFor(() => expect(screen.queryByRole('img', { name: 'info-circle' })).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }));
+  await screen.findAllByRole('button', { name: 'Quay lại kiểm tra' });
+  clickLast('Quay lại kiểm tra');
+  expect(onConfirm).not.toHaveBeenCalled();
+  first.unmount();
+
+  const untouched = jest.fn();
+  renderModal(untouched, validBundle);
+  await act(async () => {
+    jest.advanceTimersByTime(600);
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }));
+  expect(untouched).toHaveBeenCalledTimes(1);
+  expect(untouched).toHaveBeenCalledTimes(1);
 });
 
 it('DEV-ALL-155: form sửa mã hàng hiện ô thay thế; bật thì Xác nhận gửi replace=true', async () => {
@@ -213,7 +252,11 @@ it('Thêm dòng và xóa dòng', async () => {
   fireEvent.click(deletes[deletes.length - 1] as Element);
   fireEvent.click(screen.getAllByRole('button', { name: /Xóa/ })[0] as Element);
   fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }));
+  // Đã xóa 1 dòng của file nên hỏi lại (DEV-ALL-251).
+  expect(await screen.findByText(/bạn đã xóa 1 dòng/)).toBeTruthy();
+  clickLast('Vẫn lưu');
 
+  await waitFor(() => expect(onConfirm).toHaveBeenCalled());
   const confirmed = onConfirm.mock.calls[0][0] as ExcelBundle;
   expect(confirmed.spec.components.map((c) => c.rowNumber)).toEqual([6]);
 });

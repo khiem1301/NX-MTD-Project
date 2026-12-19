@@ -26,6 +26,8 @@ export type ComponentOption = {
   productComponentMaterialId: number;
   componentName: string;
   piecesPerGarment: number;
+  /** Chi tiết thuộc công đoạn được hỏi (khi gọi kèm operationId), để tự điền khi cắt bù từ phiếu lỗi. */
+  ofOperation?: boolean;
 };
 
 export type TeamOption = { teamId: number; teamCode: string; teamType: string };

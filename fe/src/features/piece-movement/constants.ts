@@ -107,6 +107,8 @@ export const PM_LABELS = {
   groupPlaceholder: 'Cả nhóm',
   groupChanged: 'Đã sửa {0}',
   groupOver: '{0} vượt số giao được',
+  groupUnder: '{0} dưới số đã làm',
+  belowMin: 'Tối thiểu {0}: tồn từ hôm trước cộng số giao phải đủ {1} công nhân đã làm.',
   searchOperation: 'Tìm mã, tên công đoạn',
   noMatchOperation: 'Không có công đoạn khớp.',
   operationInput: 'Số lần giao {0}',

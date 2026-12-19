@@ -172,6 +172,30 @@ public class OperationAndPieceRateServiceTests : ProductionTestBase
     }
 
     [Fact]
+    public async Task UpdateOperation_ChangingFinalStep_NotifiesAdmin()
+    {
+        AddOperation(1, "OP90");
+
+        var result = await _operationService.UpdateAsync(1, OpDto("OP90", final: true) with { StationSequence = 1 }, default);
+
+        result.IsSuccess.Should().BeTrue();
+        await Notifier.Received(1).NotifyRoleAsync(RoleCodes.Admin,
+            Arg.Is<NotificationMessage>(m => m.Message.Contains("OP90") && m.Message.Contains(Messages.OperationEditFinalSet)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateOperation_OnlyRenaming_DoesNotNotifyAdmin()
+    {
+        AddOperation(1, "OP90");
+
+        var result = await _operationService.UpdateAsync(1, OpDto("OP90") with { StationSequence = 1, OperationName = "Tên mới" }, default);
+
+        result.IsSuccess.Should().BeTrue();
+        await Notifier.DidNotReceiveWithAnyArgs().NotifyRoleAsync(default!, default!, default);
+    }
+
+    [Fact]
     public async Task ReactivateOperation_WhenAnotherFinalStepIsActive_IsRejected()
     {
         AddOperation(1, "OP90", final: true);

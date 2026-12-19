@@ -11,6 +11,7 @@ import { OperationImportModal } from '../components/OperationImportModal';
 import { OperationPageActions } from '../components/OperationPageActions';
 import { OperationTable } from '../components/OperationTable';
 import { ProductRateList } from '../components/ProductRateList';
+import { ProductRateModal } from '../components/ProductRateModal';
 import { ProductRatePanel } from '../components/ProductRatePanel';
 import { operationColumns } from '../components/operationColumns';
 import { PieceRateHistoryModal } from '../components/PieceRateHistory';
@@ -38,7 +39,8 @@ export function OperationsPage() {
   const [editing, setEditing] = useState<Operation | null>(null);
   const [viewing, setViewing] = useState<Operation | null>(null);
   const [creating, setCreating] = useState(false);
-  /** Công đoạn vừa thêm: mở luôn ô nhập đơn giá khi danh sách đã tải lại có nó. */
+  /** Vừa thêm công đoạn: mở luôn ô nhập giá tổng để gửi Admin duyệt lại (công đoạn mới làm đổi cách chia giá). */
+  const [pricing, setPricing] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
   const operations = useOperations(productId);
@@ -137,11 +139,19 @@ export function OperationsPage() {
                 o.isFinalStep && o.status === 'Active' && o.operationId !== editing?.operationId,
             )}
             defaults={nextOperationDefaults(all)}
+            onCreated={() => setPricing(true)}
             onClose={() => {
               setEditing(null);
               setCreating(false);
             }}
           />
+          {pricing && (
+            <ProductRateModal
+              productId={productId}
+              productLabel={productLabel}
+              onClose={() => setPricing(false)}
+            />
+          )}
           {importOpen && (
             <OperationImportModal
               open

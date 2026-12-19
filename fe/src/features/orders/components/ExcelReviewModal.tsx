@@ -13,10 +13,17 @@ import { usePendingMaterials } from '../hooks/usePendingMaterials';
 import { useExistingData, useReviewDbOptions } from '../hooks/useExistingData';
 import type { ReviewScope } from '../api/orderApi';
 import type { ExcelBundle } from '../types';
-import { REVIEW_TABLES, incompleteMaterials, type ReviewTable } from '../utils/excelReview';
+import {
+  REVIEW_TABLES,
+  incompleteMaterials,
+  rowsOf,
+  type ReviewTable,
+} from '../utils/excelReview';
 import { ExcelReviewTabs } from './ExcelReviewTabs';
 import { MissingMaterialsPanel } from './MissingMaterialsPanel';
 import { HintTip } from '@/components/common/HintTip';
+import { diffExcelRows, sumExcelEdits } from '@/components/common/excelEdits';
+import { confirmIfExcelEdited } from '@/utils/confirmExcelEdits';
 
 const text = MESSAGES.orders.excelReview;
 const MODAL_WIDTH = 1180;
@@ -130,6 +137,14 @@ export function ExcelReviewModal({
       : [];
   const done = (materialsToAdd: SaveMaterialPayload[]) =>
     onConfirm(draft, materialsToAdd, allowReplace && replace);
+  // DEV-ALL-251: chỉ so các bảng có trong file; bảng nạp từ hệ thống (không phải từ file) không tính là sửa khác file.
+  const editSummary = sumExcelEdits(
+    ...tables
+      .filter((t) => presentTables(bundle).includes(t))
+      .map((t) => diffExcelRows<{ rowNumber: number }>(rowsOf(bundle, t), rowsOf(draft, t))),
+  );
+  const finish = (materialsToAdd: SaveMaterialPayload[]) =>
+    confirmIfExcelEdited(editSummary, () => done(materialsToAdd));
 
   /** Xác nhận: NVL chưa có trong danh mục được thêm luôn khi Lưu, không hỏi lại. */
   const handleConfirm = () => {
@@ -142,7 +157,7 @@ export function ExcelReviewModal({
       void message.error(fill(text.blockedByErrors, counts.error));
       return;
     }
-    if (newMaterials.length === 0) return done([]);
+    if (newMaterials.length === 0) return finish([]);
     if (scope !== 'admin') {
       void message.error(
         fill(text.managerNewMaterial, newMaterials.map((m) => m.materialCode).join(', ')),
@@ -156,7 +171,7 @@ export function ExcelReviewModal({
       );
       return;
     }
-    done(newMaterials);
+    finish(newMaterials);
   };
 
   return (

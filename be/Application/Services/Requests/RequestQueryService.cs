@@ -54,6 +54,19 @@ public sealed class RequestQueryService : IRequestQueryService
         var filter = BuildFilter(query, RequestStatuses.Open, out var invalid);
         if (invalid is not null) return Fail.As<PagedResult<RequestListItemDto>>(invalid);
 
+        // Admin xem mọi đơn (không lọc theo loại mình xử lý); nút duyệt / từ chối vẫn chỉ hiện ở đơn Admin được xử lý.
+        // Có thể lọc riêng đơn Admin xử lý (Me) hoặc đơn do vai trò khác xử lý (Others) — DEV-ALL-252.
+        if (_access.CanViewAll)
+        {
+            var scope = ParseHandledBy(query.HandledBy);
+            if (scope == HandledScope.Invalid) return Fail.As<PagedResult<RequestListItemDto>>(BadFilter(nameof(query.HandledBy)));
+            if (scope == HandledScope.Others)
+                return Result<PagedResult<RequestListItemDto>>.Success(await _requests.ListAsync(
+                    filter with { ExcludeHandled = new HandledSet(handled, _access.HandledRoleCodes(), _access.HandledTeamId()) }, ct));
+            if (scope != HandledScope.Me)
+                return Result<PagedResult<RequestListItemDto>>.Success(await _requests.ListAsync(filter, ct));
+        }
+
         var types = filter.RequestTypes is null ? handled : handled.Intersect(filter.RequestTypes).ToList();
         var withOther = filter.RequestTypes is null || filter.RequestTypes.Contains(RequestTypes.Other);
         return Result<PagedResult<RequestListItemDto>>.Success(await _requests.ListAsync(filter with
@@ -78,6 +91,16 @@ public sealed class RequestQueryService : IRequestQueryService
             detail.CreatedByTeamId, _handlers.For(type).AllowManualComplete, chosen);
         var maxPhotos = await _settings.GetIntAsync(SettingKeys.RequestMaxPhotos, DefaultMaxPhotos, ct);
         return Result<RequestDetailDto>.Success(detail with { History = history, Permissions = permissions, MaxPhotos = maxPhotos });
+    }
+
+    private enum HandledScope { All, Me, Others, Invalid }
+
+    private static HandledScope ParseHandledBy(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return HandledScope.All;
+        if (string.Equals(value.Trim(), RequestHandledBy.Me, StringComparison.OrdinalIgnoreCase)) return HandledScope.Me;
+        if (string.Equals(value.Trim(), RequestHandledBy.Others, StringComparison.OrdinalIgnoreCase)) return HandledScope.Others;
+        return HandledScope.Invalid;
     }
 
     /// <summary>Giá trị Status xin tất cả trạng thái (không lọc).</summary>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useFormErrors } from '@/hooks/useFormErrors';
-import { AutoComplete, Form, Input, Modal, Select } from 'antd';
+import { Alert, AutoComplete, Form, Input, Modal, Select } from 'antd';
 import { MESSAGES } from '@/constants/messages';
 import { useProductComponents } from '@/hooks/useOrderLookups';
 import { OPERATION_LIMITS, PRODUCTION_TEXT } from '../constants';
@@ -22,6 +22,8 @@ type Props = {
   /** Thứ tự và mã gợi ý khi thêm mới. */
   defaults: { stationSequence: number; operationCode: string };
   onClose: () => void;
+  /** Gọi sau khi thêm công đoạn mới thành công: màn hình mở tiếp ô nhập giá tổng để gửi Admin duyệt lại. */
+  onCreated?: () => void;
 };
 
 type FormValues = {
@@ -53,6 +55,7 @@ export function OperationFormModal({
   hasOtherFinal,
   defaults,
   onClose,
+  onCreated,
 }: Props) {
   const [form] = Form.useForm<FormValues>();
   const formErrors = useFormErrors(form);
@@ -100,7 +103,10 @@ export function OperationFormModal({
         componentIds: values.componentIds,
       },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          onClose();
+          if (!operation) onCreated?.();
+        },
       },
     );
   };
@@ -125,6 +131,14 @@ export function OperationFormModal({
         onFinish={handleFinish}
         disabled={save.isPending}
       >
+        {!operation && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message={text.form.newPriceWarning}
+          />
+        )}
         {operation ? <OperationLockedInfo operation={operation} /> : <OperationIdentityFields />}
         <Form.Item name="operationName" label={text.form.name} rules={required}>
           <Input maxLength={OPERATION_LIMITS.maxName} />

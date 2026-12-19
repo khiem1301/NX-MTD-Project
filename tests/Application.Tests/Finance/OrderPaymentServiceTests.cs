@@ -1,9 +1,11 @@
 using FluentAssertions;
+using FluentValidation.TestHelper;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using NX_MTD.Application.Common;
 using NX_MTD.Application.DTOs;
 using NX_MTD.Application.Interfaces;
+using NX_MTD.Application.Validators;
 using NX_MTD.Application.Services;
 using NX_MTD.Domain.Constants;
 using NX_MTD.Domain.Entities;
@@ -1749,5 +1751,44 @@ public class OrderPaymentServiceTests
         order.OrderPayments.Single().PaymentMethod.Should().Be(PaymentMethods.Cash);
         order.OrderPayments.Single().Amount.Should().Be(20_000_000m);
         await AssertNotWritten();
+    }
+}
+
+/// <summary>DEV-ALL-252: số tiền một lần thanh toán phải nằm trong DECIMAL(18,2), như ô đặt số tiền cuối.</summary>
+public class OrderPaymentValidatorTests
+{
+    private static readonly DateOnly Day = new(2026, 12, 19);
+    private static readonly byte[] Ver = [1];
+
+    private static AddOrderPaymentDto Add(decimal amount) => new(Day, amount, "Cash", null, Ver);
+    private static UpdateOrderPaymentDto Update(decimal amount) => new(Day, amount, "Cash", null, "Nhập nhầm", Ver);
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("-500")]
+    [InlineData("9999999999999999.99")]
+    [InlineData("-9999999999999999.99")]
+    public void Amount_InsideRange_IsValid(string text)
+    {
+        var amount = decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        new AddOrderPaymentDtoValidator().TestValidate(Add(amount)).ShouldNotHaveAnyValidationErrors();
+        new UpdateOrderPaymentDtoValidator().TestValidate(Update(amount)).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Amount_AboveMaxMoney_IsRejectedInsteadOfOverflowing()
+    {
+        var tooBig = NumericLimits.MaxMoney + 0.01m;
+
+        new AddOrderPaymentDtoValidator().TestValidate(Add(tooBig)).ShouldHaveValidationErrorFor(x => x.Amount);
+        new AddOrderPaymentDtoValidator().TestValidate(Add(-tooBig)).ShouldHaveValidationErrorFor(x => x.Amount);
+        new UpdateOrderPaymentDtoValidator().TestValidate(Update(tooBig)).ShouldHaveValidationErrorFor(x => x.Amount);
+        new UpdateOrderPaymentDtoValidator().TestValidate(Update(decimal.MaxValue)).ShouldHaveValidationErrorFor(x => x.Amount);
+    }
+
+    [Fact]
+    public void Amount_Zero_IsStillRejected()
+    {
+        new AddOrderPaymentDtoValidator().TestValidate(Add(0)).ShouldHaveValidationErrorFor(x => x.Amount);
     }
 }

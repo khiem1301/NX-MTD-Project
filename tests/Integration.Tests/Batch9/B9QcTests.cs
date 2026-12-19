@@ -18,20 +18,21 @@ public sealed class B9QcTests(ITestOutputHelper output) : B9TestBase(output)
 
     private Task SewnAsync(int qty = 15) => ProducedAsync(30, qty, op: K.Op2);
 
-    private async Task<QcBatch> Qb1Async(DateTime? deadline = null)
+    /// <summary>Hạn sửa là 24 giờ kể từ CreatedAt (DEV-ALL-248): đợt cũ hơn thì đặt CreatedAt lùi lại.</summary>
+    private async Task<QcBatch> Qb1Async(DateTime? createdAt = null)
     {
         await SewnAsync(20);
         var q = await QcAsync();
-        if (deadline is not null)
+        if (createdAt is not null)
         {
-            q.EditDeadline = deadline.Value;
+            q.CreatedAt = createdAt.Value;
             await Db.SaveChangesAsync();
         }
 
         return (await Qcs()).Single();
     }
 
-    private Dictionary<string, object?> Edit(QcBatch q, int qty = 12, string? reason = null) => new() { ["finishedQty"] = qty, ["reason"] = reason, ["rowVer"] = B64(q.RowVer) };
+    private Dictionary<string, object?> Edit(QcBatch q, int qty = 12, string? reason = "Đếm lại") => new() { ["finishedQty"] = qty, ["reason"] = reason, ["rowVer"] = B64(q.RowVer) };
 
     [Fact]
     public async Task IT_B9_146_Create_Qc_Batch()
@@ -40,7 +41,7 @@ public sealed class B9QcTests(ITestOutputHelper output) : B9TestBase(output)
         Ok(await Post("qa", Qc, Body()));
         var q = (await Qcs()).Should().ContainSingle().Subject;
         (q.SewingTeamId, q.InspectorId, q.FinishedQty).Should().Be((TS, K.Qa.EmployeeId, 15));
-        q.EditDeadline.Date.Should().Be(T.ToDateTime(TimeOnly.MinValue));
+        q.EditDeadline.Should().Be(q.CreatedAt.AddHours(24));   // hạn sửa 24 giờ kể từ lúc tạo đợt
     }
 
     [Fact]
@@ -124,8 +125,16 @@ public sealed class B9QcTests(ITestOutputHelper output) : B9TestBase(output)
     [Fact]
     public async Task IT_B9_155_Update_After_Deadline()
     {
-        var q = await Qb1Async(Clock.Now.AddHours(-1));
+        var q = await Qb1Async(Clock.Now.AddHours(-25));
         await Deny("qa", U, $"{Qc}/{q.QcBatchId}", Edit(q), 403);
+    }
+
+    [Fact]
+    public async Task IT_B9_154a_Update_Without_Reason_Is_Rejected()
+    {
+        var q = await Qb1Async();
+        await Deny("qa", U, $"{Qc}/{q.QcBatchId}", Edit(q, 12, null), 400);
+        (await Qcs()).Single().FinishedQty.Should().Be(q.FinishedQty);
     }
 
     [Fact]

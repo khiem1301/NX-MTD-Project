@@ -70,6 +70,7 @@ jest.mock('../components/ProductRateList', () => ({
 jest.mock('../components/ProductRatePanel', () => ({
   ProductRatePanel: () => <div>khung đơn giá mã hàng</div>,
 }));
+jest.mock('../components/ProductRateModal', () => ({ ProductRateModal: () => null }));
 jest.mock('../components/PieceRateHistory', () => ({ PieceRateHistoryModal: () => null }));
 jest.mock('../components/OperationImportModal', () => ({
   OperationImportModal: () => <div>hộp thoại nhập excel</div>,
