@@ -298,6 +298,7 @@
 | DEV-ALL-250 | 19/12/2026 | AI theo yêu cầu của người dùng | UC56, UC07 "cắt bù" (KI-09), `ReplacementCuttingModal`, `LookupService`, form đơn Sửa máy | Đơn cắt bù không còn ngày cần, tự điền chi tiết thuộc công đoạn bị lỗi; đơn Sửa máy bỏ ô chọn người xử lý | Mở |
 | DEV-ALL-251 | 19/12/2026 | AI theo yêu cầu của người dùng | Mọi nơi nhập Excel cho sửa trước khi lưu (popup kiểm tra Excel mã hàng / định mức / NVL, nhập công đoạn, nhập chi phí tháng, form đơn hàng), DEV-ALL-221 | Dữ liệu đã sửa khác file Excel thì cảnh báo nêu số ô / dòng khác và phải xác nhận khi bấm lưu | Mở |
 | DEV-ALL-252 | 19/12/2026 | AI theo yêu cầu của người dùng | Hộp đơn từ của Admin (UC08), phiếu nhập NVL (UC37), thanh toán đơn hàng, suất ăn (UC30) | Admin lọc đơn mình xử lý / đơn vai trò khác xử lý; dòng phiếu nhập tách cột NVL – cần nhận – số đạt – đơn vị và cảnh báo vượt số còn phải nhận; chặn số quá lớn ở thanh toán đơn hàng và suất ăn | Mở |
+| DEV-ALL-253 | 19/12/2026 | AI theo yêu cầu của người dùng | UC09, UC19 (lệnh cắt), `WorkOrderService`, `OrderProductionStart` | Lập được lệnh cắt cho đơn Mới (trừ đơn Chờ NVL); lưu lệnh thì đơn tự chuyển sang Đang sản xuất | Mở |
 
 ---
 
@@ -4430,4 +4431,17 @@
 - **Lý do:** Admin cần tách việc của mình khỏi việc của người khác; Thủ kho cần thấy rõ số còn phải nhận và đơn vị từng dòng, vẫn tự quyết định khi nhập vượt; chặn lỗi 500 do số quá lớn.
 - **Cần sửa trong tài liệu:**
   - [ ] Report-3: màn Đơn cần xử lý của Admin (ô lọc "Người xử lý"), form Phiếu nhập NVL (các cột), form Suất khách / Đơn giá suất ăn (trần), SRS UC30 / UC37 và API `GET /request-inbox?handledBy=`
+- **Trạng thái:** Mở
+
+---
+
+### DEV-ALL-253 · Lập lệnh cắt thì đơn tự chuyển sang Đang sản xuất
+
+- **Ngày / Người / Task:** 19/12/2026 · AI theo yêu cầu của người dùng · ALL
+- **Ảnh hưởng tới:** UC09 (trạng thái đơn), UC19 (lập / sửa lệnh cắt); `WorkOrderService`, `OrderProductionStart` (dùng chung với bước tổ may nhận BTP). Không đổi API, DB, giao diện.
+- **Tài liệu gốc ghi:** đơn chuyển Mới → Đang sản xuất bằng nút của Admin; code trước đó từ chối lập lệnh cắt cho đơn Mới ("Đơn hàng chưa vào sản xuất").
+- **Code đang làm:** đơn Mới có NVL "Có một phần" / "Đủ NVL" thì lập (hoặc sửa sang đơn đó) được lệnh cắt, và đơn chuyển sang Đang sản xuất trong cùng giao dịch, có ghi lịch sử "Đã lập lệnh cắt". Đơn "Chờ NVL" vẫn bị từ chối (BR-ORD-07 giữ nguyên). Nút "Chuyển sang sản xuất" vẫn dùng được. Hủy lệnh cắt không đưa đơn về Mới.
+- **Lý do:** người dùng yêu cầu không bắt Admin bấm chuyển sản xuất rồi mới lập được lệnh cắt.
+- **Cần sửa trong tài liệu:**
+  - [ ] Report-3: UC09 (sơ đồ trạng thái đơn), UC19 (điều kiện lập lệnh cắt)
 - **Trạng thái:** Mở

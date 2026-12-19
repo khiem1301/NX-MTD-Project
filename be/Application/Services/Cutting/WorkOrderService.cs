@@ -28,12 +28,14 @@ public sealed class WorkOrderService : IWorkOrderService
     private readonly WorkOrderFabricChecker _fabricChecker;
 
     private readonly IAppLock _locks;
+    private readonly IAuditLogService _audit;
 
     public WorkOrderService(IUnitOfWork uow, IStockService stock, FabricPlanner planner, IDocumentCodeGenerator codes,
         INotificationService notifier, ILogger<WorkOrderService> logger, IClock clock, WorkOrderFabricChecker fabricChecker,
-        IAppLock locks)
+        IAppLock locks, IAuditLogService audit)
     {
         _locks = locks;
+        _audit = audit;
         _uow = uow; _stock = stock; _planner = planner; _codes = codes; _notifier = notifier; _logger = logger; _clock = clock;
         _fabricChecker = fabricChecker;
         _needs = new WorkOrderFabricNeeds(uow, fabricChecker);
@@ -194,6 +196,7 @@ public sealed class WorkOrderService : IWorkOrderService
             };
             Apply(wo, dto);
             await _uow.Repository<WorkOrder>().AddAsync(wo);
+            await StartOrderAsync(dto.OrderId, ct);
             await NotifyCreatedAsync(wo, await OrderCodeAsync(dto.OrderId, ct), ct);
             await _uow.SaveChangesAsync();
             return Result<int>.Success(wo.WorkOrderId);
@@ -201,6 +204,9 @@ public sealed class WorkOrderService : IWorkOrderService
         _logger.LogInformation("Work order {WorkOrderId} created for order {OrderId}", created.Data, dto.OrderId);
         return await GetByIdAsync(created.Data, null, ct);
     }
+
+    private Task StartOrderAsync(int orderId, CancellationToken ct) =>
+        OrderProductionStart.ApplyAsync(_uow, _audit, _clock.Now, orderId, "Đã lập lệnh cắt", ct);
 
     public async Task<Result<IReadOnlyList<ReplacementRequestDto>>> GetOpenReplacementRequestsAsync(CancellationToken ct)
     {
@@ -326,6 +332,7 @@ public sealed class WorkOrderService : IWorkOrderService
 
         _uow.Repository<WorkOrderLine>().RemoveRange(wo.WorkOrderLines.ToList());
         Apply(wo, dto);
+        await StartOrderAsync(dto.OrderId, ct);
         await _notifier.NotifyTeamLeadersAsync(wo.CuttingTeamId, new NotificationMessage(NotificationSources.Production,
             "Lệnh cắt được sửa", $"Quản đốc đã sửa lệnh cắt {wo.WorkOrderCode}, xem lại kế hoạch.", WorkOrderLink), ct);
         await _uow.SaveChangesAsync();
@@ -418,9 +425,9 @@ public sealed class WorkOrderService : IWorkOrderService
         if (order is null) return WarehouseFailures.NotFound<WorkOrderDto>();
         if (OrderStatuses.Closed.Contains(order.Status))
             return Fail(ErrorCodes.WarehouseOrderClosed, WarehouseMessages.OrderClosed);
-        // Đơn mới tạo (chưa bắt đầu sản xuất) chưa được lập lệnh cắt.
-        if (order.Status == OrderStatuses.New)
-            return Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.WorkOrderOrderNotStarted);
+        // Đơn mới được lập lệnh cắt (lưu lệnh thì đơn tự vào sản xuất), trừ khi còn chờ NVL (BR-ORD-07).
+        if (order.Status == OrderStatuses.New && order.MaterialStatus == OrderMaterialStatuses.Awaiting)
+            return Fail(ErrorCodes.OrderMaterialsAwaiting, WarehouseMessages.WorkOrderMaterialsAwaiting);
         // Không đặt hạn trong quá khứ (sửa lệnh cũ mà giữ nguyên hạn thì không kiểm lại).
         if (dto.DueDate < _clock.Today && dto.DueDate != previousDueDate)
             return Fail(ErrorCodes.WarehouseInvalidReference, WarehouseMessages.WorkOrderDueInPast);
