@@ -885,10 +885,18 @@ public class Module7Tests : BaseSystemTest
     public async Task ST_M7_027()
     {
         CaseId = "ST_M7_027";
-        Skip.If(true, "Cần lùi thời điểm tạo phiếu quá 1 giờ nhưng hệ thống không có API công khai để chỉnh timestamp: bỏ qua (N/A).");
+        Skip.IfNot(LocalDb.Enabled, "Cần lùi thời điểm tạo phiếu quá 1 giờ nhưng hệ thống không có API công khai để chỉnh timestamp: bỏ qua (N/A).");
         var s = await SeedSewing.NewFullAsync(allocate: 3);
         try
         {
+            // Trên DB cục bộ: lùi thời điểm tạo phiếu 90 phút rồi chờ job tự xác nhận (chạy mỗi 5 phút).
+            LocalDb.Query($"UPDATE wa SET wa.CreatedAt = DATEADD(MINUTE, -90, wa.CreatedAt) FROM WorkAllocation wa JOIN OrderLine ol ON ol.OrderLineId = wa.OrderLineId JOIN CustomerOrder co ON co.OrderId = ol.OrderId WHERE co.OrderCode = '{s.OrderCode}' AND wa.Status = 'PENDING'");
+            for (var i = 0; i < 40; i++)
+            {
+                var left = LocalDb.Query($"SELECT COUNT(*) FROM WorkAllocation wa JOIN OrderLine ol ON ol.OrderLineId = wa.OrderLineId JOIN CustomerOrder co ON co.OrderId = ol.OrderId WHERE co.OrderCode = '{s.OrderCode}' AND wa.Status = 'PENDING'").Trim();
+                if (left == "0") break;
+                await Task.Delay(15_000);
+            }
             var w = await AsAsync("Worker", MyMovements);
             await SoftAsync("phiếu quá 1 giờ chưa tự xác nhận: dữ liệu mồi không lùi được thời điểm tạo phiếu nên phiếu vẫn 'Chờ công nhân xác nhận'", async () =>
             {

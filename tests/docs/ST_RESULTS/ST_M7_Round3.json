@@ -131,8 +131,8 @@
   },
   {
     "Id": "ST_M7_027",
-    "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Cần lùi thời điểm tạo phiếu quá 1 giờ nhưng hệ thống không có API công khai để chỉnh timestamp: bỏ qua (N/A)."
+    "Outcome": "Passed",
+    "Message": ""
   },
   {
     "Id": "ST_M7_028",

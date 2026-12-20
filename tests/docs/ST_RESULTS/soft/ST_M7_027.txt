@@ -1,1 +1,1 @@
-phiếu quá 1 giờ chưa tự xác nhận: dữ liệu mồi không lùi được thời điểm tạo phiếu nên phiếu vẫn 'Chờ công nhân xác nhận'
+phiếu quá 1 giờ chưa tự xác nhận: dữ liệu mồi không lùi được thời điểm tạo phiếu nên phiếu vẫn 'Chờ công nhân xác nhận' [Locator expected to have count '0']

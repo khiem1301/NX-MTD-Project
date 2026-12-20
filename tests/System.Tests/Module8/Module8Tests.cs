@@ -116,10 +116,12 @@ public class Module8Tests : BaseSystemTest
     public async Task ST_M8_003()
     {
         CaseId = "ST_M8_003";
-        Skip.If(true, "Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A).");
+        Skip.IfNot(LocalDb.Enabled, "Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A).");
         var src = await SeedSewing.NewAsync(assign: true, stopOthers: true);
         await SeedKit.StopAutoOrdersAsync();
         var dst = await SeedSewing.NewAsync(assign: false, stopOthers: false);
+        // Trên DB cục bộ: cho đơn nguồn chạy lại để có hai đơn cùng chạy trong một tổ (API không cho vì TEAM_ORDER_BUSY).
+        LocalDb.Query($"UPDATE CustomerOrder SET Status = 'IN_PRODUCTION' WHERE OrderCode = '{src.OrderCode}'");
         try
         {
             var tl = await AsAsync("TeamDeputy");
@@ -644,6 +646,8 @@ public class Module8Tests : BaseSystemTest
     public async Task ST_M8_021()
     {
         CaseId = "ST_M8_021";
+        // Trên DB cục bộ: chuyển phiếu của CNMAY1 sang người khác để dựng trạng thái "chưa có phiếu" (phiếu không xóa được qua API).
+        if (LocalDb.Enabled) LocalDb.Query($"UPDATE DefectRecord SET ResponsibleWorkerId = (SELECT TOP 1 EmployeeId FROM Employee WHERE EmployeeId <> {SeedKit.WorkerEmployeeId} AND EmployeeCode LIKE 'CNMAY%') WHERE ResponsibleWorkerId = {SeedKit.WorkerEmployeeId}");
         var w = await AsAsync("Worker", "/my-defects");
         var empty = w.GetByText("Bạn chưa có phiếu nào.");
         var rows = w.GetByRole(AriaRole.Row).Filter(new() { HasText = "Hàng hủy" }).Or(w.GetByRole(AriaRole.Row).Filter(new() { HasText = "Sửa lại" }));
@@ -674,7 +678,6 @@ public class Module8Tests : BaseSystemTest
     public async Task ST_M8_023()
     {
         CaseId = "ST_M8_023";
-        Skip.If(true, "Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A).");
         var s = await SewWithAllocationAsync(10);
         try
         {
@@ -683,14 +686,20 @@ public class Module8Tests : BaseSystemTest
             var tl = await AsAsync("TeamDeputy");
             var dlg = await OpenDefectFormAsync(tl);
             await PickAsync(tl, FormCombo(dlg, tl, "Loại phiếu"), "QA/QC làm mất");
-            await SoftAsync("thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)'", () => Assertions.Expect(dlg.GetByLabel("Công đoạn")).ToHaveValueAsync("Kiểm hoàn thiện (QA/QC)"));
+            await SoftAsync("thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)'", () => Assertions.Expect(dlg.Locator(".ant-form-item").Filter(new() { Has = tl.GetByText("Công đoạn", new() { Exact = true }) }).Locator("input")).ToHaveValueAsync("Kiểm hoàn thiện (QA/QC)"));
             await SoftAsync("không ẩn ô 'Lý do'", () => Assertions.Expect(dlg.Locator(".ant-form-item").Filter(new() { Has = tl.GetByText("Lý do", new() { Exact = true }) })).ToHaveCountAsync(0));
             await PickAsync(tl, FormCombo(dlg, tl, "Chọn đơn hàng"), s.OrderCode);
             await PickAsync(tl, FormCombo(dlg, tl, "Dòng đơn"), "Trắng - M");
             await dlg.Locator(".ant-form-item").Filter(new() { HasText = "QA/QC làm mất", HasNotText = "Loại phiếu" }).GetByRole(AriaRole.Combobox).First.ClickAsync();
-            await SoftAsync("ô 'QA/QC làm mất' không liệt kê QaQc", () => Assertions.Expect(Options(tl).First).ToBeVisibleAsync());
-            await Options(tl).First.ClickAsync();
+            // Dropdown "Dòng đơn" còn đang đóng dần: bỏ qua mục của nó để không bấm nhầm.
+            var qaOption = Options(tl).Filter(new() { HasNotText = "Trắng - M" }).First;
+            await SoftAsync("ô 'QA/QC làm mất' không liệt kê QaQc", () => Assertions.Expect(qaOption).ToBeVisibleAsync());
+            await qaOption.ClickAsync();
             await TypeAsync(dlg.GetByLabel("Số lượng"), "2");
+            // Form chỉ kiểm ô lý do khi giá trị đổi (validateTrigger mặc định onChange): gõ rồi xóa để ô trống thì mới báo lỗi và khóa Lưu.
+            var noteBox = dlg.GetByLabel(new Regex("^Lý do làm mất"));
+            await noteBox.FillAsync("x");
+            await noteBox.FillAsync("");
             await SoftAsync("thiếu 'Vui lòng ghi rõ làm mất thế nào.' + Lưu disabled", async () =>
             {
                 await Assertions.Expect(dlg.GetByText("Vui lòng ghi rõ làm mất thế nào.")).ToBeVisibleAsync();
@@ -710,7 +719,6 @@ public class Module8Tests : BaseSystemTest
     public async Task ST_M8_024()
     {
         CaseId = "ST_M8_024";
-        Skip.If(true, "Đơn nguồn chép phân công phải đang chạy nhưng tổ may chỉ nhận 1 đơn đang chạy (TEAM_ORDER_BUSY) nên không dựng được 2 đơn cùng tổ qua API công khai: bỏ qua (N/A).");
         var s = await SewWithAllocationAsync(10);
         try
         {

@@ -191,6 +191,7 @@ public class Module9Tests : BaseSystemTest
             await row.GetByRole(AriaRole.Button, new() { Name = "Sửa" }).ClickAsync();
             var dlg = Modal(qa, "Sửa số hàng đạt");
             await TypeAsync(dlg.GetByLabel("Số hàng đạt"), "15");
+            await dlg.GetByLabel("Lý do sửa (bắt buộc)").FillAsync("Đếm lại hàng đạt");
             var resp = await qa.RunAndWaitForResponseAsync(() => Button(dlg, "Lưu").ClickAsync(),
                 r => r.Url.Contains("/qa-qc/qc-batches/") && r.Request.Method == "PUT");
             resp.Status.Should().BeInRange(200, 299, await resp.TextAsync());
@@ -206,8 +207,8 @@ public class Module9Tests : BaseSystemTest
     public async Task ST_M9_006()
     {
         CaseId = "ST_M9_006";
-        Skip.If(true, "Cần đợt sản lượng đã hết ca nhưng không có API công khai để lùi thời điểm tạo đợt: bỏ qua (N/A).");
-        var (s, _) = await QcAsync(ended: true);
+        // DEV-ALL-248: lý do luôn bắt buộc khi sửa đợt kiểm (trong 24 giờ), không còn phụ thuộc hết ca.
+        var (s, _) = await QcAsync();
         try
         {
             var qa = await AsAsync("QaQc");
@@ -215,8 +216,8 @@ public class Module9Tests : BaseSystemTest
             await row.GetByRole(AriaRole.Button, new() { Name = "Sửa" }).ClickAsync();
             var dlg = Modal(qa, "Sửa số hàng đạt");
             await TypeAsync(dlg.GetByLabel("Số hàng đạt"), "9");
-            var reason = dlg.GetByLabel("Lý do (bắt buộc khi sửa sau hết ca)");
-            await SoftAsync("đợt đã hết ca: thiếu ô 'Lý do (bắt buộc khi sửa sau hết ca)' (dữ liệu mồi chỉ tạo được đợt trong ca hiện tại)", () => Expect(reason).ToBeVisibleAsync(new() { Timeout = 4000 }));
+            var reason = dlg.GetByLabel("Lý do sửa (bắt buộc)");
+            await SoftAsync("thiếu ô 'Lý do sửa (bắt buộc)'", () => Expect(reason).ToBeVisibleAsync(new() { Timeout = 4000 }));
             await SoftAsync("bỏ trống lý do không báo 'Vui lòng nhập lý do.'", async () =>
             {
                 await reason.FillAsync("   ");
@@ -265,7 +266,7 @@ public class Module9Tests : BaseSystemTest
             await row.GetByRole(AriaRole.Button, new() { Name = "Sửa" }).ClickAsync();
             var dlg = Modal(mgr, "Sửa số hàng đạt");
             await TypeAsync(dlg.GetByLabel("Số hàng đạt"), "8");
-            await dlg.GetByLabel("Lý do (bắt buộc khi sửa sau hết ca)").FillAsync("ST_AUTO_ sua so dat");
+            await dlg.GetByLabel("Lý do sửa (bắt buộc)").FillAsync("ST_AUTO_ sua so dat");
             await Button(dlg, "Lưu").ClickAsync();
             await SoftAsync("thiếu toast 'Đã cập nhật đợt kiểm.'", () => AssertToastAsync(mgr, "Đã cập nhật đợt kiểm."));
             var qa = await AsAsync("QaQc");

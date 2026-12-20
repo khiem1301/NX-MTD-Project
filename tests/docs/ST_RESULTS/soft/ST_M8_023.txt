@@ -1,2 +1,2 @@
-thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)'
-thiếu 'Vui lòng ghi rõ làm mất thế nào.' + Lưu disabled
+thiếu công đoạn cố định 'Kiểm hoàn thiện (QA/QC)' [Locator expected to have value 'Kiểm hoàn thiện (QA/QC)']
+thiếu 'Vui lòng ghi rõ làm mất thế nào.' + Lưu disabled [Locator expected to be visible]
