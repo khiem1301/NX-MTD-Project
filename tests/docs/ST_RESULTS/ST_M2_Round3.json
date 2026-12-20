@@ -172,6 +172,6 @@
   {
     "Id": "ST_M2_035",
     "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Công nhân đã có đề xuất trong ngày không được tính vào lần gửi (phụ thuộc dữ liệu ngày chạy): bỏ qua (N/A)."
+    "Message": "Xunit.SkipException : Server test chưa cấu hình khóa Gemini (AI gợi ý bậc): bỏ qua, không dùng dịch vụ ngoài."
   }
 ]

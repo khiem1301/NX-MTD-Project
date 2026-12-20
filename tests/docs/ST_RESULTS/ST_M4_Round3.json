@@ -61,8 +61,8 @@
   },
   {
     "Id": "ST_M4_013",
-    "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Server không có đơn đang sản xuất đã có sản lượng (thiếu dữ liệu mồi): bỏ qua (N/A)."
+    "Outcome": "Passed",
+    "Message": ""
   },
   {
     "Id": "ST_M4_014",

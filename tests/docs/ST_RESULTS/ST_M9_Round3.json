@@ -26,8 +26,8 @@
   },
   {
     "Id": "ST_M9_006",
-    "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Cần đợt sản lượng đã hết ca nhưng không có API công khai để lùi thời điểm tạo đợt: bỏ qua (N/A)."
+    "Outcome": "Passed",
+    "Message": ""
   },
   {
     "Id": "ST_M9_007",

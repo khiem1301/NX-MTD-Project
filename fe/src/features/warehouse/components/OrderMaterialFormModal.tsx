@@ -87,7 +87,7 @@ export function OrderMaterialFormModal({
             optionFilterProp="label"
             options={materialOptions}
             loading={materials.isLoading}
-            dropdownRender={(menu) => (
+            popupRender={(menu) => (
               <>
                 {menu}
                 <Divider style={{ margin: '8px 0' }} />

@@ -3,9 +3,9 @@
   "vu": 1,
   "duration_sec": 1,
   "rps": 10,
-  "p50_ms": 184.7,
-  "p95_ms": 445.6,
-  "max_ms": 445.6,
+  "p50_ms": 296.7,
+  "p95_ms": 2341.1,
+  "max_ms": 2341.1,
   "ok_count": 10,
   "fail_count": 0,
   "extra_note": "agent batch"

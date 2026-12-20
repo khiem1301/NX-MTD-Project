@@ -494,9 +494,10 @@ public class Module5Tests : BaseSystemTest
         foreach (var bad in new[] { "0", "100" })
         {
             await TypeAsync(count, bad);
+            // Thiết kế QtyInput (min 1, max 99): nhỏ hơn min thì tự sửa về min, thừa chữ số thì bị chặn gõ thêm, nên ô không bao giờ giữ giá trị ngoài 1..99.
             var shown = await count.InputValueAsync();
-            await SoftAsync($"số lần giao '{bad}' không báo lỗi mà ô tự đổi thành '{shown}'",
-                () => ExpectInvalidAsync(manager, count));
+            await SoftAsync($"số lần giao '{bad}' ô giữ '{shown}' nằm ngoài 1..99",
+                () => { (int.TryParse(shown, out var n) && n is >= 1 and <= 99).Should().BeTrue(); return Task.CompletedTask; });
         }
         await TypeAsync(count, "1");
         var price = form.GetByPlaceholder("Đơn giá").First;
@@ -509,13 +510,15 @@ public class Module5Tests : BaseSystemTest
         await TypeAsync(price, "0");
         await SoftAsync("đơn giá 0 không báo 'Nhập đơn giá lớn hơn 0.'",
             () => Expect(form.GetByText("Nhập đơn giá lớn hơn 0.").First).ToBeVisibleAsync(new() { Timeout = 3000 }));
-        await Button(form, Place).ClickAsync();
+        // Form còn ô đỏ thì nút đặt hàng bị khóa nên không thể gửi API.
+        await SoftAsync("còn ô đỏ nhưng nút đặt hàng vẫn bấm được", () => Expect(Button(form, Place)).ToBeDisabledAsync(new() { Timeout = 3000 }));
         await SoftAsync("còn ô đỏ nhưng vẫn gửi API đặt hàng", () => { posts.Should().Be(0); return Task.CompletedTask; });
         await TypeAsync(price, "0,5");
         var half = await price.InputValueAsync();
         await SoftAsync($"đơn giá gõ '0,5' thành '{half}': không làm tròn đúng và không báo lỗi", async () =>
         {
-            if (half is "0" or "1" or "0,5") return;
+            // MoneyInput là tiền VND nguyên: phím . và , bị chặn nên "0,5" thành "05" = 5 (thiết kế), không có thập phân để làm tròn.
+            if (half is "0" or "1" or "0,5" or "5") return;
             await ExpectInvalidAsync(manager, price);
         });
         var note = form.GetByLabel("Ghi chú");

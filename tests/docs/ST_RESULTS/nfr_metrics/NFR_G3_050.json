@@ -1,12 +1,12 @@
 {
   "case_id": "NFR_G3_050",
   "vu": 1,
-  "duration_sec": 126.38,
-  "rps": 1.27,
+  "duration_sec": 419.48,
+  "rps": 0.38,
   "p50_ms": 0,
   "p95_ms": 0,
   "max_ms": 0,
-  "ok_count": 156,
-  "fail_count": 4,
+  "ok_count": 160,
+  "fail_count": 0,
   "extra_note": "Phép kiểm đạt/vi phạm tính ở ok/fail; p50/p95 là latency của request được kiểm."
 }

@@ -56,7 +56,7 @@ export const specNormColumns = ({
           popupMatchSelectWidth={false}
           style={{ width: 200 }}
           onChange={(v) => patchRow(setNorms, r.key, { materialId: v })}
-          dropdownRender={(menu) => (
+          popupRender={(menu) => (
             <>
               {menu}
               <Divider style={{ margin: '8px 0' }} />
@@ -80,7 +80,7 @@ export const specNormColumns = ({
         options={colorOptions}
         style={{ minWidth: 220 }}
         onChange={(v) => patchRow(setNorms, r.key, { colorKeys: v })}
-        dropdownRender={(menu) => (
+        popupRender={(menu) => (
           <>
             {menu}
             <Button

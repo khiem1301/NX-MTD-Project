@@ -16,6 +16,16 @@ public sealed class G3UiTests : NfrBrowserTest
         public List<string> Dialogs { get; } = new();
     }
 
+    /// <summary>
+    /// Màn theo tháng gọi API ngay khi mở, tháng chưa có dữ liệu thì API trả 404 theo hợp đồng (PAYROLL_NOT_FOUND, MONTHLY_COST_NOT_FOUND,
+    /// BREAK_EVEN_NOT_FOUND) và màn hiện trạng thái trống. Đây là trạng thái trống, không phải lỗi màn hình.
+    /// </summary>
+    private static readonly HashSet<string> EmptyMonthRoutes = new()
+    {
+        "404 /api/v1/accountant/payrolls", "404 /api/v1/accountant/monthly-costs",
+        "404 /api/v1/admin/break-even", "404 /api/v1/admin/cost-summary",
+    };
+
     private static Watch Observe(IPage page)
     {
         var w = new Watch();
@@ -190,8 +200,17 @@ public sealed class G3UiTests : NfrBrowserTest
                 if (!loaded) problems.Add("không tải xong");
                 if (!onRoute) problems.Add($"bị chuyển sang {PathOf(page)}");
                 if (!rendered) problems.Add("trang trắng");
-                if (w.BadResponses.Count > 0) problems.Add(string.Join(", ", w.BadResponses.Distinct().Take(2)));
-                if (w.Console.Count > 0) problems.Add($"{w.Console.Count} lỗi Console: {w.Console[0][..Math.Min(80, w.Console[0].Length)]}");
+                // Bỏ phản hồi 404 "tháng chưa có dữ liệu" và đúng số dòng Console "Failed to load resource" do chúng sinh ra.
+                var emptyMonth = w.BadResponses.Count(EmptyMonthRoutes.Contains);
+                var bad = w.BadResponses.Where(b => !EmptyMonthRoutes.Contains(b)).ToList();
+                var consoleLines = w.Console.ToList();
+                for (var i = 0; i < emptyMonth; i++)
+                {
+                    var at = consoleLines.FindIndex(c => c.Contains("Failed to load resource") && c.Contains("404"));
+                    if (at >= 0) consoleLines.RemoveAt(at);
+                }
+                if (bad.Count > 0) problems.Add(string.Join(", ", bad.Distinct().Take(2)));
+                if (consoleLines.Count > 0) problems.Add($"{consoleLines.Count} lỗi Console: {consoleLines[0][..Math.Min(80, consoleLines[0].Length)]}");
                 p.Check(problems.Count == 0, $"{role} {route}: {string.Join("; ", problems)}");
                 if (problems.Count > 0) await Shot(page, CaseId);
             }

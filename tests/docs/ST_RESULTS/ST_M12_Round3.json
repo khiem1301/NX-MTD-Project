@@ -46,13 +46,13 @@
   },
   {
     "Id": "ST_M12_010",
-    "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Worker đã có lượt quẹt hôm nay (do ST_M12_009 dựng, không xóa được): không kiểm được trạng thái chưa quẹt."
+    "Outcome": "Passed",
+    "Message": ""
   },
   {
     "Id": "ST_M12_011",
-    "Outcome": "N/A",
-    "Message": "Xunit.SkipException : Suất ăn hôm nay đã quá giờ chốt nên ô nhập khách bị khóa (phụ thuộc giờ chạy): bỏ qua (N/A)."
+    "Outcome": "Passed",
+    "Message": ""
   },
   {
     "Id": "ST_M12_012",
